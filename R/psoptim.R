@@ -305,6 +305,13 @@ pso.2.0 <- function (
         X[temp] <- upperM[temp]
         V[temp] <- 0
       }
+      
+      # ---> INSERT SIMPLEX PROJECTION HERE <---
+      cs <- colSums(X)
+      pos <- cs > 0
+      X[, pos] <- sweep(X[, pos, drop = FALSE], 2, cs[pos], "/")
+      if (any(!pos)) X[, !pos] <- 1 / nrow(X)
+            
       ## Evaluate function
       if (p.hybrid == 1) { # not really vectorizing
         for (i in 1:p.s) {
