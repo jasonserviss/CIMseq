@@ -28,7 +28,7 @@ NULL
 #' @export
 
 setGeneric("plotCountsData", function(
-  singlets, multiplets, ...
+  singlets, ...
 ){
   standardGeneric("plotCountsData")
 })
@@ -40,18 +40,30 @@ setGeneric("plotCountsData", function(
 #' @importFrom readr parse_factor
 
 setMethod("plotCountsData", c("CIMseqSinglets", "CIMseqMultiplets"), function(
-  singlets, multiplets, markers = NULL, log = TRUE, normalize = TRUE, ...
+  singlets, multiplets = NULL, markers = NULL, log = TRUE, normalize = TRUE, ...
 ){
   if(log) {slot <- "counts.log"} else {slot <- "counts.cpm"}
   
-  s <- getData(singlets, slot)
-  m <- getData(multiplets, slot)
+  data <- getData(singlets, slot)
+  if(!is.null(multiplets)) {
+      m <- getData(multiplets, slot)
+      data <- cbind(data, m)
+  }
+  if(!is.null(markers)) {
+      data <- data[rownames(data) %in% markers, ]
+  }
   
-  processMarkers(cbind(s, m), markers, normalize) %>%
-  full_join(
-    estimateCells(singlets, multiplets),
-    by = c("Sample" = "sample")
-  ) %>%
+  p.markers <- processMarkers(data, markers, normalize)
+  
+  if(!is.null(multiplets)) {
+      p.markers <- full_join(
+        p.markers,
+        estimateCells(singlets, multiplets),
+        by = c("Sample" = "sample")
+      )
+  }
+  
+  p.markers %>%
   mutate(sampleType = parse_factor(
     .data$sampleType,
     levels = c("Singlet", "Multiplet")
@@ -215,7 +227,7 @@ setGeneric("plotUnsupervisedClass", function(
 # methods to perform DR and classification. POtentially it is sufficient in its
 # present form but this might need to be considered further...
 setMethod("plotUnsupervisedClass", "CIMseqSinglets", function(
-  singlets, multiplets, classColours = NULL, ...
+  singlets, classColours = NULL, ...
 ){
   `Sample type` <- NULL
   if(is.null(classColours)) {
@@ -224,7 +236,7 @@ setMethod("plotUnsupervisedClass", "CIMseqSinglets", function(
     classColours <- classColours[order(names(classColours))]
   }
   
-  plotCountsData(singlets, multiplets) %>%
+  plotCountsData(singlets) %>%
     filter(`Sample type` == "Singlet") %>%
     ggplot(aes(x = .data[['dim.red dim 1']], y = .data[['dim.red dim 2']])) +
     geom_point(aes(colour = .data[['Classification']]), alpha = 0.75, shape = 16) +
