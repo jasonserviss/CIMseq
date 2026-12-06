@@ -263,7 +263,7 @@ processMarkers <- function(counts.log, markers, normalize = TRUE) {
 NULL
 
 #' @rdname longFormConnections
-#' @importFrom dplyr "%>%" mutate select group_by ungroup
+#' @importFrom dplyr "%>%" mutate select group_by ungroup row_number
 #' @importFrom purrr pmap_chr
 #' @importFrom readr parse_factor
 #' @importFrom tidyr unite gather
@@ -282,11 +282,14 @@ longFormConnections <- function(
   ) %>%
     #add connectionID
     mutate(
-      tmp = pmap_chr(list(sample, from, to), function(x, y, z) .f1(x, y, z))
+      tmp = paste0(
+        sample, " ", pmin(from, to), "-",
+        sample, " ", pmax(from, to)
+      )
     ) %>%
     mutate(sub = as.numeric(parse_factor(tmp, levels = unique(tmp)))) %>%
     select(-tmp) %>%
-    mutate(super = 1:nrow(.)) %>%
+    mutate(super = row_number()) %>%
     unite(connectionID, super, sub, sep = ".") %>%
     #reformat
     gather(direction, class, -sample, -connectionID) %>%
@@ -297,7 +300,7 @@ longFormConnections <- function(
     ungroup() %>%
     unite(connectionName, from, to, remove = FALSE, sep = "--") %>%
     #add fractions
-    mutate(frac = map2_dbl(sample, class, ~fractions[.x, .y]))
+    mutate(frac = fractions[cbind(sample, class)])
 }
 
 #' draw_legend
