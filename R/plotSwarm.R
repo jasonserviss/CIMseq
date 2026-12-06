@@ -484,7 +484,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   rownames(sm) <- str_replace(rownames(sm), "(.*)\\.[0-9]*", "\\1")
   
   cpm <- getData(multiplets, "counts.cpm")
-  nSyntheticMultiplets <- getData(swarm, "arguments")$nSyntheticMultipletsselectInd
+  nSyntheticMultiplets <- getData(swarm, "arguments")$nSyntheticMultiplets
   #selectInd <- getData(multiplets, "features")
   fractions <- getData(swarm, "fractions")
   
