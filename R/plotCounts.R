@@ -49,9 +49,10 @@ setMethod("plotCountsData", c("CIMseqSinglets", "ANY"), function(
   if(!is.null(markers)) {
       data <- data[rownames(data) %in% markers, , drop = FALSE]
   }
+  #you need to check that all of the genes are in the multiplets and singlets data before cbind
   if(!is.null(multiplets)) {
       m <- getData(multiplets, slot)
-      m <- m[rownames(m) %in% markers, , drop = FALSE]
+      if(!is.null(markers)) m <- m[rownames(m) %in% markers, , drop = FALSE]
       data <- cbind(data, m)
   }
   
