@@ -61,7 +61,7 @@ pso.2.0 <- function (
     reltol = 0, REPORT = 10, s = NA, k = 3, p = NA, w = 1 / (2 * log(2)),
     c.p = .5 + log(2), c.g = .5 + log(2), d = NA, v.max = NA, rand.order = TRUE, 
     max.restart = Inf, maxit.stagnate = Inf, eps.stagnate = 1e-3, 
-    vectorize = FALSE, hybrid = FALSE, hybrid.control = NULL, 
+    vectorize = TRUE, hybrid = FALSE, hybrid.control = NULL,
     trace.stats = FALSE, type = "SPSO2007"
   )
   #, return.swarm = FALSE
@@ -282,7 +282,7 @@ pso.2.0 <- function (
       if (p.type == 0) {
         V <- V + mrunif(npar, p.s, 0, p.c.p) * (P - X) # exploitation
         temp <- j != (1:p.s)
-        V[, temp] <- V[, temp] + mrunif(npar, sum(temp), 0, p.c.p) * (P[ ,j[temp]] - X[, temp])
+        V[, temp] <- V[, temp] + mrunif(npar, sum(temp), 0, p.c.g) * (P[ ,j[temp]] - X[, temp])
       } else { # SPSO 2011
         temp <- j == (1:p.s)
         temp <- P %*% diag(svect(p.c.p3, p.c.p2, p.s, temp)) + P[, j] %*% diag(svect(p.c.g3, 0, p.s, temp)) - X %*% diag(svect(p.c.pg3, p.c.p2, p.s, temp)) # G-X
