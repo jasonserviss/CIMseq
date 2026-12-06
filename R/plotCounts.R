@@ -67,7 +67,7 @@ setMethod("plotCountsData", c("CIMseqSinglets", "ANY"), function(
       p.markers <- p.markers %>%
       mutate(sampleType = "Singlet") %>%
       mutate(estimatedCellNumber = 1) %>%
-      mutate(frac.ercc = NA)
+      mutate(frac.ercc = NA_real_)
   }
   
   #process data
@@ -204,7 +204,6 @@ setMethod("plotCountsMarkers", c("CIMseqSinglets", "CIMseqMultiplets"), function
 #' @name plotUnsupervisedClass
 #' @rdname plotUnsupervisedClass
 #' @param singlets CIMseqSinglets; A CIMseqSinglets object.
-#' @param multiplets CIMseqMultiplets; A CIMseqMultiplets object.
 #' @param classColours character; Named vector of colours with classes as names.
 #' @param ... additional arguments to pass on.
 #' @return The ggplot2 object containing the plot. See examples or the plotting
@@ -212,7 +211,7 @@ setMethod("plotCountsMarkers", c("CIMseqSinglets", "CIMseqMultiplets"), function
 #' @author Jason T. Serviss
 #' @examples
 #'
-#' p <- plotUnsupervisedClass(CIMseqSinglets_test, CIMseqMultiplets_test)
+#' p <- plotUnsupervisedClass(CIMseqSinglets_test)
 #'
 NULL
 
