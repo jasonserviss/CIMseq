@@ -484,27 +484,22 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   rownames(sm) <- str_replace(rownames(sm), "(.*)\\.[0-9]*", "\\1")
   
   cpm <- getData(multiplets, "counts.cpm")
-  nSyntheticMultiplets <- getData(swarm, "arguments")$nSyntheticMultiplets
-  selectInd <- getData(multiplets, "features")
+  nSyntheticMultiplets <- getData(swarm, "arguments")$nSyntheticMultipletsselectInd
+  #selectInd <- getData(multiplets, "features")
   fractions <- getData(swarm, "fractions")
   
   if(length(genes) > 10) {
     stop("Plotting more than 10 genes at a time is not possible.")
   }
-  if(!all(genes %in% rownames(sm))) {
-    idx <- which(!genes %in% rownames(sm))
-    mess <- paste0(genes[idx], " not found in the data")
-    stop(mess)
-  }
   
   #process synthetic data
   synthetic <- map(multipletsToPlot, function(m) {
     f <- as.numeric(fractions[m, ])
-    gNames <- unique(rownames(sm)[rownames(sm) %in% rownames(cpm)[selectInd]])
+    gNames <- unique(rownames(sm))
     
     adjustAccordingToFractions(f, sm) %>%
     multipletSums() %>%
-    vecToMat(length(selectInd), nSyntheticMultiplets) %>%
+    vecToMat(length(geneIdx), nSyntheticMultiplets) %>%
     matrix_to_tibble(drop = TRUE) %>%
     add_column(gene = gNames, .before = 1) %>%
     filter(gene %in% genes) %>%
