@@ -291,8 +291,9 @@ setMethod("plotUnsupervisedMarkers", c("CIMseqSinglets", "CIMseqMultiplets"), fu
   if(!all(markers %in% rownames(getData(singlets, "counts")))) {
     rn <- rownames(getData(singlets, "counts"))
     msg <- paste0(
-      "The following markers were not found in the CIMseqSinglets object: ",
-      markers[!markers %in% rn], collapse = ", ")
+        "The following markers were not found in the CIMseqSinglets object: ",
+        markers[!markers %in% rn],
+        collapse = ", "
     )
     stop(msg)
   }
