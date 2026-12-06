@@ -28,7 +28,7 @@ NULL
 #' @export
 
 setGeneric("plotCountsData", function(
-  singlets, ...
+  singlets, multiplets, ...
 ){
   standardGeneric("plotCountsData")
 })
@@ -39,18 +39,20 @@ setGeneric("plotCountsData", function(
 #' @importFrom rlang .data
 #' @importFrom readr parse_factor
 
-setMethod("plotCountsData", c("CIMseqSinglets", "CIMseqMultiplets"), function(
+setMethod("plotCountsData", c("CIMseqSinglets", "ANY"), function(
   singlets, multiplets = NULL, markers = NULL, log = TRUE, normalize = TRUE, ...
 ){
   if(log) {slot <- "counts.log"} else {slot <- "counts.cpm"}
   
+  #handle the situation when multiplets are NULL
   data <- getData(singlets, slot)
+  if(!is.null(markers)) {
+      data <- data[rownames(data) %in% markers, , drop = FALSE]
+  }
   if(!is.null(multiplets)) {
       m <- getData(multiplets, slot)
+      m <- m[rownames(m) %in% markers, , drop = FALSE]
       data <- cbind(data, m)
-  }
-  if(!is.null(markers)) {
-      data <- data[rownames(data) %in% markers, ]
   }
   
   p.markers <- processMarkers(data, markers, normalize)
@@ -61,8 +63,14 @@ setMethod("plotCountsData", c("CIMseqSinglets", "CIMseqMultiplets"), function(
         estimateCells(singlets, multiplets),
         by = c("Sample" = "sample")
       )
+  } else {
+      p.markers %>%
+      mutate(sampleType = "Singlet") %>%
+      mutate(estimatedCellNumber = 1) %>%
+      mutate(frac.ercc = NA)
   }
   
+  #process data
   p.markers %>%
   mutate(sampleType = parse_factor(
     .data$sampleType,
@@ -304,8 +312,7 @@ setMethod("plotUnsupervisedMarkers", c("CIMseqSinglets", "CIMseqMultiplets"), fu
     rn <- rownames(getData(singlets, "counts"))
     msg <- paste0(
         "The following markers were not found in the CIMseqSinglets object: ",
-        markers[!markers %in% rn],
-        collapse = ", "
+        paste(markers[!markers %in% rn], collapse = ", ")
     )
     stop(msg)
   }

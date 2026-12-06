@@ -7,16 +7,16 @@
 \usage{
 plotUnsupervisedClass(singlets, ...)
 
-\S4method{plotUnsupervisedClass}{CIMseqSinglets}(singlets, multiplets, classColours = NULL, ...)
+\S4method{plotUnsupervisedClass}{CIMseqSinglets}(singlets, classColours = NULL, ...)
 }
 \arguments{
 \item{singlets}{CIMseqSinglets; A CIMseqSinglets object.}
 
 \item{...}{additional arguments to pass on.}
 
-\item{multiplets}{CIMseqMultiplets; A CIMseqMultiplets object.}
-
 \item{classColours}{character; Named vector of colours with classes as names.}
+
+\item{multiplets}{CIMseqMultiplets; A CIMseqMultiplets object.}
 }
 \value{
 The ggplot2 object containing the plot. See examples or the plotting

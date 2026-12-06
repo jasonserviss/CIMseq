@@ -2,14 +2,14 @@
 % Please edit documentation in R/plotCounts.R
 \name{plotCountsData}
 \alias{plotCountsData}
-\alias{plotCountsData,CIMseqSinglets,CIMseqMultiplets-method}
+\alias{plotCountsData,CIMseqSinglets-method}
 \title{plotCountsData}
 \usage{
 plotCountsData(singlets, multiplets, ...)
 
-\S4method{plotCountsData}{CIMseqSinglets,CIMseqMultiplets}(
+\S4method{plotCountsData}{CIMseqSinglets}(
   singlets,
-  multiplets,
+  multiplets = NULL,
   markers = NULL,
   log = TRUE,
   normalize = TRUE,

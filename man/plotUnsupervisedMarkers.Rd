@@ -24,7 +24,7 @@ plotUnsupervisedMarkers(singlets, multiplets, ...)
 
 \item{...}{additional arguments to pass on.}
 
-\item{markers}{character; A vector with markers to be included plot.}
+\item{markers}{character; A vector with two markers to be included plot.}
 
 \item{log}{logical; Use log2 values? See \code{\link{plotCountsData}}.}
 
