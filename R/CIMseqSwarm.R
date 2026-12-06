@@ -633,7 +633,7 @@ setMethod("getMultipletsForEdge", "CIMseqSwarm", function(
   
   map_dfr(1:nrow(edges), function(i) {
     e <- as.character(edges[i, ])
-    sub <- fractions[, e]
+    sub <- fractions[, e, drop = FALSE]
     rs <- matrixStats::rowSums2(sub)
     multiplets <- rownames(sub)[rs == 2]
     tibble(
