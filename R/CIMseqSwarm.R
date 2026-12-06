@@ -694,9 +694,6 @@ setMethod("getEdgesForMultiplet", "CIMseqSwarm", function(
   from <- to <- NULL
   if(is.null(multipletName)) multipletName <- rownames(getData(swarm, "fractions"))
   
-  s <- calculateEdgeStats(
-    swarm, singlets, multiplets, theoretical.max = theoretical.max
-  )
   mat <- adjustFractions(
     singlets, multiplets, swarm, binary = TRUE, 
     theoretical.max = theoretical.max
