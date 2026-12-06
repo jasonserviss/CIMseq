@@ -567,7 +567,7 @@ calcResiduals <- function(
         calculateCostDensity(round(multiplets[, i]), .) %>%
         calculateLogRowMeans() %>%
         fixNegInf() %>%
-        multiply_by(-1) %>%
+        `*`(-1) %>%m
         matrix_to_tibble(drop = TRUE)
   }) %>%
     reduce(., bind_cols) %>%
