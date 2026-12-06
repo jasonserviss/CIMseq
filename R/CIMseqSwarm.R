@@ -748,8 +748,8 @@ setMethod("getEdgesForMultiplet", "CIMseqSwarm", function(
 #' @examples
 #'
 #' output <- getCellsForMultiplet(
-#' CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test,
-#' "m.NJB00204.G04"
+#'   CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test,
+#'   "m.NJB00204.G04"
 #' )
 #'
 NULL
@@ -758,7 +758,7 @@ NULL
 #' @export
 #' @importFrom rlang .data
 #' @importFrom purrr map2
-#' @importFrom dplyr mutate select distinct pull bind_rows
+#' @importFrom dplyr mutate select distinct pull bind_rows all_of
 #' @importFrom tidyr unnest
 #' @importFrom tibble tibble
 
@@ -777,12 +777,13 @@ setMethod("getCellsForMultiplet", "CIMseqSwarm", function(
   if(is.null(multipletName)) {
     multipletName <- colnames(getData(multiplets, "counts"))
   }
+  from <- to <- NULL
   
   getEdgesForMultiplet(
     swarm, singlets, multiplets, multipletName, drop = drop
   ) %>%
-    mutate(cells = map2(.data$from, .data$to, ~c(.x, .y))) %>%
-    select(-.data$from, -.data$to) %>%
+    mutate(cells = map2(from, to, \(x, y) c(x, y))) %>%
+    select(!all_of(c("from", "to"))) %>%
     unnest(cols = "cells") %>%
     distinct()
 })

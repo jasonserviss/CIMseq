@@ -9,6 +9,7 @@ export(adjustFractions)
 export(appropriateSinglets)
 export(calcResiduals)
 export(calculateCost)
+export(calculateCostOld)
 export(calculateCosts)
 export(calculateEdgeStats)
 export(cellNumberPerClass)
@@ -96,6 +97,7 @@ importFrom(S7,
 )
 importFrom(dplyr,
   "%>%",
+  all_of,
   arrange,
   bind_cols,
   bind_rows,

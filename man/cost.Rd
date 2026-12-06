@@ -10,7 +10,7 @@ cost(oneMultiplet, singletSubset, fractions, n)
 \item{oneMultiplet}{Integer; a integer vector of rounded counts per million
 for one multiplet.}
 
-\item{singletSubset}{Matrix; a counts matrix or pre-subsetted singlets. 
+\item{singletSubset}{Matrix; a counts matrix or pre-subsetted singlets.
 Typically from the .subsetSinglets function.}
 
 \item{fractions}{Numeric; a numeric vector with length equal to

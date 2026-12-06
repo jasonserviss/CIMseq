@@ -4,7 +4,7 @@
 \alias{calculateCost}
 \title{calculateCost}
 \usage{
-calculateCost(oneMultiplet, singletSubset, fractions, n)
+calculateCost(oneMultiplet, singletSubset, fractions, n, roundLambda = FALSE)
 }
 \arguments{
 \item{oneMultiplet}{Integer; a integer vector of rounded counts per million
@@ -19,6 +19,8 @@ multiplied with.}
 
 \item{n}{Integer; length 1 integer indicating the number of synthetic
 multiplets to generate.}
+
+\item{roundLambda}{Logical; Facilitates backwards compatability with previous versions.}
 }
 \description{
 Wrapper for deconvolution cost function using the Armadillo C++ library.

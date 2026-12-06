@@ -2,18 +2,21 @@
 
 #include "../inst/include/CIMseq.h"
 #include <RcppArmadillo.h>
+#include <cmath>
+#include <vector>
+#include <limits>
+#include <algorithm>
 
 // [[Rcpp::depends(RcppArmadillo)]]
 
 using namespace Rcpp;
-
 
 ////////////////////////////////////////////////////////////////////////////////
 //          ARMADILLO FUNCTIONS TO GENERATE SYNTHETIC MULTIPLETS              //
 ////////////////////////////////////////////////////////////////////////////////
 
 //' sampleSinglets
-//' 
+//'
 //' This function takes a character vector of classes/cell with the same order
 //' as the cells in the counts matrix. It returns one random index per unique
 //' class and returns them as a integer vector.
@@ -43,13 +46,13 @@ arma::uvec sampleSinglets(
 }
 
 //' subsetSinglets
-//' 
+//'
 //' This function takes a counts matrix and subsets the columns according to the
 //' indices provided by the idxToSubset argument.
 //'
-//' @param singlets Matrix; a counts matrix with cells/samples as columns and 
+//' @param singlets Matrix; a counts matrix with cells/samples as columns and
 //' genes as rows.
-//' @param idxToSubset Integer; the indexes of cells/samples to be subset. 
+//' @param idxToSubset Integer; the indexes of cells/samples to be subset.
 //' @author Jason T. Serviss
 //' @export
 // [[Rcpp::export]]
@@ -61,7 +64,135 @@ arma::mat subsetSinglets(
   return singlets.cols(idxToSubset);
 }
 
+
+/**
+ * Fast log-density of the Poisson distribution using a precomputed log-factorial.
+ *
+ * Evaluates log(P(X = x | lambda)) = x * log(lambda) - lambda - log(x!),
+ * handling boundary cases for lambda <= 0 and x == 0 without extra log/lgamma calls.
+ *
+ * @param x Observed non-negative integer count (as double).
+ * @param lambda Expected rate parameter (mean of the Poisson distribution).
+ * @param log_fact_x Precomputed natural logarithm of x factorial, lgamma(x + 1).
+ * @return Natural log-probability (log-PMF) as a double.
+ */
+
+inline double fast_log_dpois(double x, double lambda, double log_fact_x) {
+  if (lambda <= 0.0) {
+    return (x == 0.0) ? 0.0 : -std::numeric_limits<double>::infinity();
+  }
+  if (x == 0.0) {
+    return -lambda;
+  }
+  return x * std::log(lambda) - lambda - log_fact_x;
+}
+
+/**
+ * Computes the base-10 logarithm of the mean probability from natural log-probabilities.
+ *
+ * Uses the log-sum-exp trick to avoid floating-point underflow when averaging
+ * very small probabilities across n replicates or synthetic draws.
+ *
+ * @param log_p Vector containing natural log-probabilities (ln(p_k)).
+ * @param n Number of elements in log_p to include in the mean.
+ * @return Base-10 logarithm of the arithmetic mean probability, floored at -323.0052
+ *         if all inputs are -infinity.
+ */
+
+inline double log10_mean_from_logs(const std::vector<double>& log_p, int n) {
+  double max_lp = -std::numeric_limits<double>::infinity();
+  for (int k = 0; k < n; ++k) {
+    if (log_p[k] > max_lp) {
+      max_lp = log_p[k];
+    }
+  }
+  if (!std::isfinite(max_lp)) {
+    return -323.0052;
+  }
+  double sum_exp = 0.0;
+  for (int k = 0; k < n; ++k) {
+    sum_exp += std::exp(log_p[k] - max_lp);
+  }
+  double ln_mean = max_lp + std::log(sum_exp) - std::log(static_cast<double>(n));
+  return ln_mean / std::log(10.0);
+}
+
 //' calculateCost
+//'
+//' Wrapper for deconvolution cost function using the Armadillo C++ library.
+//'
+//' @param oneMultiplet Integer; a integer vector of rounded counts per million
+//' for one multiplet.
+//' @param singletSubset Matrix; Numeric matrix with the preallocated singlets.
+//' Each of the n synthetic multiplets should be stacked, i.e. rbind.
+//' @param fractions Numeric; a numeric vector with length equal to
+//' ncol(singlets) indicating the fractions that each column should be
+//' multiplied with.
+//' @param n Integer; length 1 integer indicating the number of synthetic
+//' multiplets to generate.
+//' @param roundLambda Logical; Facilitates backwards compatability with previous versions.
+//' @author Jason T. Serviss
+//' @export
+// [[Rcpp::export]]
+
+double calculateCost(
+    const arma::vec& oneMultiplet,
+    const arma::mat& singletSubset,
+    const arma::vec& fractions,
+    int n,
+    bool roundLambda = false
+) {
+  double fracSum = arma::accu(fractions);
+  if (fracSum <= 0.0) {
+    return 999999999.0;
+  }
+
+  // Normalize fractions onto the simplex and collect non-zero classes
+  arma::vec normFractions = fractions / fracSum;
+  std::vector<int> active_idx;
+  std::vector<double> active_w;
+  active_idx.reserve(normFractions.n_elem);
+  active_w.reserve(normFractions.n_elem);
+
+  for (arma::uword j = 0; j < normFractions.n_elem; ++j) {
+    if (normFractions(j) > 0.0) {
+      active_idx.push_back(static_cast<int>(j));
+      active_w.push_back(normFractions(j));
+    }
+  }
+
+  const int nGenes = static_cast<int>(singletSubset.n_cols / n);
+  const int nActive = static_cast<int>(active_idx.size());
+
+  double cost = 0.0;
+  int ci = 0;
+  std::vector<double> log_p(n);
+
+  // Loop over genes
+  for (int i = 0; i < nGenes; ++i) {
+    const double x = oneMultiplet(i);
+    const double log_fact_x = (x > 0.0) ? std::lgamma(x + 1.0) : 0.0;
+
+    // Loop over synthetic multiplets
+    for (int k = 0; k < n; ++k) {
+      double lambda = 0.0;
+      for (int a = 0; a < nActive; ++a) {
+        lambda += active_w[a] * singletSubset(active_idx[a], ci);
+      }
+      if (roundLambda) {
+        lambda = std::round(lambda);
+      }
+      log_p[k] = fast_log_dpois(x, lambda, log_fact_x);
+      ++ci;
+    }
+
+    cost += log10_mean_from_logs(log_p, n);
+  }
+
+  return -cost;
+}
+
+//' calculateCostOld
 //'
 //' Wrapper for deconvolution cost function using the Armadillo C++ library.
 //'
@@ -78,7 +209,7 @@ arma::mat subsetSinglets(
 //' @export
 // [[Rcpp::export]]
 
-double calculateCost(
+double calculateCostOld(
   const arma::vec& oneMultiplet,
   const arma::mat& singletSubset,
   const arma::vec& fractions,
@@ -316,7 +447,7 @@ double costCalc(
 //'
 //' @param oneMultiplet Integer; a integer vector of rounded counts per million
 //' for one multiplet.
-//' @param singletSubset Matrix; a counts matrix or pre-subsetted singlets. 
+//' @param singletSubset Matrix; a counts matrix or pre-subsetted singlets.
 //' Typically from the .subsetSinglets function.
 //' @param fractions Numeric; a numeric vector with length equal to
 //' ncol(singlets) indicating the fractions that each column should be

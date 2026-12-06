@@ -2,7 +2,7 @@
 # Generator token: 10BE3573-1514-4C36-9D1C-5A225CD40393
 
 #' sampleSinglets
-#' 
+#'
 #' This function takes a character vector of classes/cell with the same order
 #' as the cells in the counts matrix. It returns one random index per unique
 #' class and returns them as a integer vector.
@@ -16,13 +16,13 @@ sampleSinglets <- function(classes) {
 }
 
 #' subsetSinglets
-#' 
+#'
 #' This function takes a counts matrix and subsets the columns according to the
 #' indices provided by the idxToSubset argument.
 #'
-#' @param singlets Matrix; a counts matrix with cells/samples as columns and 
+#' @param singlets Matrix; a counts matrix with cells/samples as columns and
 #' genes as rows.
-#' @param idxToSubset Integer; the indexes of cells/samples to be subset. 
+#' @param idxToSubset Integer; the indexes of cells/samples to be subset.
 #' @author Jason T. Serviss
 #' @export
 subsetSinglets <- function(singlets, idxToSubset) {
@@ -42,10 +42,30 @@ subsetSinglets <- function(singlets, idxToSubset) {
 #' multiplied with.
 #' @param n Integer; length 1 integer indicating the number of synthetic
 #' multiplets to generate.
+#' @param roundLambda Logical; Facilitates backwards compatability with previous versions.
 #' @author Jason T. Serviss
 #' @export
-calculateCost <- function(oneMultiplet, singletSubset, fractions, n) {
-    .Call('_CIMseq_calculateCost', PACKAGE = 'CIMseq', oneMultiplet, singletSubset, fractions, n)
+calculateCost <- function(oneMultiplet, singletSubset, fractions, n, roundLambda = FALSE) {
+    .Call('_CIMseq_calculateCost', PACKAGE = 'CIMseq', oneMultiplet, singletSubset, fractions, n, roundLambda)
+}
+
+#' calculateCostOld
+#'
+#' Wrapper for deconvolution cost function using the Armadillo C++ library.
+#'
+#' @param oneMultiplet Integer; a integer vector of rounded counts per million
+#' for one multiplet.
+#' @param singletSubset Matrix; Numeric matrix with the preallocated singlets.
+#' Each of the n synthetic multiplets should be stacked, i.e. rbind.
+#' @param fractions Numeric; a numeric vector with length equal to
+#' ncol(singlets) indicating the fractions that each column should be
+#' multiplied with.
+#' @param n Integer; length 1 integer indicating the number of synthetic
+#' multiplets to generate.
+#' @author Jason T. Serviss
+#' @export
+calculateCostOld <- function(oneMultiplet, singletSubset, fractions, n) {
+    .Call('_CIMseq_calculateCostOld', PACKAGE = 'CIMseq', oneMultiplet, singletSubset, fractions, n)
 }
 
 #' normalizeFractions
@@ -175,7 +195,7 @@ costCalc <- function(oneMultiplet, syntheticMultiplets) {
 #'
 #' @param oneMultiplet Integer; a integer vector of rounded counts per million
 #' for one multiplet.
-#' @param singletSubset Matrix; a counts matrix or pre-subsetted singlets. 
+#' @param singletSubset Matrix; a counts matrix or pre-subsetted singlets.
 #' Typically from the .subsetSinglets function.
 #' @param fractions Numeric; a numeric vector with length equal to
 #' ncol(singlets) indicating the fractions that each column should be

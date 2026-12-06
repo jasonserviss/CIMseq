@@ -7,7 +7,7 @@
 subsetSinglets(singlets, idxToSubset)
 }
 \arguments{
-\item{singlets}{Matrix; a counts matrix with cells/samples as columns and 
+\item{singlets}{Matrix; a counts matrix with cells/samples as columns and
 genes as rows.}
 
 \item{idxToSubset}{Integer; the indexes of cells/samples to be subset.}

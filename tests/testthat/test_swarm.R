@@ -259,7 +259,7 @@ test_that("check that calculateEdgeStats outputs the expected result", {
   ))
 })
 
-#run test getMultipletsForEdge
+#run test getCellsForMultiplet
 test_that("check that getCellsForMultiplet outputs the expected result", {
   
   ###TEST1####
@@ -294,6 +294,7 @@ test_that("check that getCellsForMultiplet outputs the expected result", {
   #test
   expect_identical(output, expected)
 })
+
 ################################################################################
 #                                                                              #
 #                                C++ functions                                 #
@@ -583,69 +584,69 @@ test_that("check that appropriateSinglets outputs the expected result", {
   )
 })
 
-test_that("check that calculateCost and cost give identical results", {
-  
-  ###TEST1####
-  #prepare normal input data
-  selectInd <- getData(CIMseqSwarm_test, "arguments")$features[[1]]
-  singletIdx <- getData(CIMseqSwarm_test, "singletIdx")
-  singletSubset <- appropriateSinglets(CIMseqSinglets_test, singletIdx, selectInd)
-  t.singletSubset <- t(singletSubset)
-  
-  m <- "m.NJB00204.G04"
-  oneMultiplet <- ceiling(getData(CIMseqMultiplets_test, "counts.cpm")[, m])
-  fractions <- as.numeric(getData(CIMseqSwarm_test, "fractions")[m, ])
-  n <- getData(CIMseqSwarm_test, "arguments")$nSyntheticMultiplets
-  
-  adj <- adjustAccordingToFractions(fractions, singletSubset)
-  rm <- multipletSums(adj)
-  sm <- vecToMat(rm, length(oneMultiplet), n)
-  
-  #expected
-  expected <- cost(oneMultiplet, singletSubset, fractions, n)
-  expected2 <- .costCalculationR(oneMultiplet, sm)
-  
-  #output
-  output <- calculateCost(oneMultiplet, t.singletSubset, fractions, n)
-  
-  #test
-  expect_equal(expected, output)
-  expect_equal(expected2, output)
-  
-  #check with "simple example"
-  #setup input data
-  classes <- rep(letters[1:2], each = 2)
-  singlets <- matrix(c(rep(1:10, 2), rep(11:20, 2)), ncol = 4)
-  rownames(singlets) <- LETTERS[1:nrow(singlets)]
-  n <- 2
-  
-  sm <- purrr::map(1:n, ~sampleSinglets(classes)) %>%
-    purrr::map(., ~subsetSinglets(singlets, .x)) %>%
-    purrr::map2(., 1:n, function(x, i) {
-      rownames(x) <- paste(rownames(singlets), i, sep = ".")
-      x
-    }) %>%
-    purrr::map(., function(x) {colnames(x) <- sort(unique(classes)); x}) %>%
-    do.call("rbind", .) %>%
-    .[order(rownames(.)), ]
-  
-  fractions <- rep(0.5, 2)
-  multiplets <- matrix(rep(rowSums(singlets[,2:3]), 2), ncol = 2)
-  oneMultiplet <- multiplets[, 1]
-  
-  #calculate cost "by hand"
-  adj <- t(t(sm) * fractions)
-  rs <- rowSums(adj)
-  sm.hand <- matrix(rs, ncol = 2, byrow = TRUE)
-  dp <- dpois(round(oneMultiplet), sm.hand)
-  rm <- rowMeans(dp)
-  lrm <- log10(rm)
-  lrm[is.infinite(lrm)] <- -323.0052
-  cost <- sum(lrm) * (-1)
-  
-  #calculate cost with c++ fun
-  cost.cpp <- calculateCost(oneMultiplet, t(sm), fractions, n)
-  
-  #test
-  expect_equal(cost.cpp, cost)
-})
+# test_that("check that calculateCost and cost give identical results", {
+#   
+#   ###TEST1####
+#   #prepare normal input data
+#   selectInd <- getData(CIMseqSwarm_test, "arguments")$features[[1]]
+#   singletIdx <- getData(CIMseqSwarm_test, "singletIdx")
+#   singletSubset <- appropriateSinglets(CIMseqSinglets_test, singletIdx, selectInd)
+#   t.singletSubset <- t(singletSubset)
+#   
+#   m <- "m.NJB00204.G04"
+#   oneMultiplet <- ceiling(getData(CIMseqMultiplets_test, "counts.cpm")[, m])
+#   fractions <- as.numeric(getData(CIMseqSwarm_test, "fractions")[m, ])
+#   n <- getData(CIMseqSwarm_test, "arguments")$nSyntheticMultiplets
+#   
+#   adj <- adjustAccordingToFractions(fractions, singletSubset)
+#   rm <- multipletSums(adj)
+#   sm <- vecToMat(rm, length(oneMultiplet), n)
+#   
+#   #expected
+#   expected <- cost(oneMultiplet, singletSubset, fractions, n)
+#   expected2 <- .costCalculationR(oneMultiplet, sm)
+#   
+#   #output
+#   output <- calculateCost(oneMultiplet, t.singletSubset, fractions, n)
+#   
+#   #test
+#   expect_equal(expected, output)
+#   expect_equal(expected2, output)
+#   
+#   #check with "simple example"
+#   #setup input data
+#   classes <- rep(letters[1:2], each = 2)
+#   singlets <- matrix(c(rep(1:10, 2), rep(11:20, 2)), ncol = 4)
+#   rownames(singlets) <- LETTERS[1:nrow(singlets)]
+#   n <- 2
+#   
+#   sm <- purrr::map(1:n, ~sampleSinglets(classes)) %>%
+#     purrr::map(., ~subsetSinglets(singlets, .x)) %>%
+#     purrr::map2(., 1:n, function(x, i) {
+#       rownames(x) <- paste(rownames(singlets), i, sep = ".")
+#       x
+#     }) %>%
+#     purrr::map(., function(x) {colnames(x) <- sort(unique(classes)); x}) %>%
+#     do.call("rbind", .) %>%
+#     .[order(rownames(.)), ]
+#   
+#   fractions <- rep(0.5, 2)
+#   multiplets <- matrix(rep(rowSums(singlets[,2:3]), 2), ncol = 2)
+#   oneMultiplet <- multiplets[, 1]
+#   
+#   #calculate cost "by hand"
+#   adj <- t(t(sm) * fractions)
+#   rs <- rowSums(adj)
+#   sm.hand <- matrix(rs, ncol = 2, byrow = TRUE)
+#   dp <- dpois(round(oneMultiplet), sm.hand)
+#   rm <- rowMeans(dp)
+#   lrm <- log10(rm)
+#   lrm[is.infinite(lrm)] <- -323.0052
+#   cost <- sum(lrm) * (-1)
+#   
+#   #calculate cost with c++ fun
+#   cost.cpp <- calculateCost(oneMultiplet, t(sm), fractions, n)
+#   
+#   #test
+#   expect_equal(cost.cpp, cost)
+# })

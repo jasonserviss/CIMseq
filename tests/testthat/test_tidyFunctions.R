@@ -53,7 +53,7 @@ test_that("check that tidySwarm outputs the expected result", {
   )
   
   output <- tidySwarm(CIMseqSwarm_test) %>%
-    unnest(cols = .data$fractions) %>%
+    unnest(cols = "fractions") %>%
     mutate_if(is.numeric, round) %>%
     mutate(costs = unname(costs)) %>%
     mutate(convergence = unname(convergence))

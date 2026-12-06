@@ -36,8 +36,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // calculateCost
-double calculateCost(const arma::vec& oneMultiplet, const arma::mat& singletSubset, const arma::vec& fractions, int n);
-RcppExport SEXP _CIMseq_calculateCost(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsSEXP, SEXP nSEXP) {
+double calculateCost(const arma::vec& oneMultiplet, const arma::mat& singletSubset, const arma::vec& fractions, int n, bool roundLambda);
+RcppExport SEXP _CIMseq_calculateCost(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsSEXP, SEXP nSEXP, SEXP roundLambdaSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -45,7 +45,22 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const arma::mat& >::type singletSubset(singletSubsetSEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type fractions(fractionsSEXP);
     Rcpp::traits::input_parameter< int >::type n(nSEXP);
-    rcpp_result_gen = Rcpp::wrap(calculateCost(oneMultiplet, singletSubset, fractions, n));
+    Rcpp::traits::input_parameter< bool >::type roundLambda(roundLambdaSEXP);
+    rcpp_result_gen = Rcpp::wrap(calculateCost(oneMultiplet, singletSubset, fractions, n, roundLambda));
+    return rcpp_result_gen;
+END_RCPP
+}
+// calculateCostOld
+double calculateCostOld(const arma::vec& oneMultiplet, const arma::mat& singletSubset, const arma::vec& fractions, int n);
+RcppExport SEXP _CIMseq_calculateCostOld(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsSEXP, SEXP nSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::vec& >::type oneMultiplet(oneMultipletSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type singletSubset(singletSubsetSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type fractions(fractionsSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    rcpp_result_gen = Rcpp::wrap(calculateCostOld(oneMultiplet, singletSubset, fractions, n));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -171,7 +186,8 @@ END_RCPP
 static const R_CallMethodDef CallEntries[] = {
     {"_CIMseq_sampleSinglets", (DL_FUNC) &_CIMseq_sampleSinglets, 1},
     {"_CIMseq_subsetSinglets", (DL_FUNC) &_CIMseq_subsetSinglets, 2},
-    {"_CIMseq_calculateCost", (DL_FUNC) &_CIMseq_calculateCost, 4},
+    {"_CIMseq_calculateCost", (DL_FUNC) &_CIMseq_calculateCost, 5},
+    {"_CIMseq_calculateCostOld", (DL_FUNC) &_CIMseq_calculateCostOld, 4},
     {"_CIMseq_normalizeFractions", (DL_FUNC) &_CIMseq_normalizeFractions, 1},
     {"_CIMseq_adjustAccordingToFractions", (DL_FUNC) &_CIMseq_adjustAccordingToFractions, 2},
     {"_CIMseq_multipletSums", (DL_FUNC) &_CIMseq_multipletSums, 1},

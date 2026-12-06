@@ -38,8 +38,8 @@ Returns the names of the cell types detected in a multiplet.
 \examples{
 
 output <- getCellsForMultiplet(
-CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test,
-"m.NJB00204.G04"
+  CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test,
+  "m.NJB00204.G04"
 )
 
 }
