@@ -838,17 +838,17 @@ setMethod(
   )
   
   #run optimization
-  to <- if(ncol(multiplets) == 1) {to <- 1} else {to <- dim(multiplets)[2]}
+  to <- if(ncol(multiplets) == 1) {to <- 1} else {to <- seq_len(ncol(multiplets))}
   
   #setup synthetic multiplets
   sngIdx <- getData(swarm, "singletIdx")
-  sngSubset <- appropriateSinglets(singlets, sngIdx, selectInd)
+  sngSubset <- t(appropriateSinglets(singlets, sngIdx, selectInd))
   nSynthMul <- getData(swarm, "arguments")$nSyntheticMultiplets[[1]]
   
   #calculate costs
   opt.out <- future_lapply(
     X = 1:to, FUN = function(i) {
-      oneMultiplet <- ceiling(multiplets[, i])
+      oneMultiplet <- round(multiplets[, i])
       calculateCost(oneMultiplet, sngSubset, as.numeric(fractions[i, ]), nSynthMul)
   })
   names(opt.out) <- colnames(multiplets)
