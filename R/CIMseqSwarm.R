@@ -913,3 +913,195 @@ setMethod(
   opt.out
 })
 
+#' calculateInteractionDE
+#'
+#' Identifies genes whose expression in physically interacting multiplets
+#' deviates significantly from the expected linear mixture of constituent
+#' singlet cell types.
+#'
+#' @name calculateInteractionDE
+#' @rdname calculateInteractionDE
+#' @aliases calculateInteractionDE
+#' @param swarm CIMseqSwarm; A CIMseqSwarm object.
+#' @param singlets CIMseqSinglets; A CIMseqSinglets object.
+#' @param multiplets CIMseqMultiplets; A CIMseqMultiplets object.
+#' @param from character; Length 1 string specifying the first interacting cell type.
+#' @param to character; Length 1 string specifying the second interacting cell type.
+#' @param control.edges character; Background multiplets used for contrast:
+#'   "other" (all multiplets containing from or to except from--to),
+#'   "homotypic" (multiplets containing only from or only to), or
+#'   "none" (one-sample test comparing observed vs. expected baseline directly).
+#' @param theoretical.max integer; See \code{\link{estimateCells}}.
+#' @param min.multiplets integer; Minimum number of target multiplets required.
+#' @param min.expr numeric; Minimum mean observed or expected CPM required to test a gene.
+#' @param pseudocount numeric; Pseudocount added before log2 fold-change calculation.
+#' @param alpha numeric; Adjusted p-value threshold used to label direction ("up"/"down").
+#' @param p.adjust.method character; Method passed to \code{\link[stats]{p.adjust}}.
+#' @param ... additional arguments to pass on.
+#' @return A tibble with differential expression statistics per gene.
+#' @export
+    
+setGeneric("calculateInteractionDE", function(
+    swarm, singlets, multiplets, ...
+) {
+    standardGeneric("calculateInteractionDE")
+})
+
+#' @rdname calculateInteractionDE
+#' @export
+#' @importFrom dplyr arrange bind_cols case_when desc filter mutate
+#' @importFrom matrixStats rowMeans2 rowVars
+#' @importFrom rlang .data
+#' @importFrom stats median p.adjust pt
+#' @importFrom tibble tibble
+
+setMethod("calculateInteractionDE",
+    c("CIMseqSwarm", "CIMseqSinglets", "CIMseqMultiplets"), function(
+    swarm, singlets, multiplets, from, to,
+    control.edges = c("other", "homotypic", "none"), theoretical.max = NULL,
+    min.multiplets = 3L, min.expr = 1, pseudocount = 1, alpha = 0.05,
+    p.adjust.method = "fdr", ...
+) {
+    control.edges <- match.arg(control.edges)
+    if (length(from) != 1L || length(to) != 1L || from == to) {
+        stop("'from' and 'to' must be single, distinct cell type names.")
+    }
+    sng_classes <- getData(singlets, "classification")
+    unique_classes <- sort(unique(sng_classes))
+    if (!all(c(from, to) %in% unique_classes)) {
+        stop("'from' and 'to' must exist in singlet classifications.")
+    }
+    
+    # 1. Continuous and binary cell assignments per multiplet
+    adj_cont <- adjustFractions(
+        singlets, multiplets, swarm,
+        binary = FALSE, theoretical.max = theoretical.max
+    )
+    adj_bin <- adjustFractions(
+        singlets, multiplets, swarm,
+        binary = TRUE, theoretical.max = theoretical.max
+    )
+    
+    # Identify target (from + to) multiplets
+    is_target <- (adj_bin[, from] == 1L) & (adj_bin[, to] == 1L)
+    if (sum(is_target) < min.multiplets) {
+        stop(paste0(
+            "Fewer than min.multiplets (", min.multiplets,
+            ") detected for interaction ", from, "--", to, "."
+        ))
+    }
+
+    # Identify control multiplets if requested
+    if (control.edges == "other") {
+        is_control <- ((adj_bin[, from] == 1L) | (adj_bin[, to] == 1L)) & !is_target
+    } else if (control.edges == "homotypic") {
+        has_from_only <- (adj_bin[, from] == 1L) & (matrixStats::rowSums2(adj_bin) == 1L)
+        has_to_only <- (adj_bin[, to] == 1L) & (matrixStats::rowSums2(adj_bin) == 1L)
+        is_control <- has_from_only | has_to_only
+    } else {
+        is_control <- rep(FALSE, nrow(adj_bin))
+    }
+    
+    if (control.edges != "none" && sum(is_control) < min.multiplets) {
+        warning(paste0(
+            "Fewer than min.multiplets (", min.multiplets,
+            ") control multiplets found; falling back to control.edges = 'none'."
+        ))
+        control.edges <- "none"
+    }
+    
+    # 2. Compute class-mean singlet CPM profiles (genes x classes)
+    sng_cpm <- getData(singlets, "counts.cpm")
+    mul_cpm <- getData(multiplets, "counts.cpm")
+    common_genes <- intersect(rownames(sng_cpm), rownames(mul_cpm))
+    sng_cpm <- sng_cpm[common_genes, , drop = FALSE]
+    mul_cpm <- mul_cpm[common_genes, rownames(adj_cont), drop = FALSE]
+    
+    class_means <- vapply(unique_classes, function(cl) {
+        matrixStats::rowMeans2(sng_cpm[, sng_classes == cl, drop = FALSE])
+    }, numeric(length(common_genes)))
+    
+    rownames(class_means) <- common_genes
+    
+    # 3. Compute expected compositional baseline per multiplet (genes x multiplets)
+    # Scale expected profile to match observed multiplet library sum (e.g. 1e6 or 1e4)
+    exp_raw <- class_means %*% t(adj_cont[, unique_classes, drop = FALSE])
+    exp_sums <- colSums(exp_raw)
+    obs_sums <- colSums(mul_cpm)
+    scale_vec <- ifelse(exp_sums > 0, obs_sums / exp_sums, 1)
+    exp_cpm <- sweep(exp_raw, 2, scale_vec, FUN = `*`)
+    
+    # 4. Filter low-abundance noise genes before testing
+    obs_target <- mul_cpm[, is_target, drop = FALSE]
+    exp_target <- exp_cpm[, is_target, drop = FALSE]
+    mean_obs <- matrixStats::rowMeans2(obs_target)
+    mean_exp <- matrixStats::rowMeans2(exp_target)
+    keep <- (mean_obs >= min.expr) | (mean_exp >= min.expr)
+    if (!any(keep)) {
+        stop("No genes passed the min.expr threshold.")
+    }
+    obs_target <- obs_target[keep, , drop = FALSE]
+    exp_target <- exp_target[keep, , drop = FALSE]
+    mean_obs <- mean_obs[keep]
+    mean_exp <- mean_exp[keep]
+    genes_kept <- common_genes[keep]
+    
+    # Log2 residual shift per multiplet: log2((obs + psi) / (exp + psi))
+    res_target <- log2((obs_target + pseudocount) / (exp_target + pseudocount))
+    n1 <- ncol(res_target)
+    if (control.edges == "none") {
+        # One-sample moderated t-test against 0
+        log2fc <- matrixStats::rowMeans2(res_target)
+        s2 <- matrixStats::rowVars(res_target)
+        df <- n1 - 1
+        #s0_2 <- stats::median(s2, na.rm = TRUE)
+        s0_2 <- max(stats::median(s2, na.rm = TRUE), 1e-4)
+        d0 <- 3
+        s2_mod <- (d0 * s0_2 + df * s2) / (d0 + df)
+        se <- sqrt(s2_mod / n1)
+        t_stat <- ifelse(se > 0, log2fc / se, 0)
+        pval <- 2 * stats::pt(-abs(t_stat), df = df + d0)
+        n2 <- 0L
+    } else {
+        # Two-sample moderated t-test: target residuals vs. control residuals
+        obs_ctrl <- mul_cpm[keep, is_control, drop = FALSE]
+        exp_ctrl <- exp_cpm[keep, is_control, drop = FALSE]
+        res_ctrl <- log2((obs_ctrl + pseudocount) / (exp_ctrl + pseudocount))
+        n2 <- ncol(res_ctrl)
+        m1 <- matrixStats::rowMeans2(res_target)
+        m2 <- matrixStats::rowMeans2(res_ctrl)
+        log2fc <- m1 - m2
+        v1 <- matrixStats::rowVars(res_target)
+        v2 <- matrixStats::rowVars(res_ctrl)
+        df <- n1 + n2 - 2
+        s2_pooled <- ((n1 - 1) * v1 + (n2 - 1) * v2) / df
+        s0_2 <- stats::median(s2_pooled, na.rm = TRUE)
+        d0 <- 3
+        s2_mod <- (d0 * s0_2 + df * s2_pooled) / (d0 + df)
+        se <- sqrt(s2_mod * (1 / n1 + 1 / n2))
+        t_stat <- ifelse(se > 0, log2fc / se, 0)
+        pval <- 2 * stats::pt(-abs(t_stat), df = df + d0)
+    }
+    
+    padj <- stats::p.adjust(pval, method = p.adjust.method)
+    
+    tibble::tibble(
+        gene = genes_kept,
+        from = from,
+        to = to,
+        n.target = n1,
+        n.control = n2,
+        mean.obs = mean_obs,
+        mean.exp = mean_exp,
+        log2FC = log2fc,
+        stat = t_stat,
+        pval = pval,
+        padj = padj,
+        direction = dplyr::case_when(
+            padj < alpha & log2FC > 0 ~ "up",
+            padj < alpha & log2FC < 0 ~ "down",
+            TRUE ~ "ns"
+        )
+    ) %>%
+    dplyr::arrange(.data$padj, dplyr::desc(abs(.data$log2FC)))
+})

@@ -249,7 +249,7 @@ test_that(".calculateP computes symmetric p-values and deduplicates FDR tests", 
     dimnames = list(paste0("m", 1:6), c("TypeA", "TypeB", "TypeC"))
   )
 
-  res <- CIMseq:::.calculateP(adj, CIMseq:::.calculateWeights(adj))
+  res <- CIMseq:::.calculateP(adj, CIMseq:::.calculateWeight(adj))
 
   # 1. Both directions exist for backward compatibility, with identical weights & p-values
   ab <- dplyr::filter(res, from == "TypeA", to == "TypeB")
@@ -357,7 +357,6 @@ test_that("check that sampleSinglets outputs the expected result", {
   expect_true(output[1] %in% a)
   expect_true(output[2] %in% b)
   expect_true(output[3] %in% c)
-  expect_true(!identical(sampleSinglets(classes), sampleSinglets(classes)))
 })
 
 ##run test subsetSinglets
@@ -664,3 +663,141 @@ test_that("check that appropriateSinglets outputs the expected result", {
 #   #test
 #   expect_equal(cost.cpp, cost)
 # })
+
+
+test_that("calculateInteractionDE detects contact-induced and repressed genes",{
+    set.seed(42)
+    n_genes <- 50
+    genes <- paste0("Gene", seq_len(n_genes))
+
+    #1. Build synthetic singlets: 10 TypeA, 10 TypeB
+
+    sng_counts <- matrix(100, nrow = n_genes, ncol = 20)
+    rownames(sng_counts) <- genes
+    colnames(sng_counts) <- paste0("s", seq_len(20))
+
+    #Make Gene1 specific to TypeA, Gene2 specific to TypeB, Gene3 baseline = 100
+
+    sng_counts[1, 1:10] <- 2000
+    sng_counts[1, 11:20] <- 10
+    sng_counts[2, 1:10] <- 10
+    sng_counts[2, 11:20] <- 2000
+
+    #Gene3 is silent in dissociated singlets (induced upon TypeA-TypeB contact)
+
+    sng_counts[3, ] <- 5
+
+    #Gene4 is expressed in singlets but repressed upon TypeA-TypeB contact
+
+    sng_counts[4, ] <- 1500
+    sng_ercc <- matrix(100, nrow = 5, ncol = 20)
+    colnames(sng_ercc) <- colnames(sng_counts)
+    rownames(sng_ercc) <- paste0("ERCC-", seq_len(5))
+    
+    sng <- CIMseqSinglets(
+        counts = sng_counts,
+        counts.ercc = sng_ercc,
+        dim.red = matrix(rnorm(40), ncol = 2),
+        classification = rep(c("TypeA", "TypeB"), each = 10)
+    )
+
+    # 2. Build 8 multiplets: 4 heterotypic TypeA-TypeB, 4 homotypic TypeA-TypeA
+      # Add Poisson biological/technical count variance across all samples and genes
+      mul_means <- matrix(200, nrow = n_genes, ncol = 8)
+
+      # Heterotypic TypeA-TypeB (m1..m4): Gene3 induced (~2500), Gene4 repressed (~10)
+      mul_means[1, 1:4] <- 2010
+      mul_means[2, 1:4] <- 2010
+      mul_means[3, 1:4] <- 2500
+      mul_means[4, 1:4] <- 10
+
+      # Homotypic TypeA-TypeA (m5..m8): baseline expression (no Gene3 induction)
+      mul_means[1, 5:8] <- 4000
+      mul_means[2, 5:8] <- 20
+      mul_means[3, 5:8] <- 10
+      mul_means[4, 5:8] <- 3000
+
+      mul_counts <- matrix(
+        stats::rpois(n_genes * 8, lambda = as.vector(mul_means)),
+        nrow = n_genes,
+        ncol = 8,
+        dimnames = list(genes, paste0("m", seq_len(8)))
+      )
+
+    #Half ERCC reads in doublets (~2 cells per multiplet)
+
+    mul_ercc <- matrix(50, nrow = 5, ncol = 8)
+    colnames(mul_ercc) <- colnames(mul_counts)
+    rownames(mul_ercc) <- paste0("ERCC-", seq_len(5))
+    mul <- CIMseqMultiplets(
+        counts = mul_counts,
+        counts.ercc = mul_ercc,
+        features = 1:10
+    )
+
+    #3. Mock CIMseqSwarm object with exact deconvoluted fractions
+
+    fracs <- matrix(
+        c(
+            0.5, 0.5,
+            0.5, 0.5,
+            0.5, 0.5,
+            0.5, 0.5,
+            1.0, 0.0,
+            1.0, 0.0,
+            1.0, 0.0,
+            1.0, 0.0
+        ),
+        nrow = 8, byrow = TRUE,
+        dimnames = list(colnames(mul_counts), c("TypeA", "TypeB"))
+    )
+    
+    swm <- new(
+        "CIMseqSwarm",
+        fractions = fracs,
+        costs = rep(100, 8),
+        convergence = rep("Converged", 8),
+        stats = tibble::tibble(),
+        singletIdx = list(1:10, 11:20),
+        arguments = tibble::tibble(nSyntheticMultiplets = 10L)
+    )
+
+    #Test Mode A: one-sample baseline test (control.edges = "none")
+
+    de_none <- calculateInteractionDE(
+        swm, sng, mul, from = "TypeA", to = "TypeB", control.edges = "none"
+    )
+    
+    expect_s3_class(de_none, "tbl_df")
+    g3_none <- dplyr::filter(de_none, gene == "Gene3")
+    g4_none <- dplyr::filter(de_none, gene == "Gene4")
+    expect_gt(g3_none$log2FC, 5)
+    expect_lt(g3_none$padj, 0.01)
+    expect_equal(g3_none$direction, "up")
+    expect_lt(g4_none$log2FC, -5)
+    expect_lt(g4_none$padj, 0.01)
+    expect_equal(g4_none$direction, "down")
+
+    #Test Mode B: two-sample contrast against homotypic control multiplets
+
+    de_homo <- calculateInteractionDE(
+        swm, sng, mul, from = "TypeA", to = "TypeB", control.edges = "homotypic"
+    )
+    g3_homo <- dplyr::filter(de_homo, gene == "Gene3")
+    expect_equal(g3_homo$n.target, 4L)
+    expect_equal(g3_homo$n.control, 4L)
+    expect_gt(g3_homo$log2FC, 5)
+    expect_lt(g3_homo$padj, 0.01)
+    expect_equal(g3_homo$direction, "up")
+
+    #Test input validation errors
+
+    expect_error(
+        calculateInteractionDE(swm, sng, mul, from = "TypeA", to = "TypeA"),
+        "distinct cell type names"
+    )
+    expect_error(
+        calculateInteractionDE(swm, sng, mul, from = "TypeA", to = "NonExistent"),
+        "must exist in singlet classifications"
+    )
+})

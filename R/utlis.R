@@ -242,7 +242,7 @@ erccPerClass <- function(
 
 #' cellNumberPerClass
 #'
-#' Calculates median and mean cell estimated cell number per class.
+#' Calculates median and mean estimated cell number per class.
 #'
 #' @name cellNumberPerClass
 #' @rdname cellNumberPerClass

@@ -13,6 +13,7 @@ export(calculateCostBatch)
 export(calculateCostOld)
 export(calculateCosts)
 export(calculateEdgeStats)
+export(calculateInteractionDE)
 export(cellNumberPerClass)
 export(col40)
 export(convertToERCC)
@@ -65,6 +66,7 @@ exportMethods(CIMseqSinglets)
 exportMethods(CIMseqSwarm)
 exportMethods(c)
 exportMethods(calculateCosts)
+exportMethods(calculateInteractionDE)
 exportMethods(estimateCells)
 exportMethods(filterSwarm)
 exportMethods(getCellsForMultiplet)
@@ -184,6 +186,7 @@ importFrom(stats,
   optim,
   p.adjust,
   ppois,
+  pt,
   rnorm,
   runif,
   setNames

@@ -16,7 +16,7 @@ A matrix containing the median and mean cell numbers (estimated via
 the ERCC fractions) for each classification group.
 }
 \description{
-Calculates median and mean cell estimated cell number per class.
+Calculates median and mean estimated cell number per class.
 }
 \examples{
 
