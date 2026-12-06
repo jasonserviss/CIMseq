@@ -467,10 +467,15 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   gene <- syntheticMultipletID <- syntheticValues <- pos <- count <- NULL
   ind.dpois.norm <- dpois.x <- cost.norm <- cost.real <- NULL
   
-  sm <- appropriateSinglets(
-    singlets, getData(swarm, "singletIdx"), 
-    1:nrow(getData(singlets, "counts.cpm"))
-  )
+  # Validate genes first against rownames(getData(singlets, "counts.cpm"))
+  sngNames <- rownames(getData(singlets, "counts.cpm"))
+  if (!all(genes %in% sngNames)) {
+    notFound <- paste(genes[!genes %in% sngNames], collapse = ", ")
+    stop(paste0(notFound, " not found in the data"))
+  }
+  
+  geneIdx <- which(sngNames %in% genes)
+  sm <- appropriateSinglets(singlets, getData(swarm, "singletIdx"), geneIdx)
   rownames(sm) <- str_replace(rownames(sm), "(.*)\\.[0-9]*", "\\1")
   
   cpm <- getData(multiplets, "counts.cpm")
