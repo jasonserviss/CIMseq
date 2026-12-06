@@ -226,37 +226,51 @@ test_that("check that calculateEdgeStats outputs the expected result", {
   expect_identical(expected, output$weight)
   
   ###TEST2####
-  #.calculateP
-  #setup input
-  set.seed(9322)
-  edges <- expand.grid(
-    from = LETTERS[1:3], to = LETTERS[1:3], stringsAsFactors = FALSE
-  )
-  edges <- edges[edges[, 1] != edges[, 2], ]
-  edges$weight <- c(1L, 4L, 5L, 2L, 4L, 4L)
-  mat <- structure(
-    c(
-      1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 1, 1, 
-      1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
-    ), .Dim = c(10L, 3L), .Dimnames = list(NULL, c("A", "B", "C"))
-  )
-  
-  #setup expected data
-  expected <- c(4, 1, 3, 3, 8, 1)
-  
-  #run function
-  output <- CIMseq:::.calculateP(edges, mat)
-  
-  #test
-  expect_identical(expected, round(unname(output$expected.edges)))
-  expect_identical(output$score, output$weight / output$expected.edges)
-  
-  ###TEST3####
   #test with theoretical.max arg != NULL
   expect_true(!identical(
     calculateEdgeStats(CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test, theoretical.max = NULL), 
     calculateEdgeStats(CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test, theoretical.max = 1)
   ))
+})
+
+test_that(".calculateP computes symmetric p-values and deduplicates FDR tests", {
+  # Construct a synthetic binary adjacency matrix (6 multiplets x 3 cell types)
+  # A and B co-occur in 4 multiplets; C never co-occurs with A or B
+  adj <- matrix(
+    c(
+      1, 1, 0,
+      1, 1, 0,
+      1, 1, 0,
+      1, 1, 0,
+      1, 0, 0,
+      0, 0, 1
+    ),
+    nrow = 6, byrow = TRUE,
+    dimnames = list(paste0("m", 1:6), c("TypeA", "TypeB", "TypeC"))
+  )
+
+  res <- CIMseq:::.calculateP(adj)
+
+  # 1. Both directions exist for backward compatibility, with identical weights & p-values
+  ab <- dplyr::filter(res, from == "TypeA", to == "TypeB")
+  ba <- dplyr::filter(res, from == "TypeB", to == "TypeA")
+  expect_equal(nrow(ab), 1)
+  expect_equal(nrow(ba), 1)
+  expect_identical(ab$weight, 4L)
+  expect_identical(ab$weight, ba$weight)
+  expect_identical(ab$pval, ba$pval)
+
+  # 2. FDR is adjusted across choose(3, 2) = 3 unique pairs (not 6 directed pairs)
+  # Raw hypergeometric p-value for TypeA-TypeB:
+  # weight = 4, m = 5, n = 5, k = 4 -> phyper(3, 5, 5, 4, lower.tail = FALSE)
+  raw_p_ab <- stats::phyper(3, m = 5, n = 5, k = 4, lower.tail = FALSE)
+  expected_fdr_ab <- stats::p.adjust(c(raw_p_ab, 1, 1), method = "fdr")[1]
+  expect_equal(ab$pval, expected_fdr_ab)
+
+  # 3. Zero-weight pairs receive pval == 1
+  ac <- dplyr::filter(res, from == "TypeA", to == "TypeC")
+  expect_identical(ac$weight, 0L)
+  expect_equal(ac$pval, 1)
 })
 
 #run test getCellsForMultiplet

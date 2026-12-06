@@ -406,7 +406,7 @@ calculateEdgeStats <- function(
   edges <- .calculateWeight(adj)
 
   #calculate p-value
-  out <- .calculateP(edges, adj)
+  out <- .calculateP(adj)
 
   return(out)
 }
@@ -425,43 +425,79 @@ calculateEdgeStats <- function(
     }))
 }
 
-.calculateP <- function(
-  edges, mat, ...
-){
-  data <- to.freq <- p.adjust <- pval <- NULL
-  from <- to <- weight <- expected.edges <- NULL
+.calculateP <- function(fractions) {
+  # 1. Keep only unique undirected pairs (from < to) before testing & FDR
+  weights_unique <- .calculateWeight(fractions) %>%
+    dplyr::filter(.data$from < .data$to)
   
-  #calculate expected edges
-  class.freq <- colSums2(mat) #multiplet estimated cell type frequency
-  names(class.freq) <- colnames(mat)
+  total_connections <- sum(fractions)
   
-  edges <- edges %>%
-    nest(data = -from) %>%
-    mutate(to.freq = map2(from, data, function(f, d) {
-      freq <- class.freq[names(class.freq) != f]
-      rel <- freq / sum(freq)
-      rel[pull(d, to)]
-    })) %>%
-    mutate(expected.edges = map2(to.freq, data, ~sum(pull(.y, weight)) * .x)) %>%
-    unnest(cols = c("data", "to.freq", "expected.edges"))
-    
-  
-  #calculate score = observed / expected
-  edges <- mutate(edges, score = weight / expected.edges)
-  
-  #calculate p-value
-  edges %>%
-    mutate(pval = map_dbl(1:nrow(.),
-      ~phyper(
-        q = edges$weight[.x], 
-        m = class.freq[edges$to[.x]], 
-        n = sum(class.freq) - class.freq[edges$to[.x]], 
-        k = sum(edges$weight[edges$from == edges$from[.x]]), 
+  # 2. Compute symmetric hypergeometric p-values & FDR once per unique pair
+  stats_unique <- weights_unique %>%
+    dplyr::rowwise() %>%
+    dplyr::mutate(
+      m = sum(fractions[, .data$from]),
+      n = total_connections - .data$m,
+      k = sum(fractions[, .data$to]),
+      pval = stats::phyper(
+        q = .data$weight - 1,
+        m = .data$m,
+        n = .data$n,
+        k = .data$k,
         lower.tail = FALSE
-      )
-    )) %>% 
-    mutate(pval = p.adjust(pval, 'fdr'))
+      ),
+      # Handle 0-weight edges cleanly (phyper(-1, ...) == 1)
+      pval = dplyr::if_else(.data$weight == 0, 1, .data$pval)
+    ) %>%
+    dplyr::ungroup() %>%
+    dplyr::select(-"m", -"n", -"k") %>%
+    dplyr::mutate(pval = stats::p.adjust(.data$pval, method = "fdr"))
+  # 3. Mirror (to, from) rows so downstream joins expecting directed keys still work
+  stats_mirrored <- stats_unique %>%
+    dplyr::rename(from = "to", to = "from") %>%
+    dplyr::select("from", "to", "weight", "pval")
+  
+  dplyr::bind_rows(stats_unique, stats_mirrored)
 }
+
+# .calculateP <- function(
+#   edges, mat, ...
+# ){
+#   data <- to.freq <- p.adjust <- pval <- NULL
+#   from <- to <- weight <- expected.edges <- NULL
+#   
+#   
+#   #calculate expected edges
+#   class.freq <- colSums2(mat) #multiplet estimated cell type frequency
+#   names(class.freq) <- colnames(mat)
+#   
+#   edges <- edges %>%
+#     nest(data = -from) %>%
+#     mutate(to.freq = map2(from, data, function(f, d) {
+#       freq <- class.freq[names(class.freq) != f]
+#       rel <- freq / sum(freq)
+#       rel[pull(d, to)]
+#     })) %>%
+#     mutate(expected.edges = map2(to.freq, data, ~sum(pull(.y, weight)) * .x)) %>%
+#     unnest(cols = c("data", "to.freq", "expected.edges"))
+#     
+#   
+#   #calculate score = observed / expected
+#   edges <- mutate(edges, score = weight / expected.edges)
+#   
+#   #calculate p-value
+#   edges %>%
+#     mutate(pval = map_dbl(1:nrow(.),
+#       ~phyper(
+#         q = edges$weight[.x], 
+#         m = class.freq[edges$to[.x]], 
+#         n = sum(class.freq) - class.freq[edges$to[.x]], 
+#         k = sum(edges$weight[edges$from == edges$from[.x]]), 
+#         lower.tail = FALSE
+#       )
+#     )) %>% 
+#     mutate(pval = p.adjust(pval, 'fdr'))
+# }
 
 .calculateP.poisson <- function(
   edges, mat, ...
