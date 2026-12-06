@@ -406,7 +406,7 @@ calculateEdgeStats <- function(
   edges <- .calculateWeight(adj)
 
   #calculate p-value
-  out <- .calculateP(adj)
+  out <- .calculateP(adj, edges)
 
   return(out)
 }
@@ -425,7 +425,7 @@ calculateEdgeStats <- function(
     }))
 }
 
-.calculateP <- function(fractions) {
+.calculateP <- function(fractions, edges) {
   # 1. Keep only unique undirected pairs (from < to) before testing & FDR
   weights_unique <- .calculateWeight(fractions) %>%
     dplyr::filter(.data$from < .data$to)
@@ -452,12 +452,35 @@ calculateEdgeStats <- function(
     dplyr::ungroup() %>%
     dplyr::select(-"m", -"n", -"k") %>%
     dplyr::mutate(pval = stats::p.adjust(.data$pval, method = "fdr"))
+    
   # 3. Mirror (to, from) rows so downstream joins expecting directed keys still work
   stats_mirrored <- stats_unique %>%
     dplyr::rename(from = "to", to = "from") %>%
     dplyr::select("from", "to", "weight", "pval")
   
-  dplyr::bind_rows(stats_unique, stats_mirrored)
+  stats <- dplyr::bind_rows(stats_unique, stats_mirrored)
+  
+  # 4. Add back old columns to conform with plotting
+  #calculate expected edges
+  class.freq <- colSums2(adj) #multiplet estimated cell type frequency
+  names(class.freq) <- colnames(mat)
+  
+  edges <- edges %>%
+  nest(data = -from) %>%
+  mutate(to.freq = map2(from, data, function(f, d) {
+      freq <- class.freq[names(class.freq) != f]
+      rel <- freq / sum(freq)
+      rel[pull(d, to)]
+  })) %>%
+  mutate(expected.edges = map2(to.freq, data, ~sum(pull(.y, weight)) * .x)) %>%
+  unnest(cols = c("data", "to.freq", "expected.edges"))
+  
+  #calculate score = observed / expected
+  edges <- edges %>%
+  mutate(score = weight / expected.edges) %>%
+  select(!weight)
+  
+  full_join(stats, edges, by = c("from", "to"))
 }
 
 # .calculateP <- function(
