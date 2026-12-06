@@ -317,7 +317,7 @@ setMethod("filterSwarm", c("CIMseqSwarm"), function(x, subset){
   #stats may have swarm tracking info in which case there are multiple rows
   #per sample
   new("CIMseqSwarm",
-      fractions = getData(x, "fractions")[s, ],
+      fractions = getData(x, "fractions")[s, , drop = FALSE],
       costs = getData(x, "costs")[s],
       convergence = getData(x, "convergence")[s],
       stats = dplyr::filter(getData(x, "stats"), sample %in% names(s[s])),

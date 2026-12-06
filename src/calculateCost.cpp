@@ -192,6 +192,122 @@ double calculateCost(
   return -cost;
 }
 
+//' calculateCostBatch
+//'
+//' Vectorized wrapper for the deconvolution cost function using the Armadillo
+//' C++ library. Evaluates all candidate swarm particles simultaneously via
+//' BLAS matrix multiplication.
+//'
+//' @param oneMultiplet Numeric; a vector of counts per million for one
+//' multiplet.
+//' @param singletSubset Matrix; numeric matrix with the preallocated singlets
+//' (nClasses x (nGenes * n)).
+//' @param fractionsMat Matrix; numeric matrix of candidate cell-type fractions
+//' with cell types/classes as rows and swarm particles as columns
+//' (nClasses x nParticles).
+//' @param n Integer; length 1 integer indicating the number of synthetic
+//' multiplets per gene.
+//' @param roundLambda Logical; length 1 logical indicating whether expected
+//' synthetic multiplet counts should be rounded before evaluating the Poisson
+//' log-likelihood. Defaults to FALSE.
+//' @return A numeric vector of negative log10 likelihood costs with length equal
+//' to ncol(fractionsMat).
+//' @author Jason T. Serviss
+//' @export
+// [[Rcpp::export]]
+
+arma::vec calculateCostBatch(
+    const arma::vec& oneMultiplet,
+    const arma::mat& singletSubset,
+    const arma::mat& fractionsMat,
+    int n,
+    bool roundLambda = false
+) {
+  const int nClasses = static_cast<int>(fractionsMat.n_rows);
+  const int nParticles = static_cast<int>(fractionsMat.n_cols);
+  const int nGenes = static_cast<int>(singletSubset.n_cols / n);
+
+  // 1. Normalize each particle column onto the probability simplex
+  arma::mat normFractions(nClasses, nParticles, arma::fill::zeros);
+  arma::uvec validParticle(nParticles, arma::fill::zeros);
+
+  for (int p = 0; p < nParticles; ++p) {
+    double colSum = arma::accu(fractionsMat.col(p));
+    if (colSum > 0.0) {
+      normFractions.col(p) = fractionsMat.col(p) / colSum;
+      validParticle(p) = 1;
+    }
+  }
+
+  // 2. Single BLAS dgemm: (nParticles x nClasses) * (nClasses x (nGenes * n))
+  //    Result lambdaMat is (nParticles x (nGenes * n))
+  arma::mat lambdaMat = normFractions.t() * singletSubset;
+
+  // 3. Precompute log(x!) once per gene across the entire swarm
+  std::vector<double> log_fact(nGenes, 0.0);
+  for (int i = 0; i < nGenes; ++i) {
+    if (oneMultiplet(i) > 0.0) {
+      log_fact[i] = std::lgamma(oneMultiplet(i) + 1.0);
+    }
+  }
+
+  // 4. Evaluate cost for each particle
+  arma::vec costs(nParticles);
+  const double inv_ln10 = 1.0 / std::log(10.0);
+  const double ln_n = std::log(static_cast<double>(n));
+
+  for (int p = 0; p < nParticles; ++p) {
+    if (validParticle(p) == 0) {
+      costs(p) = 999999999.0;
+      continue;
+    }
+
+    double total_cost = 0.0;
+    int ci = 0;
+
+    for (int i = 0; i < nGenes; ++i) {
+      const double x = oneMultiplet(i);
+      const double lf = log_fact[i];
+
+      // Pass 1: find max log-probability across n synthetic multiplets
+      double max_lp = -std::numeric_limits<double>::infinity();
+      for (int k = 0; k < n; ++k) {
+        double lam = lambdaMat(p, ci + k);
+        if (roundLambda) {
+          lam = std::round(lam);
+        }
+        double lp = fast_log_dpois(x, lam, lf);
+        if (lp > max_lp) {
+          max_lp = lp;
+        }
+      }
+
+      if (!std::isfinite(max_lp)) {
+        total_cost += -323.0052;
+      } else {
+        // Pass 2: sum shifted exponentials without extra buffer allocation
+        double sum_exp = 0.0;
+        for (int k = 0; k < n; ++k) {
+          double lam = lambdaMat(p, ci + k);
+          if (roundLambda) {
+            lam = std::round(lam);
+          }
+          double lp = fast_log_dpois(x, lam, lf);
+          sum_exp += std::exp(lp - max_lp);
+        }
+        total_cost += (max_lp + std::log(sum_exp) - ln_n) * inv_ln10;
+      }
+
+      ci += n;
+    }
+
+    costs(p) = -total_cost;
+  }
+
+  return costs;
+}
+
+
 //' calculateCostOld
 //'
 //' Wrapper for deconvolution cost function using the Armadillo C++ library.

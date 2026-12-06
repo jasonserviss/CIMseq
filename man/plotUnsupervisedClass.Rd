@@ -15,8 +15,6 @@ plotUnsupervisedClass(singlets, ...)
 \item{...}{additional arguments to pass on.}
 
 \item{classColours}{character; Named vector of colours with classes as names.}
-
-\item{multiplets}{CIMseqMultiplets; A CIMseqMultiplets object.}
 }
 \value{
 The ggplot2 object containing the plot. See examples or the plotting
@@ -28,7 +26,7 @@ and classification results.
 }
 \examples{
 
-p <- plotUnsupervisedClass(CIMseqSinglets_test, CIMseqMultiplets_test)
+p <- plotUnsupervisedClass(CIMseqSinglets_test)
 
 }
 \author{

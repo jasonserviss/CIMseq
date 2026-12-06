@@ -50,6 +50,21 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// calculateCostBatch
+arma::vec calculateCostBatch(const arma::vec& oneMultiplet, const arma::mat& singletSubset, const arma::mat& fractionsMat, int n, bool roundLambda);
+RcppExport SEXP _CIMseq_calculateCostBatch(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsMatSEXP, SEXP nSEXP, SEXP roundLambdaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::vec& >::type oneMultiplet(oneMultipletSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type singletSubset(singletSubsetSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type fractionsMat(fractionsMatSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< bool >::type roundLambda(roundLambdaSEXP);
+    rcpp_result_gen = Rcpp::wrap(calculateCostBatch(oneMultiplet, singletSubset, fractionsMat, n, roundLambda));
+    return rcpp_result_gen;
+END_RCPP
+}
 // calculateCostOld
 double calculateCostOld(const arma::vec& oneMultiplet, const arma::mat& singletSubset, const arma::vec& fractions, int n);
 RcppExport SEXP _CIMseq_calculateCostOld(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsSEXP, SEXP nSEXP) {
@@ -187,6 +202,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_CIMseq_sampleSinglets", (DL_FUNC) &_CIMseq_sampleSinglets, 1},
     {"_CIMseq_subsetSinglets", (DL_FUNC) &_CIMseq_subsetSinglets, 2},
     {"_CIMseq_calculateCost", (DL_FUNC) &_CIMseq_calculateCost, 5},
+    {"_CIMseq_calculateCostBatch", (DL_FUNC) &_CIMseq_calculateCostBatch, 5},
     {"_CIMseq_calculateCostOld", (DL_FUNC) &_CIMseq_calculateCostOld, 4},
     {"_CIMseq_normalizeFractions", (DL_FUNC) &_CIMseq_normalizeFractions, 1},
     {"_CIMseq_adjustAccordingToFractions", (DL_FUNC) &_CIMseq_adjustAccordingToFractions, 2},

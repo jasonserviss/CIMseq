@@ -9,6 +9,7 @@ export(adjustFractions)
 export(appropriateSinglets)
 export(calcResiduals)
 export(calculateCost)
+export(calculateCostBatch)
 export(calculateCostOld)
 export(calculateCosts)
 export(calculateEdgeStats)
@@ -120,6 +121,7 @@ importFrom(dplyr,
   quo_name,
   rename,
   right_join,
+  row_number,
   select,
   summarise,
   summarize,
@@ -190,6 +192,7 @@ importFrom(stringr,str_replace)
 importFrom(tibble,
   add_column,
   as_tibble,
+  column_to_rownames,
   rownames_to_column,
   tibble
 )
