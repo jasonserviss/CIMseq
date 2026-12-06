@@ -64,7 +64,7 @@ setMethod("plotCountsData", c("CIMseqSinglets", "ANY"), function(
         by = c("Sample" = "sample")
       )
   } else {
-      p.markers %>%
+      p.markers <- p.markers %>%
       mutate(sampleType = "Singlet") %>%
       mutate(estimatedCellNumber = 1) %>%
       mutate(frac.ercc = NA)
