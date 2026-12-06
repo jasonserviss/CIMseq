@@ -462,8 +462,8 @@ calculateEdgeStats <- function(
   
   # 4. Add back old columns to conform with plotting
   #calculate expected edges
-  class.freq <- colSums2(adj) #multiplet estimated cell type frequency
-  names(class.freq) <- colnames(mat)
+  class.freq <- colSums2(fractions) #multiplet estimated cell type frequency
+  names(class.freq) <- colnames(fractions)
   
   edges <- edges %>%
   nest(data = -from) %>%
