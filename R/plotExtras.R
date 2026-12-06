@@ -337,10 +337,18 @@ NULL
 #' @rdname g_legend
 #' @importFrom ggplot2 ggplot_gtable ggplot_build
 
-g_legend <- function(a.gplot){
-  tmp <- ggplot_gtable(ggplot_build(a.gplot))
-  leg <- which(sapply(tmp$grobs, function(x) x$name) == "guide-box")
-  legend <- tmp$grobs[[leg]]
-  return(legend)
+g_legend <- function(a.gplot) {
+  tmp <- ggplot2::ggplot_gtable(ggplot2::ggplot_build(a.gplot))
+  leg <- grep("^guide-box", vapply(tmp$grobs, `[[`, character(1), "name"))
+  leg <- leg[!vapply(tmp$grobs[leg], inherits, logical(1), "zeroGrob")]
+  if (length(leg) == 0) return(grid::nullGrob())
+  tmp$grobs[[leg[1]]]
 }
+
+#g_legend <- function(a.gplot){
+#  tmp <- ggplot_gtable(ggplot_build(a.gplot))
+#  leg <- which(sapply(tmp$grobs, function(x) x$name) == "guide-box")
+#  legend <- tmp$grobs[[leg]]
+#  return(legend)
+#}
 
