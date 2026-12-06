@@ -165,7 +165,8 @@ pso.2.0 <- function (
     temp <- pmin.int(temp, p.vmax) / temp
     V <- V %*% diag(temp)
   }
-  f.x <- apply(X, 2, fn1) # first evaluations
+  #f.x <- apply(X, 2, fn1) # first evaluations
+  f.x <- if (p.vectorize) as.numeric(fn1(X)) else apply(X, 2, fn1)
   stats.feval <- p.s
   P <- X
   f.p <- f.x
@@ -325,7 +326,8 @@ pso.2.0 <- function (
           stats.feval <- stats.feval + as.integer(temp$counts[1])
         }
       } else {
-        f.x <- apply(X, 2, fn1)
+        #f.x <- apply(X, 2, fn1)
+        f.x <- as.numeric(fn1(X))
         stats.feval <- stats.feval + p.s
       }
       temp <- f.x < f.p
@@ -352,8 +354,13 @@ pso.2.0 <- function (
       d <- X - P[, i.best]
       d <- sqrt(max(colSums(d * d)))
       if (d < p.reltol) {
-        X <- mrunif(npar, p.s, lower, upper)
-        V <- (mrunif(npar, p.s, lower, upper) - X) / 2
+          X <- mrunif(npar, p.s, lower, upper)
+          cs <- colSums(X)
+          pos <- cs > 0
+          X[, pos] <- sweep(X[, pos, drop = FALSE], 2, cs[pos], "/")
+          if (any(!pos)) X[, !pos] <- 1 / nrow(X)
+
+          V <- (mrunif(npar, p.s, lower, upper) - X) / 2
         if (!is.na(p.vmax)) {
           temp <- apply(V, 2, norm)
           temp <- pmin.int(temp, p.vmax) / temp

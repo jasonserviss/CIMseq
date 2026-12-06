@@ -35,6 +35,7 @@ CIMseqSwarm(singlets, multiplets, ...)
   singletIdx = NULL,
   swarmInit = NULL,
   psoControl = list(),
+  vectorize = TRUE,
   ...
 )
 
@@ -95,6 +96,8 @@ multiplets downstream.}
 \item{swarmInit}{matrix; Initiation positions for the swarm.}
 
 \item{psoControl}{list; Additional arguments to pso.2.0 (psoptim) function.}
+
+\item{vectorize}{Logical; argument to pso.2.0}
 
 \item{.Object}{Internal object.}
 

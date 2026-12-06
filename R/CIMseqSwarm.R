@@ -40,6 +40,7 @@ NULL
 #' @param object CIMseqSwarm; A CIMseqSwarm to show.
 #' @param n character; Data to extract from CIMseqSwarm object.
 #' @param .Object Internal object.
+#' @param vectorize Logical; argument to pso.2.0
 #' @param ... additional arguments to pass on.
 #' @return CIMseqSwarm output.
 #' @author Jason T. Serviss
@@ -72,7 +73,8 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   singlets, multiplets,
   maxiter = 10, swarmsize = 150, nSyntheticMultiplets = 200, seed = 11, 
   norm = TRUE, report = FALSE, reportRate = NA,
-  permute = FALSE, singletIdx = NULL, swarmInit = NULL, psoControl = list(), ...
+  permute = FALSE, singletIdx = NULL, swarmInit = NULL, psoControl = list(),
+  vectorize = TRUE, ...
 ){
     
   #put a check here to make sure all slots in the spUnsupervised object are
@@ -105,7 +107,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   )
   
   #setup args for optimization
-  control <- list(maxit = maxiter, s = swarmsize)
+  control <- list(maxit = maxiter, s = swarmsize, vectorize = vectorize)
   control <- c(control, psoControl)
   if(report) {
     control <- c(control, list(
@@ -207,7 +209,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
 ){
   oneMultiplet <- round(multiplets[, i])
   pso.2.0(
-    par = fractions, fn = calculateCost, oneMultiplet = oneMultiplet,
+    par = fractions, fn = calculateCostBatch, oneMultiplet = oneMultiplet,
     singletSubset = singletSubset, n = n, lower = 0, upper = 1,
     control = control, swarmInit = swarmInit, ...
   )

@@ -28,7 +28,7 @@ NULL
 #' @export
 
 setGeneric("plotCountsData", function(
-  singlets, multiplets, ...
+  singlets, ...
 ){
   standardGeneric("plotCountsData")
 })
@@ -39,7 +39,7 @@ setGeneric("plotCountsData", function(
 #' @importFrom rlang .data
 #' @importFrom readr parse_factor
 
-setMethod("plotCountsData", c("CIMseqSinglets", "ANY"), function(
+setMethod("plotCountsData", c("CIMseqSinglets"), function(
   singlets, multiplets = NULL, markers = NULL, log = TRUE, normalize = TRUE, ...
 ){
   if(log) {slot <- "counts.log"} else {slot <- "counts.cpm"}

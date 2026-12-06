@@ -51,17 +51,17 @@ BEGIN_RCPP
 END_RCPP
 }
 // calculateCostBatch
-arma::vec calculateCostBatch(const arma::vec& oneMultiplet, const arma::mat& singletSubset, const arma::mat& fractionsMat, int n, bool roundLambda);
-RcppExport SEXP _CIMseq_calculateCostBatch(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsMatSEXP, SEXP nSEXP, SEXP roundLambdaSEXP) {
+arma::vec calculateCostBatch(const arma::vec& oneMultiplet, const arma::mat& singletSubset, SEXP fractionsSEXP, int n, bool roundLambda);
+RcppExport SEXP _CIMseq_calculateCostBatch(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsSEXPSEXP, SEXP nSEXP, SEXP roundLambdaSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const arma::vec& >::type oneMultiplet(oneMultipletSEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type singletSubset(singletSubsetSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type fractionsMat(fractionsMatSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type fractionsSEXP(fractionsSEXPSEXP);
     Rcpp::traits::input_parameter< int >::type n(nSEXP);
     Rcpp::traits::input_parameter< bool >::type roundLambda(roundLambdaSEXP);
-    rcpp_result_gen = Rcpp::wrap(calculateCostBatch(oneMultiplet, singletSubset, fractionsMat, n, roundLambda));
+    rcpp_result_gen = Rcpp::wrap(calculateCostBatch(oneMultiplet, singletSubset, fractionsSEXP, n, roundLambda));
     return rcpp_result_gen;
 END_RCPP
 }

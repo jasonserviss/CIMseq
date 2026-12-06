@@ -71,8 +71,8 @@ calculateCost <- function(oneMultiplet, singletSubset, fractions, n, roundLambda
 #' to ncol(fractionsMat).
 #' @author Jason T. Serviss
 #' @export
-calculateCostBatch <- function(oneMultiplet, singletSubset, fractionsMat, n, roundLambda = FALSE) {
-    .Call('_CIMseq_calculateCostBatch', PACKAGE = 'CIMseq', oneMultiplet, singletSubset, fractionsMat, n, roundLambda)
+calculateCostBatch <- function(oneMultiplet, singletSubset, fractionsSEXP, n, roundLambda = FALSE) {
+    .Call('_CIMseq_calculateCostBatch', PACKAGE = 'CIMseq', oneMultiplet, singletSubset, fractionsSEXP, n, roundLambda)
 }
 
 #' calculateCostOld

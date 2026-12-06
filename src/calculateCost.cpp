@@ -219,10 +219,18 @@ double calculateCost(
 arma::vec calculateCostBatch(
     const arma::vec& oneMultiplet,
     const arma::mat& singletSubset,
-    const arma::mat& fractionsMat,
+    SEXP fractionsSEXP,
     int n,
     bool roundLambda = false
 ) {
+  arma::mat fractionsMat;
+  if (Rf_isMatrix(fractionsSEXP)) {
+    fractionsMat = Rcpp::as<arma::mat>(fractionsSEXP);
+  } else {
+    arma::vec v = Rcpp::as<arma::vec>(fractionsSEXP);
+    fractionsMat = arma::mat(v.memptr(), v.n_elem, 1, false, true);
+  }
+    
   const int nClasses = static_cast<int>(fractionsMat.n_rows);
   const int nParticles = static_cast<int>(fractionsMat.n_cols);
   const int nGenes = static_cast<int>(singletSubset.n_cols / n);

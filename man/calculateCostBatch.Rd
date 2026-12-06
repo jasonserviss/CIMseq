@@ -7,7 +7,7 @@
 calculateCostBatch(
   oneMultiplet,
   singletSubset,
-  fractionsMat,
+  fractionsSEXP,
   n,
   roundLambda = FALSE
 )
@@ -19,16 +19,16 @@ multiplet.}
 \item{singletSubset}{Matrix; numeric matrix with the preallocated singlets
 (nClasses x (nGenes * n)).}
 
-\item{fractionsMat}{Matrix; numeric matrix of candidate cell-type fractions
-with cell types/classes as rows and swarm particles as columns
-(nClasses x nParticles).}
-
 \item{n}{Integer; length 1 integer indicating the number of synthetic
 multiplets per gene.}
 
 \item{roundLambda}{Logical; length 1 logical indicating whether expected
 synthetic multiplet counts should be rounded before evaluating the Poisson
 log-likelihood. Defaults to FALSE.}
+
+\item{fractionsMat}{Matrix; numeric matrix of candidate cell-type fractions
+with cell types/classes as rows and swarm particles as columns
+(nClasses x nParticles).}
 }
 \value{
 A numeric vector of negative log10 likelihood costs with length equal

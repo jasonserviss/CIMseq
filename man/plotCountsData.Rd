@@ -5,7 +5,7 @@
 \alias{plotCountsData,CIMseqSinglets-method}
 \title{plotCountsData}
 \usage{
-plotCountsData(singlets, multiplets, ...)
+plotCountsData(singlets, ...)
 
 \S4method{plotCountsData}{CIMseqSinglets}(
   singlets,
@@ -19,9 +19,9 @@ plotCountsData(singlets, multiplets, ...)
 \arguments{
 \item{singlets}{CIMseqSinglets; An CIMseqSinglets object.}
 
-\item{multiplets}{CIMseqMultiplets; An CIMseqMultiplets object.}
-
 \item{...}{additional arguments to pass on.}
+
+\item{multiplets}{CIMseqMultiplets; An CIMseqMultiplets object.}
 
 \item{markers}{character; A vector with the 2 markers to plot. Must be
 present in rownames of counts.}

@@ -18,7 +18,7 @@ test_that("check that .optim.fun runs without issue", {
   idx <- getData(CIMseqSwarm_test, "singletIdx")
   sngs <- appropriateSinglets(CIMseqSinglets_test, idx)
   expect_silent(.optim.fun(
-    1, rep(0, 3), getData(CIMseqMultiplets_test, "counts.cpm"), sngs, 
+    1, rep(0, 3), getData(CIMseqMultiplets_test, "counts.cpm"), t(sngs), 
     length(idx), list(maxit = 2, s = 2), NULL
   ))
 })
@@ -249,7 +249,7 @@ test_that(".calculateP computes symmetric p-values and deduplicates FDR tests", 
     dimnames = list(paste0("m", 1:6), c("TypeA", "TypeB", "TypeC"))
   )
 
-  res <- CIMseq:::.calculateP(adj)
+  res <- CIMseq:::.calculateP(adj, CIMseq:::.calculateWeights(adj))
 
   # 1. Both directions exist for backward compatibility, with identical weights & p-values
   ab <- dplyr::filter(res, from == "TypeA", to == "TypeB")

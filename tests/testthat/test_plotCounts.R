@@ -47,7 +47,10 @@ test_that("check that plotCountsMarkers outputs the expected result", {
 test_that("check that plotUnsupervisedClass outputs the expected result", {
   
   #run function
-  output <- plotUnsupervisedClass(CIMseqSinglets_test, CIMseqMultiplets_test)
+  output <- plotUnsupervisedClass(
+    CIMseqSinglets_test,
+    multiplets = CIMseqMultiplets_test
+  )
   
   #test
   expect_type(output, "object")
