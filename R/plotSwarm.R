@@ -55,6 +55,7 @@ setMethod(
     getData(singlets, "classification")
   )
   p <- calculateEdgeStats(swarm, singlets, multiplets) %>%
+    filter(from < to) %>%
     unite(
       'connection', .data[["from"]], .data[["to"]], sep = "-", remove = FALSE
     ) %>%
@@ -151,7 +152,7 @@ setGeneric("plotSwarmCircos", function(
 #' @import ggplot2
 #' @importFrom dplyr mutate if_else group_by ntile ungroup arrange select filter inner_join desc n "%>%" pull
 #' @importFrom viridis viridis
-#' @importFrom tibble tibble
+#' @importFrom tibble tibble column_to_rownames
 #' @importFrom tidyr separate replace_na
 #' @importFrom graphics par layout
 #' @importFrom grDevices colorRampPalette
@@ -218,7 +219,7 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
     filtered <- filter(edges, from == connectionClass | to == connectionClass)
   }
   
-  if(nrow(filtered) == 0) return("none")
+  if(nrow(filtered) == 0) return(invisible(NULL))
   
   #join all data, select directional connections, arrange and add positions
   data <- filtered %>%
@@ -229,9 +230,13 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
     ungroup() %>%
     select(-sub, -super) %>%
     group_by(class) %>%
+    #arrange(.closestCircle(
+    #  match(from, classOrder), match(to, classOrder),
+    #  match(class, classOrder), 12
+    #), .by_group=TRUE) %>%
     arrange(.closestCircle(
-      match(from, classOrder), match(to, classOrder), 
-      match(class, classOrder), 12
+      match(from, classOrder), match(to, classOrder),
+      match(class, classOrder), length(classOrder)
     ), .by_group=TRUE) %>%
     mutate(position = 1:n()) %>%
     ungroup() %>%
@@ -513,7 +518,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   
   #process real data and bind synthetic
   if(length(multipletsToPlot) == 1) {
-    data <- cpm[rownames(cpm) %in% genes, multipletsToPlot] %>%
+    data <- cpm[rownames(cpm) %in% genes, multipletsToPlot, drop = FALSE] %>%
       as.data.frame() %>%
       setNames(multipletsToPlot) %>%
       rownames_to_column("gene") %>%
@@ -522,7 +527,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
       inner_join(synthetic, by = c("sample", "gene")) %>%
       nest(syntheticData = c(syntheticMultipletID, syntheticValues))
   } else {
-    data <- cpm[rownames(cpm) %in% genes, multipletsToPlot] %>%
+    data <- cpm[rownames(cpm) %in% genes, multipletsToPlot, drop = FALSE] %>%
       matrix_to_tibble("gene") %>%
       gather(sample, count, -gene) %>%
       inner_join(synthetic, by = c("sample", "gene")) %>%
@@ -621,7 +626,8 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   
   data %>%
     unnest(cols = "syntheticData") %>%
-    mutate(pos = list(seq(-10, m + 200, freq))) %>%
+    #mutate(pos = list(seq(-10, m + 200, freq))) %>%
+    mutate(pos = list(seq(0, m + 200, freq))) %>%
     unnest(cols = "pos") %>%
     mutate(ind.pois = map2(syntheticValues, pos, function(sv, p) {
       dpois(round(p), round(sv))
