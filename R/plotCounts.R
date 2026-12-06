@@ -245,7 +245,7 @@ setMethod("plotUnsupervisedClass", "CIMseqSinglets", function(
 #' @rdname plotUnsupervisedMarkers
 #' @param singlets CIMseqSinglets; A CIMseqSinglets object.
 #' @param multiplets CIMseqMultiplets; A CIMseqMultiplets object.
-#' @param markers character; A vector with markers to be included plot.
+#' @param markers character; A vector with two markers to be included plot.
 #' @param log logical; Use log2 values? See \code{\link{plotCountsData}}.
 #' @param normalize logical; Use [0, 1] normalized values? 
 #'  See \code{\link{processMarkers}}.
@@ -292,7 +292,7 @@ setMethod("plotUnsupervisedMarkers", c("CIMseqSinglets", "CIMseqMultiplets"), fu
     rn <- rownames(getData(singlets, "counts"))
     msg <- paste0(
       "The following markers were not found in the CIMseqSinglets object: ",
-      rn[!rn %in% markers]
+      markers[!markers %in% rn], collapse = ", ")
     )
     stop(msg)
   }
