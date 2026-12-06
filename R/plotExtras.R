@@ -62,7 +62,7 @@ method(plotData,  new_S3_class("ggraph")) <- function(
   plot,
   ...
 ){
-    as_tibble(plot@data)
+    as_tibble(plot$data)
 }
 
 #setMethod("plotData", "ggraph", function(
@@ -129,7 +129,7 @@ coloursFromTargets <- function(
   if(is.null(markers) | is.null(pal) | length(markers) == 1) {
     return(tibble('Sample' = colnames(counts)))
   }
-  rs <- rowSums(counts[markers, ])
+  rs <- rowSums(counts[markers, , drop = FALSE])
   if(any(rs == 0)) {
     g <- paste(markers[which(rs == 0)], collapse = ", ")
     mess <- paste0("The following genes have 0 counts for all samples ", g)
@@ -162,7 +162,7 @@ coloursFromTargets <- function(
   unnest(cols = c(.data$rgb)) %>%
   add_column('col' = rep(c("r", "g", "b"), nrow(.) / 3)) %>%
   group_by(.data$Sample, .data$col) %>%
-  summarize('sumRGB' = sum(.data$rgb) / 256) %>%
+  summarize('sumRGB' = sum(.data$rgb) / 255) %>%
   ungroup() %>%
   spread('col', 'sumRGB') %>%
   #convert back to hex
