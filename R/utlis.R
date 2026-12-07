@@ -379,3 +379,53 @@ estimateTotalConnections <- function(singlets, multiplets) {
     pull(connections) %>%
     sum()
 }
+
+#' seuratToCIMseq
+#'
+#' Exttracts info from Seurat object and returns CIMseqSinglets and
+#' CIMseqMultiplets objects.
+#'
+#' @name seuratToCIMseq
+#' @rdname seuratToCIMseq
+#' @param seurat.obj Seurat; A Seurat object.
+#' @param singlets matrix; A matrix with singlet counts.
+#' @param singlet.ercc matrix; A matrix with singlet ERCC counts.
+#' @param multiplets matrix; A matrix with multiplet counts.
+#' @param multiplets matrix; A matrix with multiplet ERCC counts.
+#' @param markers data.frame; Output from \code{\link[Seurat]{FindAllMarkers}}
+#'  function.
+#' @return A list with CIMseqSinglets object as the first element and
+#' CIMseqMultiplets object as the second element.
+#' @author Jason T. Serviss
+#'
+NULL
+#' @export
+#' @import CIMseq
+
+seuratToCIMseq <- function(
+  seurat.obj, singlets, singlet.ercc, multiplets, multiplet.ercc, markers
+){
+  #singlet data
+  singlets <- singlets[, colnames(singlets) %in% Cells(mca)]
+  singletERCC <- singletERCC[, colnames(singletERCC) %in% colnames(singlets)]
+  idx <- match(names(Idents(mca)), colnames(singlets))
+  
+  #classifications
+  stopifnot(identical(names(Idents(mca)), colnames(singlets)))
+  classes <- as.character(Idents(mca))
+  names(classes) <- names(Idents(mca))
+  
+  #features
+  var.genes <- unique(markers$gene)
+  select <- which(rownames(singlets) %in% var.genes)
+  
+  #dim red
+  dim.red <- Embeddings(mca, reduction = "umap")
+  colnames(dim.red) <- NULL
+  
+  #CIMseq objs
+  cObjSng <- CIMseqSinglets(singlets, singletERCC, dim.red, classes)
+  cObjMul <- CIMseqMultiplets(multiplets, multipletERCC, select)
+  
+  return(list(cObjSng, cObjMul))
+}
