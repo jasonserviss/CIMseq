@@ -57,6 +57,7 @@ Collate:
     'initialize-methods.R'
     'plotCounts.R'
     'plotExtras.R'
+    'plotInteractionDE.R'
     'plotSwarm.R'
     'psoptim.R'
     'show-methods.R'
