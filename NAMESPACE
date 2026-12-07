@@ -13,6 +13,7 @@ export(calculateCostBatch)
 export(calculateCostOld)
 export(calculateCosts)
 export(calculateEdgeStats)
+export(calculateEdgeStatsPerm)
 export(calculateInteractionDE)
 export(cellNumberPerClass)
 export(col40)
@@ -52,6 +53,7 @@ export(runTsne)
 export(sampleSinglets)
 export(selectTopMax)
 export(selectTopVar)
+export(seuratToCIMseq)
 export(subsetSinglets)
 export(swarmInit)
 export(tidySinglets)
@@ -67,6 +69,7 @@ exportMethods(CIMseqSinglets)
 exportMethods(CIMseqSwarm)
 exportMethods(c)
 exportMethods(calculateCosts)
+exportMethods(calculateEdgeStatsPerm)
 exportMethods(calculateInteractionDE)
 exportMethods(estimateCells)
 exportMethods(filterSwarm)
@@ -190,6 +193,7 @@ importFrom(stats,
   p.adjust,
   ppois,
   pt,
+  quantile,
   rnorm,
   runif,
   setNames

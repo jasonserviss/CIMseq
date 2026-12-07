@@ -17,7 +17,7 @@ NULL
 #'   singlet class to an anatomical compartment (e.g., epithelium vs. stroma).
 #'   When provided, rewiring occurs strictly within each compartment.
 #' @param n.perm integer; Number of degree-preserving permutations.
-#' @param n.boot integer; Number of bootstrap resamples for 95% CIs on log2(Obs/Exp).
+#' @param n.boot integer; Number of bootstrap resamples for 95\% CIs on log2(Obs/Exp).
 #' @param theoretical.max integer; See \code{\link{estimateCells}}.
 #' @param pseudocount numeric; Pseudocount added to observed and expected weights.
 #' @param seed integer; Random seed for reproducibility.
@@ -25,6 +25,7 @@ NULL
 #' @return A tibble with from, to, weight, expected, score, log2FC, ci.low,
 #'   ci.high, and fdr-adjusted pval.
 #' @export
+
 setGeneric("calculateEdgeStatsPerm", function(
   swarm, singlets, multiplets, ...
 ){
@@ -32,12 +33,13 @@ setGeneric("calculateEdgeStatsPerm", function(
 })
 
 #' @rdname calculateEdgeStatsPerm
-#' @export
 #' @importFrom dplyr bind_rows filter mutate rename select
 #' @importFrom matrixStats rowSums2
 #' @importFrom rlang .data
 #' @importFrom stats p.adjust quantile
 #' @importFrom tibble tibble
+#' @export
+
 setMethod(
   "calculateEdgeStatsPerm",
   c("CIMseqSwarm", "CIMseqSinglets", "CIMseqMultiplets"),
@@ -128,7 +130,7 @@ setMethod(
 
     exp_weights <- rowMeans2(null_weights)
     pval_raw <- (1 + rowSums2(null_weights >= obs_weights)) / (1 + n.perm)
-    pval_raw_obs_gt0 -0if (0); pval_raw[obs_weights == 0L] <- 1
+    pval_raw[obs_weights == 0L] <- 1
     pval_fdr <- p.adjust(pval_raw, method = "fdr")
 
     score <- (obs_weights + pseudocount) / (exp_weights + pseudocount)

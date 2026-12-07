@@ -55,6 +55,7 @@ Collate:
     'RcppExports.R'
     'debugging.R'
     'initialize-methods.R'
+    'permutationStats.R'
     'plotCounts.R'
     'plotExtras.R'
     'plotInteractionDE.R'
