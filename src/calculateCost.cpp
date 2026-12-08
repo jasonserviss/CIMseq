@@ -246,12 +246,8 @@ arma::vec calculateCostBatch(
       validParticle(p) = 1;
     }
   }
-
-  // 2. Single BLAS dgemm: (nParticles x nClasses) * (nClasses x (nGenes * n))
-  //    Result lambdaMat is (nParticles x (nGenes * n))
   
-
-    arma::vec costs(nParticles, arma::fill::zeros);
+  arma::vec costs(nParticles, arma::fill::zeros);
   const double inv_ln10 = 1.0 / std::log(10.0);
   const double ln_n = std::log(static_cast<double>(n));
 
@@ -300,7 +296,7 @@ arma::vec calculateCostBatch(
           lp_vec = -lam_vec;
         } else {
           // Vectorized SIMD vvlog across all n = 2000 elements at once
-          lp_vec = x * arma::log(lam_vec) - lam_vec - lf;
+          lp_vec = x * arma::log(arma::clamp(lam_vec, 1e-300, arma::datum::inf)) - lam_vec - lf;
           // Handle any lam <= 0 entries cleanly
           lp_vec.elem(arma::find(lam_vec <= 0.0)).fill(-std::numeric_limits<double>::infinity());
         }
