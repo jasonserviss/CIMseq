@@ -60,7 +60,7 @@ pso.2.0 <- function (
     trace = 0, fnscale = 1, maxit = 1000L, maxf = Inf, abstol = -Inf, 
     reltol = 0, REPORT = 10, s = NA, k = 3, p = NA, w = 1 / (2 * log(2)),
     c.p = .5 + log(2), c.g = .5 + log(2), d = NA, v.max = NA, rand.order = TRUE, 
-    max.restart = Inf, maxit.stagnate = Inf, eps.stagnate = 1e-3, 
+    max.restart = Inf, maxit.stagnate = 15, eps.stagnate = 1e-3, 
     vectorize = TRUE, hybrid = FALSE, hybrid.control = NULL,
     trace.stats = FALSE, type = "SPSO2007"
   )
