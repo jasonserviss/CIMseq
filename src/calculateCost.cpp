@@ -251,53 +251,70 @@ arma::vec calculateCostBatch(
   //    Result lambdaMat is (nParticles x (nGenes * n))
   
 
-  // 3. Precompute log(x!) once per gene across the entire swarm
+    arma::vec costs(nParticles, arma::fill::zeros);
+  const double inv_ln10 = 1.0 / std::log(10.0);
+  const double ln_n = std::log(static_cast<double>(n));
+
+  // Precompute log(x!) once per gene across the entire swarm
   std::vector<double> log_fact(nGenes, 0.0);
   for (int i = 0; i < nGenes; ++i) {
     if (oneMultiplet(i) > 0.0) {
       log_fact[i] = std::lgamma(oneMultiplet(i) + 1.0);
     }
   }
-    
-  arma::vec costs(nParticles, arma::fill::zeros);
-  const double inv_ln10 = 1.0 / std::log(10.0);
-  const double ln_n = std::log(static_cast<double>(n));
 
-  arma::mat lam_gene(nParticles, n);
-  int ci = 0;
+  // Tile 16 genes per BLAS dgemm call to reduce dispatch overhead while staying in cache
+  const int block_genes = 16;
+  arma::mat lam_block(block_genes * n, nParticles);
+  arma::vec lp_vec(n);
 
-  for (int i = 0; i < nGenes; ++i) {
-    const double x = oneMultiplet(i);
-    const double lf = log_fact[i];
+  for (int g0 = 0; g0 < nGenes; g0 += block_genes) {
+    const int g_end = std::min(g0 + block_genes, nGenes);
+    const int g_count = g_end - g0;
+    const int c_start = g0 * n;
+    const int c_end = g_end * n - 1;
 
-    // 3.2 MB in cache instead of 7.5 GB in RAM
-    lam_gene = normFractions.t() * singletSubset.cols(ci, ci + n - 1);
+    // Contiguous column-major layout: (g_count * n) x nParticles
+    lam_block.rows(0, g_count * n - 1) =
+      singletSubset.cols(c_start, c_end).t() * normFractions;
 
     for (int p = 0; p < nParticles; ++p) {
       if (validParticle(p) == 0) continue;
 
-      double max_lp = -std::numeric_limits<double>::infinity();
-      for (int k = 0; k < n; ++k) {
-        double lam = lam_gene(p, k);
-        if (roundLambda) lam = std::round(lam);
-        double lp = fast_log_dpois(x, lam, lf);
-        if (lp > max_lp) max_lp = lp;
-      }
+      const double* col_ptr = lam_block.colptr(p);
 
-      if (!std::isfinite(max_lp)) {
-        costs(p) += -323.0052;
-      } else {
-        double sum_exp = 0.0;
-        for (int k = 0; k < n; ++k) {
-          double lam = lam_gene(p, k);
-          if (roundLambda) lam = std::round(lam);
-          double lp = fast_log_dpois(x, lam, lf);
-          sum_exp += std::exp(lp - max_lp);
+      for (int b = 0; b < g_count; ++b) {
+        const int i = g0 + b;
+        const double x = oneMultiplet(i);
+        const double lf = log_fact[i];
+
+        // Zero-copy view of the n contiguous synthetic multiplets for (gene b, particle p)
+        arma::vec lam_vec(const_cast<double*>(col_ptr + b * n), n, false, true);
+
+        if (roundLambda) {
+          lam_vec = arma::round(lam_vec);
         }
-        costs(p) += (max_lp + std::log(sum_exp) - ln_n) * inv_ln10;
+
+        if (x == 0.0) {
+          // When x == 0, log P(0 | lam) = -lam (no log() needed at all!)
+          lp_vec = -lam_vec;
+        } else {
+          // Vectorized SIMD vvlog across all n = 2000 elements at once
+          lp_vec = x * arma::log(lam_vec) - lam_vec - lf;
+          // Handle any lam <= 0 entries cleanly
+          lp_vec.elem(arma::find(lam_vec <= 0.0)).fill(-std::numeric_limits<double>::infinity());
+        }
+
+        const double max_lp = lp_vec.max();
+        if (!std::isfinite(max_lp)) {
+          costs(p) += -323.0052;
+        } else {
+          // Vectorized SIMD vvexp across all n = 2000 elements at once
+          const double sum_exp = arma::accu(arma::exp(lp_vec - max_lp));
+          costs(p) += (max_lp + std::log(sum_exp) - ln_n) * inv_ln10;
+        }
       }
     }
-    ci += n;
   }
 
   for (int p = 0; p < nParticles; ++p) {
