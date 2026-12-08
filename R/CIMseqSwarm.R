@@ -66,6 +66,7 @@ setGeneric("CIMseqSwarm", function(
 #' @importFrom purrr map map_dbl
 #' @importFrom tibble tibble as_tibble add_column
 #' @importFrom tidyr unnest
+#' @importClassesFrom Matrix dgCMatrix
 #' @rdname CIMseqSwarm
 #' @export
 
@@ -128,13 +129,15 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   
   singletSubset <- appropriateSinglets(singlets, singletIdx, selectInd)
   t.singletSubset <- t(singletSubset)
+  smat <- as(t.singletSubset, "dgCMatrix")
+  rm(t.singletSubset, singletSubset)
   
   #deconvolution
   opt.out <- future_lapply(
     X = 1:to, future.seed = seed, FUN = function(i) {
       .optim.fun(
         i, fractions = fractions, multiplets = mul,
-        singletSubset = t.singletSubset, n = nSyntheticMultiplets,
+        singletSubset = smat, n = nSyntheticMultiplets,
         control = control, swarmInit = swarmInit, ...
       )
   })

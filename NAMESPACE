@@ -94,6 +94,7 @@ import(ggplot2)
 import(ggraph)
 import(methods)
 import(tibble)
+importClassesFrom(Matrix,dgCMatrix)
 importFrom(Rcpp,evalCpp)
 importFrom(Rtsne,Rtsne)
 importFrom(S4Vectors,show)
@@ -102,6 +103,11 @@ importFrom(S7,
   class_data.frame,
   new_S3_class,
   new_generic
+)
+importFrom(Seurat,
+  Cells,
+  Embeddings,
+  Idents
 )
 importFrom(dplyr,
   "%>%",

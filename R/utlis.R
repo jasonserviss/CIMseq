@@ -400,7 +400,7 @@ estimateTotalConnections <- function(singlets, multiplets) {
 #'
 NULL
 #' @export
-#' @import CIMseq
+#' @importFrom Seurat Idents Cells Embeddings
 
 seuratToCIMseq <- function(
   seurat.obj, singlets, singlet.ercc, multiplets, multiplet.ercc, markers

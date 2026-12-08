@@ -218,7 +218,7 @@ double calculateCost(
 
 arma::vec calculateCostBatch(
     const arma::vec& oneMultiplet,
-    const arma::mat& singletSubset,
+    const arma::sp_mat& singletSubset,
     SEXP fractionsSEXP,
     int n,
     bool roundLambda = false
