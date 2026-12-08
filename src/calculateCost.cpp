@@ -249,7 +249,7 @@ arma::vec calculateCostBatch(
 
   // 2. Single BLAS dgemm: (nParticles x nClasses) * (nClasses x (nGenes * n))
   //    Result lambdaMat is (nParticles x (nGenes * n))
-  arma::mat lambdaMat = normFractions.t() * singletSubset;
+  
 
   // 3. Precompute log(x!) once per gene across the entire swarm
   std::vector<double> log_fact(nGenes, 0.0);
@@ -258,18 +258,6 @@ arma::vec calculateCostBatch(
       log_fact[i] = std::lgamma(oneMultiplet(i) + 1.0);
     }
   }
-
-  // 4. Evaluate cost for each particle
-    arma::vec costs(nParticles, arma::fill::zeros);
-    const double inv_ln10 = 1.0 / std::log(10.0);
-    const double ln_n = std::log(static_cast<double>(n));
-
-    std::vector<double> log_fact(nGenes, 0.0);
-    for (int i = 0; i < nGenes; ++i) {
-      if (oneMultiplet(i) > 0.0) {
-        log_fact[i] = std::lgamma(oneMultiplet(i) + 1.0);
-      }
-    }
 
     arma::mat lam_gene(nParticles, n);
     int ci = 0;
