@@ -260,57 +260,57 @@ arma::vec calculateCostBatch(
   }
 
   // 4. Evaluate cost for each particle
-  arma::vec costs(nParticles);
-  const double inv_ln10 = 1.0 / std::log(10.0);
-  const double ln_n = std::log(static_cast<double>(n));
+    arma::vec costs(nParticles, arma::fill::zeros);
+    const double inv_ln10 = 1.0 / std::log(10.0);
+    const double ln_n = std::log(static_cast<double>(n));
 
-  for (int p = 0; p < nParticles; ++p) {
-    if (validParticle(p) == 0) {
-      costs(p) = 999999999.0;
-      continue;
+    std::vector<double> log_fact(nGenes, 0.0);
+    for (int i = 0; i < nGenes; ++i) {
+      if (oneMultiplet(i) > 0.0) {
+        log_fact[i] = std::lgamma(oneMultiplet(i) + 1.0);
+      }
     }
 
-    double total_cost = 0.0;
+    arma::mat lam_gene(nParticles, n);
     int ci = 0;
 
     for (int i = 0; i < nGenes; ++i) {
       const double x = oneMultiplet(i);
       const double lf = log_fact[i];
 
-      // Pass 1: find max log-probability across n synthetic multiplets
-      double max_lp = -std::numeric_limits<double>::infinity();
-      for (int k = 0; k < n; ++k) {
-        double lam = lambdaMat(p, ci + k);
-        if (roundLambda) {
-          lam = std::round(lam);
-        }
-        double lp = fast_log_dpois(x, lam, lf);
-        if (lp > max_lp) {
-          max_lp = lp;
-        }
-      }
+      // 3.2 MB in cache instead of 7.5 GB in RAM
+      lam_gene = normFractions.t() * singletSubset.cols(ci, ci + n - 1);
 
-      if (!std::isfinite(max_lp)) {
-        total_cost += -323.0052;
-      } else {
-        // Pass 2: sum shifted exponentials without extra buffer allocation
-        double sum_exp = 0.0;
+      for (int p = 0; p < nParticles; ++p) {
+        if (validParticle(p) == 0) continue;
+
+        double max_lp = -std::numeric_limits<double>::infinity();
         for (int k = 0; k < n; ++k) {
-          double lam = lambdaMat(p, ci + k);
-          if (roundLambda) {
-            lam = std::round(lam);
-          }
+          double lam = lam_gene(p, k);
+          if (roundLambda) lam = std::round(lam);
           double lp = fast_log_dpois(x, lam, lf);
-          sum_exp += std::exp(lp - max_lp);
+          if (lp > max_lp) max_lp = lp;
         }
-        total_cost += (max_lp + std::log(sum_exp) - ln_n) * inv_ln10;
-      }
 
+        if (!std::isfinite(max_lp)) {
+          costs(p) += -323.0052;
+        } else {
+          double sum_exp = 0.0;
+          for (int k = 0; k < n; ++k) {
+            double lam = lam_gene(p, k);
+            if (roundLambda) lam = std::round(lam);
+            double lp = fast_log_dpois(x, lam, lf);
+            sum_exp += std::exp(lp - max_lp);
+          }
+          costs(p) += (max_lp + std::log(sum_exp) - ln_n) * inv_ln10;
+        }
+      }
       ci += n;
     }
 
-    costs(p) = -total_cost;
-  }
+    for (int p = 0; p < nParticles; ++p) {
+      costs(p) = (validParticle(p) == 0) ? 999999999.0 : -costs(p);
+    }
 
   return costs;
 }
