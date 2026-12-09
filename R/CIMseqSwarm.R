@@ -629,7 +629,7 @@ calcResiduals <- function(
         calculateCostDensity(round(multiplets[, i]), .) %>%
         calculateLogRowMeans() %>%
         fixNegInf() %>%
-        `*`(-1) %>%m
+        `*`(-1) %>%
         matrix_to_tibble(drop = TRUE)
   }) %>%
     reduce(., bind_cols) %>%
@@ -897,7 +897,7 @@ setMethod(
   )
   
   #run optimization
-  to <- if(ncol(multiplets) == 1) {to <- 1} else {to <- seq_len(ncol(multiplets))}
+  to <- ncol(multiplets)
   
   #setup synthetic multiplets
   sngIdx <- getData(swarm, "singletIdx")
@@ -985,7 +985,7 @@ setMethod("calculateInteractionDE",
     
     # Identify target (from + to) multiplets
     is_target <- (adj_bin[, from] == 1L) & (adj_bin[, to] == 1L)
-    if (sum(is_target) < min.multiplets) {
+    if (sum(is_target, na.rm = TRUE) < min.multiplets) {
         stop(paste0(
             "Fewer than min.multiplets (", min.multiplets,
             ") detected for interaction ", from, "--", to, "."
