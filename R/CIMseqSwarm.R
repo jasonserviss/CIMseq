@@ -1049,39 +1049,47 @@ setMethod("calculateInteractionDE",
     
     # Log2 residual shift per multiplet: log2((obs + psi) / (exp + psi))
     res_target <- log2((obs_target + pseudocount) / (exp_target + pseudocount))
+    
     n1 <- ncol(res_target)
+    
     if (control.edges == "none") {
-        # One-sample moderated t-test against 0
-        log2fc <- matrixStats::rowMeans2(res_target)
-        s2 <- matrixStats::rowVars(res_target)
-        df <- n1 - 1
-        #s0_2 <- stats::median(s2, na.rm = TRUE)
-        s0_2 <- max(stats::median(s2, na.rm = TRUE), 1e-4)
-        d0 <- 3
-        s2_mod <- (d0 * s0_2 + df * s2) / (d0 + df)
-        se <- sqrt(s2_mod / n1)
-        t_stat <- ifelse(se > 0, log2fc / se, 0)
-        pval <- 2 * stats::pt(-abs(t_stat), df = df + d0)
-        n2 <- 0L
+      # Group-mean log2FC aligns directly with mean.obs and mean.exp
+      log2fc <- log2((mean_obs + pseudocount) / (mean_exp + pseudocount))
+      # One-sample moderated t-test on per-multiplet log2 residuals
+      m1 <- matrixStats::rowMeans2(res_target)
+      s2 <- matrixStats::rowVars(res_target)
+      df <- n1 - 1
+      s0_2 <- max(stats::median(s2, na.rm = TRUE), 1e-4)
+      d0 <- 3
+      s2_mod <- (d0 * s0_2 + df * s2) / (d0 + df)
+      se <- sqrt(s2_mod / n1)
+      t_stat <- ifelse(se > 0, m1 / se, 0)
+      pval <- 2 * stats::pt(-abs(t_stat), df = df + d0)
+      n2 <- 0L
     } else {
-        # Two-sample moderated t-test: target residuals vs. control residuals
-        obs_ctrl <- mul_cpm[keep, is_control, drop = FALSE]
-        exp_ctrl <- exp_cpm[keep, is_control, drop = FALSE]
-        res_ctrl <- log2((obs_ctrl + pseudocount) / (exp_ctrl + pseudocount))
-        n2 <- ncol(res_ctrl)
-        m1 <- matrixStats::rowMeans2(res_target)
-        m2 <- matrixStats::rowMeans2(res_ctrl)
-        log2fc <- m1 - m2
-        v1 <- matrixStats::rowVars(res_target)
-        v2 <- matrixStats::rowVars(res_ctrl)
-        df <- n1 + n2 - 2
-        s2_pooled <- ((n1 - 1) * v1 + (n2 - 1) * v2) / df
-        s0_2 <- stats::median(s2_pooled, na.rm = TRUE)
-        d0 <- 3
-        s2_mod <- (d0 * s0_2 + df * s2_pooled) / (d0 + df)
-        se <- sqrt(s2_mod * (1 / n1 + 1 / n2))
-        t_stat <- ifelse(se > 0, log2fc / se, 0)
-        pval <- 2 * stats::pt(-abs(t_stat), df = df + d0)
+      # Two-sample moderated t-test: target residuals vs. control residuals
+      obs_ctrl <- mul_cpm[keep, is_control, drop = FALSE]
+      exp_ctrl <- exp_cpm[keep, is_control, drop = FALSE]
+      res_ctrl <- log2((obs_ctrl + pseudocount) / (exp_ctrl + pseudocount))
+      n2 <- ncol(res_ctrl)
+      # Group-mean log2FC contrast aligns directly with group means
+      mean_obs_ctrl <- matrixStats::rowMeans2(obs_ctrl)
+      mean_exp_ctrl <- matrixStats::rowMeans2(exp_ctrl)
+      log2fc <- log2((mean_obs + pseudocount) / (mean_exp + pseudocount)) -
+        log2((mean_obs_ctrl + pseudocount) / (mean_exp_ctrl + pseudocount))
+      m1 <- matrixStats::rowMeans2(res_target)
+      m2 <- matrixStats::rowMeans2(res_ctrl)
+      diff_res <- m1 - m2
+      v1 <- matrixStats::rowVars(res_target)
+      v2 <- matrixStats::rowVars(res_ctrl)
+      df <- n1 + n2 - 2
+      s2_pooled <- ((n1 - 1) * v1 + (n2 - 1) * v2) / df
+      s0_2 <- max(stats::median(s2_pooled, na.rm = TRUE), 1e-4)
+      d0 <- 3
+      s2_mod <- (d0 * s0_2 + df * s2_pooled) / (d0 + df)
+      se <- sqrt(s2_mod * (1 / n1 + 1 / n2))
+      t_stat <- ifelse(se > 0, diff_res / se, 0)
+      pval <- 2 * stats::pt(-abs(t_stat), df = df + d0)
     }
     
     padj <- stats::p.adjust(pval, method = p.adjust.method)

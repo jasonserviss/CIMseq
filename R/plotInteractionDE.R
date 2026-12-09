@@ -30,6 +30,7 @@ setGeneric("plotInteractionDE", function(de, ...) {
 #' @importFrom dplyr arrange case_when filter mutate slice_head
 #' @importFrom ggthemes theme_few
 #' @importFrom rlang .data
+#' 
 setMethod("plotInteractionDE", "data.frame", function(
   de,
   type = c("volcano", "scatter"),
