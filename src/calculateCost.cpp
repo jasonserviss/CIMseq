@@ -223,6 +223,21 @@ arma::vec calculateCostBatch(
     int n,
     bool roundLambda = false
 ) {
+  // oneMultiplet: Passes the observed counts (length nGenes) of the multiplet
+  //  under evaluation
+  // singletSubset: Pre-sampled singlet matrix (nrow=nclasses, ncol=ngenes *
+  //  nSyntheticMultiplets). Passed by constant reference
+  // fractionsSEXP: Accepts raw R SEXP so the function can handle both a 2D
+  //  nClasses × matrix (during vectorized swarm iterations) and a 1D vector of
+  //  length nClasses (during pso.2.0() initial fn1(par) evaluation).
+  // n: Number of synthetic multiplets (nSyntheticMultiplets).
+  // roundLambda: bool roundLambda = false : Optional toggle for rounding
+    // expected counts ( false by default for a smooth optimization surface;
+    // true for exact legacy parity).
+  
+  //Checks R's internal matrix attribute. If it is a matrix, converts it to
+  //  an arma::mat. If a 1D vector was passed, wraps its underlying memory
+  //  pointer without copying.
   arma::mat fractionsMat;
   if (Rf_isMatrix(fractionsSEXP)) {
     fractionsMat = Rcpp::as<arma::mat>(fractionsSEXP);
@@ -230,15 +245,26 @@ arma::vec calculateCostBatch(
     arma::vec v = Rcpp::as<arma::vec>(fractionsSEXP);
     fractionsMat = arma::mat(v.memptr(), v.n_elem, 1, false, true);
   }
-    
+  
+  // Extracts the dimensions: nClasses (cell types), nParticles (columns in the
+  //  swarm), and nGenes (total columns in singletSubset divided by n synthetic
+  //  multiplets per gene).
   const int nClasses = static_cast<int>(fractionsMat.n_rows);
   const int nParticles = static_cast<int>(fractionsMat.n_cols);
   const int nGenes = static_cast<int>(singletSubset.n_cols / n);
 
   // 1. Normalize each particle column onto the probability simplex
+  // Allocates a zero-initialized nClasses × nParticles matrix for normalized
+  //  fractions and an integer flag vector ( 0 = invalid all-zero particle,
+  //  1 = valid).
   arma::mat normFractions(nClasses, nParticles, arma::fill::zeros);
   arma::uvec validParticle(nParticles, arma::fill::zeros);
-
+  
+  //Loops over each particle column p. Sums particle p 's candidate weights.
+  //  Normalizes column p onto the probability simplex (∑𝑐𝑠𝑐,𝑝 = 1) and marks
+  //  validParticle(p) = 1 . Invalid all-zero particles remain 0 and are skipped
+  //  later with penalty 999999999.0.
+  
   for (int p = 0; p < nParticles; ++p) {
     double colSum = arma::accu(fractionsMat.col(p));
     if (colSum > 0.0) {
