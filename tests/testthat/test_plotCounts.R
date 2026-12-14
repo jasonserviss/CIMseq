@@ -86,3 +86,13 @@ test_that("check that plotUnsupervisedMarkers outputs the expected result", {
   expect_is(output, c("gg", "ggplot"))
 })
 
+test_that("plotCounts handles singlets-only data, custom colours, and builds cleanly", {
+  d_sng <- plotCountsData(CIMseqSinglets_test, multiplets = NULL, log = FALSE, normalize = FALSE)
+  expect_true(all(is.na(d_sng[["Fraction ERCC"]])))
+  expect_equal(unique(d_sng[["Estimated cell number"]]), 1)
+
+  cls <- sort(unique(getData(CIMseqSinglets_test, "classification")))
+  p_cls <- plotUnsupervisedClass(CIMseqSinglets_test, classColours = setNames(c("red", "blue", "green")[seq_along(cls)], rev(cls)))
+  expect_no_error(ggplot2::ggplot_build(p_cls))
+  expect_error(plotCountsMarkers(CIMseqSinglets_test, CIMseqMultiplets_test, markers = "ACTB"), "length = 2")
+})

@@ -53,7 +53,7 @@ plotCountsERCC(CIMseqSinglets_test, CIMseqMultiplets_test) |>
 
 Plot the clustering and classification.
 ```{r, fig.align="center", fig.width=10, fig.height=8}
-plotUnsupervisedClass(CIMseqSinglets_test, CIMseqMultiplets_test)
+plotUnsupervisedClass(CIMseqSinglets_test)
 ```
 
 Plot a single marker.
@@ -99,7 +99,7 @@ plotUnsupervisedMarkers(
 Get the plotting data so you can make a custom plot.
 
 ```{r}
-plotUnsupervisedClass(CIMseqSinglets_test, CIMseqMultiplets_test) |> 
+plotUnsupervisedClass(CIMseqSinglets_test) |> 
   plotData() |>
   head()
 

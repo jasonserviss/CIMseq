@@ -629,10 +629,11 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
     })) %>%
     unnest(cols = "ind.pois") %>%
     group_by(sample, gene) %>%
-    mutate(ind.dpois.norm = case_when(
-      all(ind.pois == 0) ~ ind.pois,
-      TRUE ~ normalizeVec(ind.pois)
-    )) %>%
+    mutate(ind.dpois.norm = if (all(ind.pois == 0)) {
+      ind.pois
+    } else {
+      normalizeVec(ind.pois)
+    }) %>%
     ungroup()
 }
 

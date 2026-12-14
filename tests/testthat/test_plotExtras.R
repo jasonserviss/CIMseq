@@ -70,3 +70,32 @@ test_that("check that longFormConnections outputs the expected result", {
     rep(2, length(colnames(getData(CIMseqMultiplets_test, "counts"))) * 2)
   )
 })
+
+test_that("plotExtras handles S7 plotData methods, g_legend, and edge cases", {
+  # 1. col40 returns 40 distinct hex colors
+  pal <- col40()
+  expect_type(pal, "character")
+  expect_equal(length(pal), 40L)
+  expect_equal(length(unique(pal)), 40L)
+
+  # 2. plotData S7 dispatch on data.frame and ggraph objects
+  expect_identical(tibble::as_tibble(mtcars), plotData(mtcars))
+  g_plot <- plotSwarmGraph(CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test)
+  expect_s3_class(plotData(g_plot), "tbl_df")
+
+  # 3. processMarkers with markers = NULL and normalize = FALSE
+  mat <- getData(CIMseqSinglets_test, "counts.log")
+  null_out <- processMarkers(mat, markers = NULL)
+  expect_identical(null_out, tibble::tibble(Sample = colnames(mat)))
+
+  raw_out <- processMarkers(mat, "ACTB", normalize = FALSE)
+  expect_equal(raw_out$ACTB, unname(mat["ACTB", ]))
+
+  # 4. g_legend extracts guide-box grob and falls back to nullGrob when legend is hidden
+  p_with_leg <- ggplot2::ggplot(mtcars, ggplot2::aes(mpg, drat, colour = factor(cyl))) +
+    ggplot2::geom_point()
+  expect_s3_class(g_legend(p_with_leg), "gtable")
+
+  p_no_leg <- p_with_leg + ggplot2::theme(legend.position = "none")
+  expect_s3_class(g_legend(p_no_leg), "null")
+})

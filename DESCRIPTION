@@ -41,7 +41,8 @@ Suggests:
     testthat (>= 2.0.0),
     BiocStyle (>= 2.8.1),
     printr (>= 0.1),
-    covr (>= 3.1.0)
+    covr (>= 3.1.0), 
+    Seurat
 VignetteBuilder: knitr
 License: GPL-3
 Encoding: UTF-8

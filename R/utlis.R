@@ -90,7 +90,7 @@ NULL
 #' @export
 
 pearsonsDist <- function(cpm, select) {
-  as.dist(
+  stats::as.dist(
     1 - cor(
       cpm[select, ],
       method = "p"

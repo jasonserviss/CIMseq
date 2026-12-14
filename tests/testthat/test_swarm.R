@@ -185,6 +185,7 @@ test_that("check that adjustFractions outputs the expected result", {
   expected3 <- expected2
   expected3['m.NJB00204.G04', 'HOS'] <- 0
   expected3['m.NJB00204.A02', 'HCT116'] <- 0
+  expected3['m.NJB00204.D07', 'HOS'] <- 0
   expect_identical(output3, expected3)
   
   ###TEST4####
@@ -664,6 +665,26 @@ test_that("check that appropriateSinglets outputs the expected result", {
 #   expect_equal(cost.cpp, cost)
 # })
 
+test_that("batch cost parity and untested swarm helpers work as expected", {
+  idx <- getData(CIMseqSwarm_test, "singletIdx")
+  sng_sub <- t(appropriateSinglets(CIMseqSinglets_test, idx, 1:17))
+  mul_vec <- round(getData(CIMseqMultiplets_test, "counts.cpm")[1:17, 1])
+  w_mat <- cbind(c(0.5, 0.3, 0.2), c(0.1, 0.8, 0.1))
+
+  batch_costs <- as.numeric(calculateCostBatch(mul_vec, sng_sub, w_mat, length(idx)))
+  expect_equal(batch_costs[1], calculateCost(mul_vec, sng_sub, w_mat[, 1], length(idx)))
+  expect_equal(batch_costs[2], calculateCost(mul_vec, sng_sub, w_mat[, 2], length(idx)))
+
+  expect_equal(
+    nrow(calcResiduals(
+      CIMseqSinglets_test, CIMseqMultiplets_test, CIMseqSwarm_test,
+      include = colnames(getData(CIMseqMultiplets_test, "counts"))[1]
+    )),
+    length(getData(CIMseqMultiplets_test, "features"))
+  )
+})
+
+
 
 test_that("calculateInteractionDE detects contact-induced and repressed genes",{
     set.seed(42)
@@ -800,4 +821,103 @@ test_that("calculateInteractionDE detects contact-induced and repressed genes",{
         calculateInteractionDE(swm, sng, mul, from = "TypeA", to = "NonExistent"),
         "must exist in singlet classifications"
     )
+})
+
+test_that("calculateCosts returns expected costs per multiplet", {
+  out <- calculateCosts(CIMseqSinglets_test, CIMseqMultiplets_test, CIMseqSwarm_test)
+  expect_equal(unlist(out), getData(CIMseqSwarm_test, "costs"), tolerance = 1e-6)
+  expect_named(out, colnames(getData(CIMseqMultiplets_test, "counts")))
+})
+
+test_that("calcResiduals computes per-gene residuals and handles include/fractions", {
+  sng <- CIMseqSinglets_test
+  mul <- CIMseqMultiplets_test
+  swm <- CIMseqSwarm_test
+  n_feat <- length(getData(mul, "features"))
+  mul_ids <- colnames(getData(mul, "counts"))
+
+  # 1. Default run across all multiplets
+  # Full Output Schema: Confirms calcResiduals() returns a tibble with gene,
+  # sample, and residual columns and n_features * n_multiplets rows.
+  res_all <- calcResiduals(sng, mul, swm)
+  expect_s3_class(res_all, "tbl_df")
+  expect_identical(colnames(res_all), c("gene", "sample", "residual"))
+  expect_equal(nrow(res_all), n_feat * length(mul_ids))
+  expect_false(any(is.na(res_all$residual)))
+
+  # 2. Single-sample include branch (length(include) == 1)
+  # Single vs. Multi-Sample include: Explicitly tests the length(include) == 1
+  # matrix-coercion path alongside length(include) > 1, ensuring values match
+  # the full run.
+  res_one <- calcResiduals(sng, mul, swm, include = mul_ids[1])
+  expect_equal(nrow(res_one), n_feat)
+  expect_identical(unique(res_one$sample), mul_ids[1])
+  expect_equal(res_one$residual, res_all$residual[res_all$sample == mul_ids[1]])
+
+  # 3. Multi-sample include branch (length(include) > 1)
+  res_two <- calcResiduals(sng, mul, swm, include = mul_ids[1:2])
+  expect_equal(nrow(res_two), n_feat * 2L)
+  expect_identical(unique(res_two$sample), mul_ids[1:2])
+
+  # 4. Custom fractions matrix override changes output
+  # Custom fractions Override: Confirms passing a custom weight matrix
+  # overrides getData(swarm, "fractions").
+  w_custom <- getData(swm, "fractions")
+  w_custom[] <- 1 / ncol(w_custom)
+  res_custom <- calcResiduals(sng, mul, swm, fractions = w_custom)
+  expect_false(identical(res_all$residual, res_custom$residual))
+
+  # 5. Sum of per-gene residuals matches total multiplet cost
+  # Cost Consistency: Verifies that summing per-gene residuals for a multiplet
+  # matches calculateCosts().
+  cost_sum <- sum(res_one$residual)
+  total_cost <- calculateCosts(sng, mul, swm)[[1]]
+  expect_equal(cost_sum, total_cost, tolerance = 1e-6)
+})
+
+test_that(".backTransform reshapes long singlet subsets to wide gene-by-draw matrices", {
+  mat <- matrix(1:12, nrow = 6, ncol = 2, dimnames = list(paste0("G", rep(1:2, each = 3), ".", 1:3), c("C1", "C2")))
+  wide <- CIMseq:::.backTransform(mat, n = 3)
+  expect_equal(dim(wide), c(2L, 6L))
+  expect_identical(rownames(wide), c("G1", "G2"))
+})
+
+test_that("getEdgesForMultiplet handles drop = FALSE, default multipletName, and empty edges", {
+  sng <- CIMseqSinglets_test
+  mul <- CIMseqMultiplets_test
+  swm <- CIMseqSwarm_test
+  all_muls <- colnames(getData(mul, "counts"))
+
+  # 1. Default multipletName = NULL returns edges across all multiplets
+  res_default <- getEdgesForMultiplet(swm, sng, mul, multipletName = NULL, drop = TRUE)
+  expect_s3_class(res_default, "tbl_df")
+  expect_identical(colnames(res_default), c("sample", "from", "to"))
+  expect_true(all(res_default$sample %in% all_muls))
+  expect_false(any(res_default$from == res_default$to))
+
+  # 2. Homotypic multiplet with drop = FALSE returns self-edge (from == to)
+  swm_homo <- swm
+  frac_homo <- getData(swm, "fractions")
+  frac_homo[] <- 0
+  frac_homo[, 1] <- 1
+  swm_homo@fractions <- frac_homo
+
+  res_self <- getEdgesForMultiplet(
+    swm_homo, sng, mul,
+    multipletName = all_muls[1], drop = FALSE
+  )
+  expect_equal(nrow(res_self), 1L)
+  expect_identical(res_self$sample, all_muls[1])
+  expect_identical(res_self$from, colnames(frac_homo)[1])
+  expect_identical(res_self$to, colnames(frac_homo)[1])
+
+  # 3. Same homotypic multiplet with drop = TRUE triggers empty fallback (from = NA, to = NA)
+  res_empty <- getEdgesForMultiplet(
+    swm_homo, sng, mul,
+    multipletName = all_muls[1], drop = TRUE
+  )
+  expect_identical(
+    res_empty,
+    tibble::tibble(sample = all_muls[1], from = NA, to = NA)
+  )
 })

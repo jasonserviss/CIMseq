@@ -1,8 +1,7 @@
-#requires sp.scRNAseqData package
-#run from package root with: source('inst/rawData/testCounts.R')
+#run from package root with: source('inst/rawData/testMeta.R')
 
 #counts
-packages <- c("CIMseq", "CIMseq.data", "tidyverse")
+packages <- c("CIMseq", "tidyverse")
 purrr::walk(packages, library, character.only = TRUE)
 rm(packages)
 

@@ -3,8 +3,11 @@ packages <- c("CIMseq", "tidyverse", "future", "future.apply")
 purrr::walk(packages, library, character.only = TRUE)
 rm(packages)
 
-load('data/testMeta.rda')
-load('data/testCounts.rda')
+Meta <- read_tsv('inst/rawData/testMeta.tsv', show_col_types = FALSE)
+Counts <- read_tsv('inst/rawData/testCounts.tsv', show_col_types = FALSE) |>
+  as.data.frame(stringsAsFactors = FALSE) |>
+  column_to_rownames("rownames") |>
+  as.matrix()
 
 s <- grepl("^s", colnames(testCounts))
 ercc <- grepl("^ERCC\\-[0-9]*$", rownames(testCounts))
@@ -13,7 +16,7 @@ singletsERCC <- testCounts[ercc, s]
 
 #feature selection and dim red.
 select <- selectTopMax(singlets, 2000)
-pdist <- pearsonsDist(singlets, select)
+pdist <- CIMseq::pearsonsDist(singlets, select)
 tsne <- runTsne(pdist)
 cObjSng <- CIMseqSinglets(
   singlets, singletsERCC, tsne, 
@@ -22,7 +25,7 @@ cObjSng <- CIMseqSinglets(
 cObjMul <- CIMseqMultiplets(testCounts[!ercc, !s], testCounts[ercc, !s], select)
 
 ##spSwarm
-future::plan(multiprocess)
+future::plan(multisession)
 sObj <- CIMseqSwarm(
   cObjSng, cObjMul, maxiter = 10, swarmsize = 150,
   nSyntheticMultiplets = 400, report = TRUE, reportRate = 1
@@ -32,6 +35,10 @@ sObj <- CIMseqSwarm(
 CIMseqSinglets_test <- cObjSng
 CIMseqMultiplets_test <- cObjMul
 CIMseqSwarm_test <- sObj
+testCounts <- Counts
+testMeta <- Meta
+save(testCounts, file = "data/testCounts.rda", compress = "bzip2")
+save(testMeta, file = "data/testMeta.rda", compress = "bzip2")
 save(
   CIMseqSinglets_test, CIMseqMultiplets_test, CIMseqSwarm_test,
   file = "data/testData.rda", compress = "bzip2"
