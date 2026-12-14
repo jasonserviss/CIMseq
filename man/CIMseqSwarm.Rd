@@ -93,7 +93,7 @@ e.g. with repeated runs or permutation.}
 synthesize synthetic multiplets. Facilitates recreation of the synthetic 
 multiplets downstream.}
 
-\item{swarmInit}{matrix; Initiation positions for the swarm.}
+\item{swarmInit}{matrix or list; Initiation positions for the swarm.}
 
 \item{psoControl}{list; Additional arguments to pso.2.0 (psoptim) function.}
 

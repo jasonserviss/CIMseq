@@ -54,6 +54,7 @@ Collate:
     'CIMseqData.R'
     'CIMseqSwarm.R'
     'RcppExports.R'
+    'aSwarm.R'
     'debugging.R'
     'initialize-methods.R'
     'permutationStats.R'

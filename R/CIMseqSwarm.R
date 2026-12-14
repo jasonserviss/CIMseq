@@ -34,7 +34,7 @@ NULL
 #' @param singletIdx list; Indexes indicating singlets that were subset to 
 #' synthesize synthetic multiplets. Facilitates recreation of the synthetic 
 #' multiplets downstream.
-#' @param swarmInit matrix; Initiation positions for the swarm.
+#' @param swarmInit matrix or list; Initiation positions for the swarm.
 #' @param psoControl list; Additional arguments to pso.2.0 (psoptim) function.
 #' @param x CIMseqSwarm; A CIMseqSwarm object.
 #' @param object CIMseqSwarm; A CIMseqSwarm to show.
@@ -133,10 +133,11 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   #deconvolution
   opt.out <- future_lapply(
     X = 1:to, future.seed = seed, FUN = function(i) {
+      init_i <- if (is.list(swarmInit)) swarmInit[[i]] else swarmInit
       .optim.fun(
         i, fractions = fractions, multiplets = mul,
         singletSubset = t.singletSubset, n = nSyntheticMultiplets,
-        control = control, swarmInit = swarmInit, ...
+        control = control, swarmInit = init_i, ...
       )
   })
   
@@ -1114,3 +1115,42 @@ setMethod("calculateInteractionDE",
     ) %>%
     dplyr::arrange(.data$padj, dplyr::desc(abs(.data$log2FC)))
 })
+
+#' swarmInit
+#'
+#' Helper function to calculate the swarm initialization positions to provide
+#' as the swarmInit argument to CIMseqSwarm.
+#'
+#' @name swarmInit
+#' @rdname swarmInit
+#' @param singlets CIMseqSinglets; A CIMseqSinglets object.
+#' @param k integer; Number of cells in each combination, i.e. 2 gives doublets,
+#'  3 gives triplets, etc. Must be >= 2.
+#' @param null.weight numeric; Weight to adjust the amount of noise in the
+#'  initialization positions. Default = 1.
+#' @param seed integer; A seed to set.
+#' @return A matrix with the swarm initialization state.
+#' @author Martin Enge
+NULL
+
+#' @rdname swarmInit
+#' @importFrom utils combn
+#' @export
+
+swarmInit <- function(singlets, k, null.weight = 1, seed = 9238232) {
+  set.seed(seed)
+  if(k < 2) stop("k must be >= 2")
+  num.classes <- length(unique(getData(singlets, "classification")))
+  comb <- cbind(
+    matrix(rep(1:num.classes, k), nrow = k, byrow = TRUE),
+    combn(1:num.classes, k)
+  )
+  xdbl <- matrix(
+    abs(rnorm(num.classes * ncol(comb), mean = 0, sd = null.weight / num.classes)),
+    nrow = ncol(comb), ncol = num.classes
+  )
+  idx <- matrix(c(rep(1:ncol(comb), each = k), c(comb)), ncol = 2)
+  xdbl[idx] <- 1
+  t(xdbl / rowSums(xdbl))
+}
+
