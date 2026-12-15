@@ -48,7 +48,9 @@ setMethod("show", "CIMseqSwarm", function(object){
   cat("Contains: \n\n")
   for(i in 1:length(names)){
     cat(paste(i,". ", names[i], "\n",sep=""))
-    mat <- slot(object, names[i])
+    # Replace direct slot(object, names[i]) with:
+    mat <- if (.hasSlot(object, names[i])) slot(object, names[i]) else NA_real_
+    #mat <- slot(object, names[i])
     if(is.list(mat) & !is_tibble(mat)) .showList(mat)
     if(is.matrix(mat)) .showMatrix(mat)
     if(is_tibble(mat)) .showTibble(mat)

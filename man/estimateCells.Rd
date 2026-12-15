@@ -5,7 +5,14 @@
 \alias{estimateCells,CIMseqSinglets-method}
 \title{estimateCells}
 \usage{
-\S4method{estimateCells}{CIMseqSinglets}(singlets, multiplets, theoretical.max = Inf, warning = TRUE, ...)
+\S4method{estimateCells}{CIMseqSinglets}(
+  singlets,
+  multiplets,
+  theoretical.max = Inf,
+  warning = TRUE,
+  cells.per.multiplet = NULL,
+  ...
+)
 }
 \arguments{
 \item{singlets}{A CIMseqSinglets object.}
@@ -19,6 +26,14 @@ to the theoretical.max.}
 \item{warning}{logical; Indicates if a warning should be issued when all ERCC
 counts for a sample are equal to 0. If this warning is issued it can be
 resolved by setting the ERCC reads for these samples to NA.}
+
+\item{cells.per.multiplet}{numeric; Expected average number of cells per
+multiplet, used to scale multiplet cell-number estimates when ERCC
+spike-in controls are absent (\code{counts.ercc} is empty). Typically
+determined from droplet loading concentration (e.g., \code{2} for
+standard 10x Genomics runs), cell hashing, or microscopy/FACS sorting.
+Ignored when ERCC spike-in counts are provided. If \code{NULL} or
+\code{NA}, defaults to \code{2}.}
 
 \item{...}{additional arguments to pass on}
 }

@@ -91,11 +91,12 @@ setMethod("CIMseqSinglets", "matrix", function(
 })
 
 .inputCheckSinglets <- function(counts, counts.ercc, dim.red, classification) {
-  if (length(ercc) == 0L) {
+  if (length(counts.ercc) == 0L) {
     message("No ERCC controls supplied; using raw UMI counts for size estimation.")
-  } else {
-    stopifnot(ncol(ercc) == ncol(counts))
+  } else if (ncol(counts.ercc) != ncol(counts)) {
+    message("ncol(counts) != ncol(counts.ercc).")
   }
+
   if(ncol(counts) != length(classification)) {
     message("length(classification) != ncol(counts)")
   }
@@ -192,11 +193,12 @@ setMethod("CIMseqMultiplets", "matrix", function(
 })
 
 .inputCheckMultiplets <- function(counts, counts.ercc) {
-  if (length(ercc) == 0L) {
+  if (length(counts.ercc) == 0L) {
     message("No ERCC controls supplied; using raw UMI counts for size estimation.")
-  } else {
-    stopifnot(ncol(ercc) == ncol(counts))
+  } else if (ncol(counts.ercc) != ncol(counts)) {
+    message("ncol(counts) != ncol(counts.ercc).")
   }
+
 }
 
 
@@ -281,33 +283,32 @@ setMethod("estimateCells", "CIMseqSinglets", function(
       estimatedCellNumber = ecn
     )
     
-    } else {
-      # ERCC-free (droplet)
-      umi_sng <- colSums(getData(singlets, "counts"))
-      umi_mul <- colSums(getData(multiplets, "counts"))
-      if (is.null(cells.per.multiplet) || is.na(cells.per.multiplet)) {
-        message("No ERCC controls found; defaulting cells.per.multiplet = 2.")
-        cells.per.multiplet <- 2
-      }
-
-      ecn <- pmin(
-        c(
-          umi_sng / median(umi_sng),
-          (umi_mul / median(umi_mul)) * cells.per.multiplet
-        ),
-        theoretical.max
-      )
-
-      tibble::tibble(
-        sample = colnames(counts),
-        sampleType = rep(c("Singlet", "Multiplet"), c(length(umi_sng), length(umi_mul))),
-        frac.ercc = NA_real_,
-        estimatedCellNumber = ecn
-      )
-
+  } else {
+    # ERCC-free (droplet)
+    if (is.null(theoretical.max)) theoretical.max <- Inf
+    umi_sng <- colSums(getData(singlets, "counts"))
+    umi_mul <- colSums(getData(multiplets, "counts"))
+    if (is.null(cells.per.multiplet) || is.na(cells.per.multiplet)) {
+      message("No ERCC controls found; defaulting cells.per.multiplet = 2.")
+      cells.per.multiplet <- 2
     }
+
+    ecn <- pmin(
+      c(
+        umi_sng / median(umi_sng),
+        (umi_mul / median(umi_mul)) * cells.per.multiplet
+      ),
+      theoretical.max
+    )
+
+    tibble::tibble(
+      sample = colnames(counts),
+      sampleType = rep(c("Singlet", "Multiplet"), c(length(umi_sng), length(umi_mul))),
+      frac.ercc = NA_real_,
+      estimatedCellNumber = ecn
+    )
+
   }
-  
 })
 
 .checkEstimateCellsInput <- function(counts.ercc) {

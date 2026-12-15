@@ -36,6 +36,7 @@ CIMseqSwarm(singlets, multiplets, ...)
   swarmInit = NULL,
   psoControl = list(),
   vectorize = TRUE,
+  cells.per.multiplet = NA_real_,
   ...
 )
 
@@ -98,6 +99,8 @@ multiplets downstream.}
 \item{psoControl}{list; Additional arguments to pso.2.0 (psoptim) function.}
 
 \item{vectorize}{Logical; argument to pso.2.0}
+
+\item{cells.per.multiplet}{integer; See \code{\link{estimateCells}}.}
 
 \item{.Object}{Internal object.}
 

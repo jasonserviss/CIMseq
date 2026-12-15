@@ -361,8 +361,10 @@ adjustFractions <- function(
   medianCellNumber <- sampleType <- estimatedCellNumber <- NULL
   if(!is.matrix(swarm)) {
     fractions <- getData(swarm, "fractions")
+    cellspm <- getData(swarm, "cells.per.multiplet")
   } else {
     fractions <- swarm
+    cellspm <- NULL
   }
   
   #calculate median cell number per singlet class
@@ -373,7 +375,6 @@ adjustFractions <- function(
   if(!identical(names(cnc), colnames(fractions))) stop("cnc name mismatch")
   
   #calculate cell number per multiplet
-  cellspm <- getData(swarm, "cells.per.multiplet")
   cnm <- estimateCells(
     singlets, multiplets, theoretical.max, cells.per.multiplet = cellspm
   ) %>%
@@ -881,7 +882,7 @@ setMethod("getCellsForMultiplet", "CIMseqSwarm", function(
 #' @param singlets A CIMseqSinglets object.
 #' @param multiplets A CIMseqMultiplets object.
 #' @param swarm A CIMseqSwarm object.
-#' @param fractions WILL PROBABLY BE REMOVED
+#' @param seed integer; seed to set
 #' @param ... additional arguments to pass on
 #' @return Costs
 #' @author Jason T. Serviss
@@ -907,7 +908,7 @@ setGeneric("calculateCosts", function(
 setMethod(
   "calculateCosts", c("CIMseqSinglets", "CIMseqMultiplets", "CIMseqSwarm"), 
   function(
-    singlets, multiplets, swarm, fractions = NULL, ...
+    singlets, multiplets, swarm, fractions = NULL, seed = 11, ...
 ){
   if(is.null(fractions)) fractions <- getData(swarm, "fractions")
   if(is.null(dim(fractions))) fractions <- matrix(fractions, ncol = length(fractions))
@@ -930,7 +931,7 @@ setMethod(
   
   #calculate costs
   opt.out <- future_lapply(
-    X = 1:to, FUN = function(i) {
+    X = 1:to, future.seed = seed, FUN = function(i) {
       oneMultiplet <- round(multiplets[, i])
       calculateCost(oneMultiplet, sngSubset, as.numeric(fractions[i, ]), nSynthMul)
   })

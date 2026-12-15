@@ -112,7 +112,6 @@ setMethod("c", c("CIMseqSinglets"), function(x, ...){
   if(any(lengths(counts.ercc) > 0) && !Reduce(identical, lapply(counts.ercc, rownames))) {
     stop("Counts.ercc rownames not identical.")
   }
-  if(!Reduce(identical, lapply(counts.ercc, rownames))) stop("Counts.ercc rownames not identical.")
   if(!Reduce(identical, lapply(dim.red, colnames))) stop("dim.red colnames not identical.")
   
   new("CIMseqSinglets",
@@ -211,7 +210,6 @@ setMethod("c", c("CIMseqMultiplets"), function(x, ...){
   if(any(lengths(counts.ercc) > 0) && !Reduce(identical, lapply(counts.ercc, rownames))) {
     stop("Counts.ercc rownames not identical.")
   }
-  if(!Reduce(identical, lapply(counts.ercc, rownames))) stop("Counts.ercc rownames not identical.")
   if(length(unique(features)) != 1) warning("Features not identical, concatenating.")
 
   new("CIMseqMultiplets",

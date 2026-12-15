@@ -171,3 +171,75 @@ test_that("estimateCells correct with theoretical.max argument non-null", {
   )
   expect_true(max(pull(output, estimatedCellNumber)) <= theoretical.max)
 })
+
+test_that("ERCC-free objects work across estimateCells, c(), and CIMseqSwarm", {
+  sng_counts <- getData(CIMseqSinglets_test, "counts")
+  mul_counts <- getData(CIMseqMultiplets_test, "counts")
+  dim_red    <- getData(CIMseqSinglets_test, "dim.red")
+  classes    <- getData(CIMseqSinglets_test, "classification")
+  features   <- getData(CIMseqMultiplets_test, "features")
+
+  # 1. Constructors emit informational message when counts.ercc is empty
+  expect_message(
+    sng_no_ercc <- CIMseqSinglets(
+      counts = sng_counts,
+      counts.ercc = matrix(nrow = 0, ncol = 0),
+      dim.red = dim_red,
+      classification = classes
+    ),
+    "No ERCC controls"
+  )
+  expect_message(
+    mul_no_ercc <- CIMseqMultiplets(
+      counts = mul_counts,
+      counts.ercc = matrix(nrow = 0, ncol = 0),
+      features = features
+    ),
+    "No ERCC controls"
+  )
+
+  # 2. estimateCells defaults cells.per.multiplet = 2 with message and returns NA frac.ercc
+  expect_message(
+    est_default <- estimateCells(sng_no_ercc, mul_no_ercc),
+    "defaulting cells.per.multiplet = 2"
+  )
+  expect_identical(
+    colnames(est_default),
+    c("sample", "sampleType", "frac.ercc", "estimatedCellNumber")
+  )
+  expect_true(all(is.na(est_default$frac.ercc)))
+  expect_equal(
+    median(est_default$estimatedCellNumber[est_default$sampleType == "Multiplet"]),
+    2
+  )
+
+  # 3. Custom cells.per.multiplet scales multiplet cell numbers proportionally & respects theoretical.max
+  est_scaled <- estimateCells(
+    sng_no_ercc, mul_no_ercc,
+    theoretical.max = 3, cells.per.multiplet = 3.5
+  )
+  expect_equal(
+    est_scaled$estimatedCellNumber[est_scaled$sampleType == "Multiplet"],
+    pmin(est_default$estimatedCellNumber[est_default$sampleType == "Multiplet"] * (3.5 / 2), 3)
+  )
+
+  # 4. Concatenating ERCC-free objects with c() succeeds without rowname errors
+  sng_cat <- expect_no_error(c(sng_no_ercc, sng_no_ercc))
+  mul_cat <- expect_no_error(c(mul_no_ercc, mul_no_ercc))
+  expect_equal(ncol(getData(sng_cat, "counts")), ncol(sng_counts) * 2L)
+  expect_equal(ncol(getData(mul_cat, "counts")), ncol(mul_counts) * 2L)
+
+  # 5. End-to-end CIMseqSwarm and calculateEdgeStats with cells.per.multiplet
+  swm_no_ercc <- expect_no_error(
+    CIMseqSwarm(
+      sng_no_ercc, mul_no_ercc,
+      maxiter = 2L, swarmsize = 10L, nSyntheticMultiplets = 10L,
+      cells.per.multiplet = 2.5, seed = 11L
+    )
+  )
+  expect_equal(getData(swm_no_ercc, "cells.per.multiplet"), 2.5)
+  edge_stats <- expect_no_error(
+    calculateEdgeStats(swm_no_ercc, sng_no_ercc, mul_no_ercc)
+  )
+  expect_s3_class(edge_stats, "tbl_df")
+})
