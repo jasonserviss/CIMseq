@@ -292,7 +292,39 @@ analyticalDeconv <- function(
 #' each multiplet by combining an exact analytical deconvolution estimate, local
 #' Gaussian perturbations around it, and broad half-normal exploration particles
 #' on the probability simplex.
-
+#'
+#' @details
+#' First estimates cell-type fractions for each multiplet via
+#' \code{\link{analyticalDeconv}}. For each multiplet, particle 1 is set to the
+#' exact analytical estimate, a proportion (\code{local.prop}) of particles are
+#' perturbed locally around that estimate, and the remaining particles are
+#' drawn globally across the simplex to preserve exploratory search.
+#'
+#' \strong{Parameter Guidance:}
+#' \itemize{
+#'   \item \code{local.prop}: Controls the exploration-exploitation balance.
+#'     For simple datasets with 3--6 discrete, well-separated cell types, values
+#'     of \code{0.50}--\code{0.70} yield rapid convergence. For complex tissues
+#'     with 8 or more clusters, continuous trajectories, or closely related
+#'     sub-clusters, lower values (\code{0.30}--\code{0.40}, default \code{0.35})
+#'     prevent the swarm from getting trapped in suboptimal local minima when
+#'     class means blur intra-cluster heterogeneity.
+#'   \item \code{sd.local}: Controls the spread of Gaussian perturbations around
+#'     the analytical estimate prior to simplex normalization. Use smaller values
+#'     (\code{0.03}--\code{0.05}) when singlet clusters are homogeneous, and
+#'     larger values (\code{0.08}--\code{0.12}, default \code{0.10}) when
+#'     clusters exhibit substantial internal heterogeneity or higher-order
+#'     multiplets are present.
+#'   \item \code{sd.global}: Controls the scale of half-normal draws for
+#'     exploratory particles prior to simplex normalization. Because columns are
+#'     normalized to sum to 1, the default (\code{0.25}) is scale-invariant and
+#'     rarely requires adjustment.
+#' }
+#'
+#' If warm-started deconvolution yields higher final Poisson costs
+#' (\code{getData(swarm, "costs")}) than cold-started runs, decrease
+#' \code{local.prop} and increase \code{maxit.stagnate} in
+#' \code{\link{CIMseqSwarm}}.
 #'
 #' @name analyticalSwarmInit
 #' @rdname analyticalSwarmInit
@@ -304,9 +336,9 @@ analyticalDeconv <- function(
 #' @param method character; Deconvolution method passed to
 #'   \code{\link{analyticalDeconv}} (\code{"poisson"} or \code{"nnls"}).
 #' @param local.prop numeric; Proportion of particles in \code{[0, 1]} seeded
-#'   locally around the analytical solution (default \code{0.7}).
+#'   locally around the analytical solution (default \code{0.35}).
 #' @param sd.local numeric; Standard deviation of Gaussian jitter applied to
-#'   locally seeded particles before simplex normalization (default \code{0.05}).
+#'   locally seeded particles before simplex normalization (default \code{0.10}).
 #' @param sd.global numeric; Standard deviation of half-normal draws for
 #'   globally exploratory particles before simplex normalization
 #'   (default \code{0.25}).

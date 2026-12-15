@@ -83,8 +83,8 @@ setMethod("getData<-", "CIMseqSinglets", function(x, n = NULL, value){
   if(n == "dim.red" & length(counts) > 0) {
     stopifnot(nrow(dim.red) == ncol(counts))
   }
-  if(n == "counts.ercc" & length(counts) > 0) {
-    stopifnot(ncol(counts.ercc) == ncol(counts))
+  if (n == "counts.ercc" && length(counts) > 0) {
+    stopifnot(length(value) == 0 || ncol(value) == ncol(counts))
   }
   if(n == "counts" & length(counts.ercc) > 0) {
     stopifnot(ncol(counts.ercc) == ncol(counts))
@@ -109,6 +109,9 @@ setMethod("c", c("CIMseqSinglets"), function(x, ...){
   
   #checks
   if(!Reduce(identical, lapply(counts, rownames))) stop("Counts rownames not identical.")
+  if(any(lengths(counts.ercc) > 0) && !Reduce(identical, lapply(counts.ercc, rownames))) {
+    stop("Counts.ercc rownames not identical.")
+  }
   if(!Reduce(identical, lapply(counts.ercc, rownames))) stop("Counts.ercc rownames not identical.")
   if(!Reduce(identical, lapply(dim.red, colnames))) stop("dim.red colnames not identical.")
   
@@ -180,8 +183,8 @@ setMethod("getData<-", "CIMseqMultiplets", function(x, n = NULL, value){
   counts <- getData(x, "counts")
   counts.ercc <- getData(x, "counts.ercc")
   
-  if(n == "counts.ercc" & length(counts) > 0) {
-    stopifnot(ncol(counts.ercc) == ncol(counts))
+  if (n == "counts.ercc" && length(counts) > 0) {
+    stopifnot(length(value) == 0 || ncol(value) == ncol(counts))
   }
   if(n == "counts" & length(counts.ercc) > 0) {
     stopifnot(ncol(counts.ercc) == ncol(counts))
@@ -205,9 +208,12 @@ setMethod("c", c("CIMseqMultiplets"), function(x, ...){
   
   #checks
   if(!Reduce(identical, lapply(counts, rownames))) stop("Counts rownames not identical.")
+  if(any(lengths(counts.ercc) > 0) && !Reduce(identical, lapply(counts.ercc, rownames))) {
+    stop("Counts.ercc rownames not identical.")
+  }
   if(!Reduce(identical, lapply(counts.ercc, rownames))) stop("Counts.ercc rownames not identical.")
   if(length(unique(features)) != 1) warning("Features not identical, concatenating.")
-  
+
   new("CIMseqMultiplets",
       counts = do.call("cbind", counts),
       counts.log = .norm.log.counts,
@@ -232,8 +238,10 @@ setClass("CIMseqSwarm", representation(
   convergence = "character",
   stats = "tbl_df",
   singletIdx = "list",
-  arguments = "tbl_df"
-))
+  arguments = "tbl_df",
+  cells.per.multiplet = "ANY"
+), prototype = prototype(cells.per.multiplet = NA_real_)
+)
 
 #############
 #           #
@@ -247,6 +255,8 @@ setClass("CIMseqSwarm", representation(
 setMethod("getData", "CIMseqSwarm", function(x, n = NULL){
   if(is.character(n) & .hasSlot(x, n)){
     slot(x, n)
+  } else if (identical(n, "cells.per.multiplet")) {
+    NA_real_
   }
 })
 
@@ -275,13 +285,20 @@ setMethod("c", c("CIMseqSwarm"), function(x, ...){
     warning("Non-matching singletIdx. Concatenating.")
     si <- unique(flatten(si))
   }
+  
+  cpm <- unique(vapply(objs, function(o) getData(o, "cells.per.multiplet"), numeric(1)))
+  if (length(cpm) != 1L) {
+    stop("cells.per.multiplet values do not match: ", paste(cpm, collapse = ", "))
+  }
+  
   new("CIMseqSwarm",
     fractions = frac,
     costs = lapply(objs, getData, "costs") %>% do.call("c", .),
     convergence = lapply(objs, getData, "convergence") %>% do.call("c", .),
     stats = lapply(objs, getData, "stats") %>% do.call("bind_rows", .),
     singletIdx = si,
-    arguments = lapply(objs, getData, "arguments") %>% do.call("bind_rows", .)
+    arguments = lapply(objs, getData, "arguments") %>% do.call("bind_rows", .),
+    cells.per.multiplet = cpm
   )
 })
 
@@ -322,7 +339,8 @@ setMethod("filterSwarm", c("CIMseqSwarm"), function(x, subset){
       convergence = getData(x, "convergence")[s],
       stats = dplyr::filter(getData(x, "stats"), sample %in% names(s[s])),
       singletIdx = getData(x, "singletIdx"),
-      arguments = getData(x, "arguments")
+      arguments = getData(x, "arguments"),
+      cells.per.multiplet = getData(x, "cells.per.multiplet")
   )
 })
 

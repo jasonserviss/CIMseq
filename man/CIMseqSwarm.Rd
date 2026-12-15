@@ -24,9 +24,9 @@ CIMseqSwarm(singlets, multiplets, ...)
 \S4method{CIMseqSwarm}{CIMseqSinglets,CIMseqMultiplets}(
   singlets,
   multiplets,
-  maxiter = 10,
+  maxiter = 100,
   swarmsize = 150,
-  nSyntheticMultiplets = 200,
+  nSyntheticMultiplets = 500,
   seed = 11,
   norm = TRUE,
   report = FALSE,

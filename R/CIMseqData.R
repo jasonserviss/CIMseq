@@ -91,11 +91,10 @@ setMethod("CIMseqSinglets", "matrix", function(
 })
 
 .inputCheckSinglets <- function(counts, counts.ercc, dim.red, classification) {
-  if((dim(counts)[2]) != (dim(counts.ercc)[2])) {
-    message("ncol(counts) != ncol(counts.ercc).")
-  }
-  if(any(is.na(c(counts, counts.ercc)))) {
-    message("is.na(c(counts, counts.ercc) returned TRUE")
+  if (length(ercc) == 0L) {
+    message("No ERCC controls supplied; using raw UMI counts for size estimation.")
+  } else {
+    stopifnot(ncol(ercc) == ncol(counts))
   }
   if(ncol(counts) != length(classification)) {
     message("length(classification) != ncol(counts)")
@@ -193,13 +192,14 @@ setMethod("CIMseqMultiplets", "matrix", function(
 })
 
 .inputCheckMultiplets <- function(counts, counts.ercc) {
-  if((dim(counts)[2]) != (dim(counts.ercc)[2])) {
-    message("ncol(counts) != ncol(counts.ercc).")
-  }
-  if(any(is.na(c(counts, counts.ercc)))) {
-    message("is.na(c(counts, counts.ercc) returned TRUE")
+  if (length(ercc) == 0L) {
+    message("No ERCC controls supplied; using raw UMI counts for size estimation.")
+  } else {
+    stopifnot(ncol(ercc) == ncol(counts))
   }
 }
+
+
 
 #' estimateCells
 #'
@@ -219,6 +219,13 @@ setMethod("CIMseqMultiplets", "matrix", function(
 #' @param warning logical; Indicates if a warning should be issued when all ERCC
 #'  counts for a sample are equal to 0. If this warning is issued it can be
 #'  resolved by setting the ERCC reads for these samples to NA.
+#' @param cells.per.multiplet numeric; Expected average number of cells per
+#'   multiplet, used to scale multiplet cell-number estimates when ERCC
+#'   spike-in controls are absent (\code{counts.ercc} is empty). Typically
+#'   determined from droplet loading concentration (e.g., \code{2} for
+#'   standard 10x Genomics runs), cell hashing, or microscopy/FACS sorting.
+#'   Ignored when ERCC spike-in counts are provided. If \code{NULL} or
+#'   \code{NA}, defaults to \code{2}.
 #' @param ... additional arguments to pass on
 #' @return A data frame including the fraction of ercc reads and cell counts for
 #'    each sample.
@@ -244,7 +251,8 @@ setGeneric("estimateCells", function(
 #' @export
 
 setMethod("estimateCells", "CIMseqSinglets", function(
-  singlets, multiplets, theoretical.max = Inf, warning = TRUE, ...
+  singlets, multiplets, theoretical.max = Inf, warning = TRUE,
+  cells.per.multiplet = NULL, ...
 ){
   frac.ercc <- NULL
   counts <- cbind(
@@ -255,20 +263,51 @@ setMethod("estimateCells", "CIMseqSinglets", function(
     getData(singlets, "counts.ercc"), 
     getData(multiplets, "counts.ercc")
   )
-  n.sng <- ncol(getData(singlets, "counts"))
-  n.mul <- ncol(getData(multiplets, "counts"))
+  if(length(counts.ercc) > 0) {
+    # ERCC provided
+    n.sng <- ncol(getData(singlets, "counts"))
+    n.mul <- ncol(getData(multiplets, "counts"))
+    
+    #check if any samples have ERCC that are all 0
+    if(warning) .checkEstimateCellsInput(counts.ercc)
+    fe <- colSums(counts.ercc) / (colSums(counts.ercc) + colSums(counts))
+    ecn <- median(fe[1:n.sng]) / fe
+    if(!is.null(theoretical.max)) ecn[ecn > theoretical.max] <- theoretical.max
+    
+    tibble(
+      sample = colnames(counts),
+      sampleType = c(rep("Singlet", n.sng), rep("Multiplet", n.mul)),
+      frac.ercc = fe,
+      estimatedCellNumber = ecn
+    )
+    
+    } else {
+      # ERCC-free (droplet)
+      umi_sng <- colSums(getData(singlets, "counts"))
+      umi_mul <- colSums(getData(multiplets, "counts"))
+      if (is.null(cells.per.multiplet) || is.na(cells.per.multiplet)) {
+        message("No ERCC controls found; defaulting cells.per.multiplet = 2.")
+        cells.per.multiplet <- 2
+      }
+
+      ecn <- pmin(
+        c(
+          umi_sng / median(umi_sng),
+          (umi_mul / median(umi_mul)) * cells.per.multiplet
+        ),
+        theoretical.max
+      )
+
+      tibble::tibble(
+        sample = colnames(counts),
+        sampleType = rep(c("Singlet", "Multiplet"), c(length(umi_sng), length(umi_mul))),
+        frac.ercc = NA_real_,
+        estimatedCellNumber = ecn
+      )
+
+    }
+  }
   
-  #check if any samples have ERCC that are all 0
-  if(warning) .checkEstimateCellsInput(counts.ercc)
-  fe <- colSums(counts.ercc) / (colSums(counts.ercc) + colSums(counts))
-  ecn <- median(fe[1:n.sng]) / fe
-  if(!is.null(theoretical.max)) ecn[ecn > theoretical.max] <- theoretical.max
-  
-  tibble(
-    sample = colnames(counts),
-    sampleType = c(rep("Singlet", n.sng), rep("Multiplet", n.mul)),
-    frac.ercc = fe, estimatedCellNumber = ecn
-  )
 })
 
 .checkEstimateCellsInput <- function(counts.ercc) {

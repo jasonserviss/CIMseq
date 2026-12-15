@@ -41,6 +41,7 @@ NULL
 #' @param n character; Data to extract from CIMseqSwarm object.
 #' @param .Object Internal object.
 #' @param vectorize Logical; argument to pso.2.0
+#' @param cells.per.multiplet integer; See \code{\link{estimateCells}}.
 #' @param ... additional arguments to pass on.
 #' @return CIMseqSwarm output.
 #' @author Jason T. Serviss
@@ -74,7 +75,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   maxiter = 100, swarmsize = 150, nSyntheticMultiplets = 500, seed = 11,
   norm = TRUE, report = FALSE, reportRate = NA,
   permute = FALSE, singletIdx = NULL, swarmInit = NULL, psoControl = list(),
-  vectorize = TRUE, ...
+  vectorize = TRUE, cells.per.multiplet = NA_real_, ...
 ){
     
   #put a check here to make sure all slots in the spUnsupervised object are
@@ -160,7 +161,8 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
       nSyntheticMultiplets = nSyntheticMultiplets, seed = seed, norm = norm,
       report = report, reportRate = reportRate, features = list(selectInd),
       permute = permute, psoControl = list(psoControl)
-    )
+    ),
+    cells.per.multiplet = cells.per.multiplet
   )
 })
 
@@ -371,7 +373,10 @@ adjustFractions <- function(
   if(!identical(names(cnc), colnames(fractions))) stop("cnc name mismatch")
   
   #calculate cell number per multiplet
-  cnm <- estimateCells(singlets, multiplets, theoretical.max) %>%
+  cellspm <- getData(swarm, "cells.per.multiplet")
+  cnm <- estimateCells(
+    singlets, multiplets, theoretical.max, cells.per.multiplet = cellspm
+  ) %>%
     filter(sampleType == "Multiplet") %>%
     {setNames(pull(., estimatedCellNumber), pull(., sample))}
   

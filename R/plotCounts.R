@@ -129,6 +129,9 @@ setGeneric("plotCountsERCC", function(
 setMethod("plotCountsERCC", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   singlets, multiplets, ...
 ){
+  if (length(getData(singlets, "counts.ercc")) == 0) {
+    stop("plotCountsERCC requires ERCC spike-in counts.")
+  }
   plotCountsData(singlets, multiplets) %>%
     ggplot(aes(x = .data[["Sample type"]], y = .data[["Estimated cell number"]])) +
     geom_jitter(height = 0, width = 0.25, shape = 16, alpha = 0.75) +
