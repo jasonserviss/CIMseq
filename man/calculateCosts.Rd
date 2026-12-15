@@ -7,7 +7,7 @@
 \usage{
 calculateCosts(singlets, multiplets, swarm, ...)
 
-\S4method{calculateCosts}{CIMseqSinglets,CIMseqMultiplets,CIMseqSwarm}(singlets, multiplets, swarm, fractions = NULL, ...)
+\S4method{calculateCosts}{CIMseqSinglets,CIMseqMultiplets,CIMseqSwarm}(singlets, multiplets, swarm, fractions = NULL, seed = 11, ...)
 }
 \arguments{
 \item{singlets}{A CIMseqSinglets object.}
@@ -18,7 +18,7 @@ calculateCosts(singlets, multiplets, swarm, ...)
 
 \item{...}{additional arguments to pass on}
 
-\item{fractions}{WILL PROBABLY BE REMOVED}
+\item{seed}{integer; seed to set}
 }
 \value{
 Costs

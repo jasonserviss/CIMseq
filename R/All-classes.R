@@ -16,8 +16,9 @@ setClass("CIMseqSinglets", representation(
   counts.cpm = "function",
   counts.ercc = "matrix",
   dim.red = "matrix",
-  classification = "character"
-))
+  classification = "character",
+  norm.to = "numeric"
+), prototype = prototype(norm.to = 1e6))
 
 #############
 #           #
@@ -34,17 +35,25 @@ setGeneric("getData", function(x, ...){
 
 #' @rdname CIMseqSinglets
 #' @export
-
-setMethod("getData", "CIMseqSinglets", function(x, n = NULL){
-  if(is.character(n) & .hasSlot(x, n)){
+setMethod("getData", "CIMseqSinglets", function(x, n = NULL) {
+  if (is.character(n) && .hasSlot(x, n)) {
     slt <- slot(x, n)
-    if(!is.function(slt)) {
+    if (!is.function(slt)) {
       return(slt)
     } else {
+      if (length(formals(slt)) > 1L) {
+        b1 <- .hasSlot(x, "norm.to")
+        b2 <- length(slot(x, "norm.to")) > 0L
+        sv <- ifelse(b1 && b2, slot(x, "norm.to"), 1e6)
+        return(slt(slot(x, "counts"), sv))
+      }
       return(slt(slot(x, "counts")))
     }
+  } else if (identical(n, "norm.to")) {
+    return(1e6)
   }
 })
+
 
 ###############
 #             #
@@ -138,8 +147,9 @@ setClass("CIMseqMultiplets", representation(
   counts.log = "function",
   counts.cpm = "function",
   counts.ercc = "matrix",
-  features = "integer"
-))
+  features = "numeric",
+  norm.to = "numeric"
+), prototype = prototype(norm.to = 1e6))
 
 #############
 #           #
@@ -149,17 +159,24 @@ setClass("CIMseqMultiplets", representation(
 
 #' @rdname CIMseqMultiplets
 #' @export
-
-setMethod("getData", "CIMseqMultiplets", function(x, n = NULL){
-  if(is.character(n) & .hasSlot(x, n)){
+setMethod("getData", "CIMseqMultiplets", function(x, n = NULL) {
+  if (is.character(n) && .hasSlot(x, n)) {
     slt <- slot(x, n)
-    if(!is.function(slt)) {
+    if (!is.function(slt)) {
       return(slt)
     } else {
-      return(slt(slot(x, "counts")))
+      nt <- if (.hasSlot(x, "norm.to") && length(slot(x, "norm.to")) > 0) {
+        slot(x, "norm.to")
+      } else {
+        1e6
+      }
+      return(slt(slot(x, "counts"), nt))
     }
+  } else if (identical(n, "norm.to")) {
+    return(1e6)
   }
 })
+
 
 ###############
 #             #

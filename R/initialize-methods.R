@@ -6,12 +6,13 @@ NULL
 
 setMethod("initialize","CIMseqSinglets", function(
   .Object, ..., counts, counts.log, counts.cpm, counts.ercc, 
-  dim.red, classification
+  dim.red, classification, norm.to
 ){
   callNextMethod(
     .Object, ..., counts = counts, counts.log = counts.log,
     counts.cpm = counts.cpm, counts.ercc = counts.ercc,
-    dim.red = dim.red, classification = classification
+    dim.red = dim.red, classification = classification,
+    norm.to = norm.to
   )
 })
 
@@ -19,11 +20,13 @@ setMethod("initialize","CIMseqSinglets", function(
 #' @export
 
 setMethod("initialize","CIMseqMultiplets", function(
-  .Object, ..., counts, counts.log, counts.cpm, counts.ercc, features
+  .Object, ..., counts, counts.log, counts.cpm, counts.ercc, features,
+  norm.to
 ){
   callNextMethod(
     .Object, ..., counts = counts, counts.log = counts.log,
-    counts.cpm = counts.cpm, counts.ercc = counts.ercc, features = features
+    counts.cpm = counts.cpm, counts.ercc = counts.ercc, features = features,
+    norm.to = norm.to
   )
 })
 

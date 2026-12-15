@@ -16,6 +16,13 @@ NULL
 #' @param counts.log matrix; Log2 normalized counts per million.
 #' @param dim.red matrix; Dimensionality reduced representation of the data.
 #' @param classification character; Sample classes.
+#' @param norm.to numeric; Total count scale factor used when computing
+#'   normalized counts (\code{counts.cpm}) and log-normalized counts
+#'   (\code{counts.log}) via \code{t(t(counts) / colSums(counts) * norm.to)}.
+#'   Defaults to \code{1e6} (counts per million, recommended for full-length
+#'   protocols such as Smart-seq2). For UMI-based droplet data (e.g., 10x
+#'   Genomics), a smaller scale factor such as \code{1e4} is recommended so
+#'   normalized counts reflect typical cellular UMI depths.
 #' @param x CIMseqSinglets; CIMseqSinglets object.
 #' @param object CIMseqSinglets; A CIMseqSinglets to show.
 #' @param value Replacment value.
@@ -67,6 +74,7 @@ setMethod("CIMseqSinglets", "missing", function(
     counts.ercc = matrix(nrow = 0, ncol = 0),
     dim.red = matrix(nrow = 0, ncol = 0),
     classification = character(),
+    norm.to = 1e6,
     ...
   )
 })
@@ -75,7 +83,7 @@ setMethod("CIMseqSinglets", "missing", function(
 #' @export
 
 setMethod("CIMseqSinglets", "matrix", function(
-  counts, counts.ercc, dim.red, classification, ...
+  counts, counts.ercc, dim.red, classification, norm.to = 1e6, ...
 ){
   .inputCheckSinglets(counts, counts.ercc, dim.red, classification)
   new(
@@ -86,6 +94,7 @@ setMethod("CIMseqSinglets", "matrix", function(
     counts.ercc = counts.ercc,
     dim.red = dim.red,
     classification = classification,
+    norm.to = norm.to,
     ...
   )
 })
@@ -96,7 +105,6 @@ setMethod("CIMseqSinglets", "matrix", function(
   } else if (ncol(counts.ercc) != ncol(counts)) {
     message("ncol(counts) != ncol(counts.ercc).")
   }
-
   if(ncol(counts) != length(classification)) {
     message("length(classification) != ncol(counts)")
   }
@@ -109,11 +117,11 @@ setMethod("CIMseqSinglets", "matrix", function(
 }
 
 .norm.log.counts <- function(counts) {
-  log2(.norm.counts(counts) + 1)
+  log2(.norm.counts(counts, norm.to) + 1)
 }
 
-.norm.counts <- function(counts) {
-  t(t(counts) / colSums(counts) * 10^6)
+.norm.counts <- function(counts, norm.to = 1e6) {
+  t(t(counts) / colSums(counts) * norm.to)
 }
 
 #' CIMseqMultiplets
@@ -129,8 +137,17 @@ setMethod("CIMseqSinglets", "matrix", function(
 #' @param counts.ercc matrix; A matrix containing ercc spike-in reads.
 #' @param counts.cpm matrix; Normalized counts per million.
 #' @param counts.log matrix; Log2 normalized counts per million.
-#' @param features numeric; The indexes of the features/genes for use in 
-#' deconvolution.
+#' @param features integer or character; Row indices or gene names specifying
+#'   the features/genes used during deconvolution. Character gene names are
+#'   matched against \code{rownames(counts)}, and any unmatched names are
+#'   dropped with an informational message.
+#' @param norm.to numeric; Total count scale factor used when computing
+#'   normalized counts (\code{counts.cpm}) and log-normalized counts
+#'   (\code{counts.log}) via \code{t(t(counts) / colSums(counts) * norm.to)}.
+#'   Defaults to \code{1e6} (counts per million, recommended for full-length
+#'   protocols such as Smart-seq2). For UMI-based droplet data (e.g., 10x
+#'   Genomics), a smaller scale factor such as \code{1e4} is recommended so
+#'   normalized counts reflect typical cellular UMI depths.
 #' @param x CIMseqMultiplets; CIMseqMultiplets object.
 #' @param object CIMseqMultiplets; A CIMseqMultiplets to show.
 #' @param value Replacment value.
@@ -170,6 +187,7 @@ setMethod("CIMseqMultiplets", "missing", function(
     counts.cpm = .norm.counts,
     counts.ercc = matrix(nrow=0, ncol = 0),
     features = numeric(),
+    norm.to = 1e6,
     ...
   )
 })
@@ -178,9 +196,15 @@ setMethod("CIMseqMultiplets", "missing", function(
 #' @export
 
 setMethod("CIMseqMultiplets", "matrix", function(
-  counts, counts.ercc, features, ...
+  counts, counts.ercc, features, norm.to = 1e6, ...
 ){
-  .inputCheckMultiplets(counts, counts.ercc)
+  .inputCheckMultiplets(counts, counts.ercc, features)
+  feat_idx <- if(is.character(features)){
+    match(features, rownames(counts))
+  } else {
+    as.integer(features)
+  }
+  features <- features[!is.na(features)]
   new(
     "CIMseqMultiplets",
     counts = counts,
@@ -188,17 +212,20 @@ setMethod("CIMseqMultiplets", "matrix", function(
     counts.cpm = .norm.counts,
     counts.ercc = counts.ercc,
     features = features,
+    norm.to = norm.to,
     ...
   )
 })
 
-.inputCheckMultiplets <- function(counts, counts.ercc) {
+.inputCheckMultiplets <- function(counts, counts.ercc, features) {
   if (length(counts.ercc) == 0L) {
     message("No ERCC controls supplied; using raw UMI counts for size estimation.")
   } else if (ncol(counts.ercc) != ncol(counts)) {
     message("ncol(counts) != ncol(counts.ercc).")
   }
-
+  if (anyNA(features)) {
+    message("Dropped ", sum(is.na(features)), " unmatched features.")
+  }
 }
 
 

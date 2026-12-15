@@ -24,7 +24,7 @@ CIMseqMultiplets(counts, ...)
 
 \S4method{CIMseqMultiplets}{missing}(counts, ...)
 
-\S4method{CIMseqMultiplets}{matrix}(counts, counts.ercc, features, ...)
+\S4method{CIMseqMultiplets}{matrix}(counts, counts.ercc, features, norm.to, ...)
 
 \S4method{initialize}{CIMseqMultiplets}(.Object, ..., counts, counts.log, counts.cpm, counts.ercc, features)
 
@@ -43,8 +43,18 @@ CIMseqMultiplets(counts, ...)
 
 \item{counts.ercc}{matrix; A matrix containing ercc spike-in reads.}
 
-\item{features}{numeric; The indexes of the features/genes for use in 
-deconvolution.}
+\item{features}{integer or character; Row indices or gene names specifying
+the features/genes used during deconvolution. Character gene names are
+matched against \code{rownames(counts)}, and any unmatched names are
+dropped with an informational message.}
+
+\item{norm.to}{numeric; Total count scale factor used when computing
+normalized counts (\code{counts.cpm}) and log-normalized counts
+(\code{counts.log}) via \code{t(t(counts) / colSums(counts) * norm.to)}.
+Defaults to \code{1e6} (counts per million, recommended for full-length
+protocols such as Smart-seq2). For UMI-based droplet data (e.g., 10x
+Genomics), a smaller scale factor such as \code{1e4} is recommended so
+normalized counts reflect typical cellular UMI depths.}
 
 \item{.Object}{Internal object.}
 

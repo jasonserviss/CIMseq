@@ -33,7 +33,7 @@ CIMseqSinglets(counts, ...)
 
 \S4method{CIMseqSinglets}{missing}(counts, ...)
 
-\S4method{CIMseqSinglets}{matrix}(counts, counts.ercc, dim.red, classification, ...)
+\S4method{CIMseqSinglets}{matrix}(counts, counts.ercc, dim.red, classification, norm.to, ...)
 
 \S4method{initialize}{CIMseqSinglets}(
   .Object,
@@ -64,6 +64,14 @@ CIMseqSinglets(counts, ...)
 \item{dim.red}{matrix; Dimensionality reduced representation of the data.}
 
 \item{classification}{character; Sample classes.}
+
+\item{norm.to}{numeric; Total count scale factor used when computing
+normalized counts (\code{counts.cpm}) and log-normalized counts
+(\code{counts.log}) via \code{t(t(counts) / colSums(counts) * norm.to)}.
+Defaults to \code{1e6} (counts per million, recommended for full-length
+protocols such as Smart-seq2). For UMI-based droplet data (e.g., 10x
+Genomics), a smaller scale factor such as \code{1e4} is recommended so
+normalized counts reflect typical cellular UMI depths.}
 
 \item{.Object}{Internal object.}
 
