@@ -199,7 +199,8 @@ test_that("ERCC-free objects work across estimateCells, c(), and CIMseqSwarm", {
     "No ERCC controls"
   )
 
-  # 2. estimateCells defaults cells.per.multiplet = 2 with message and returns NA frac.ercc
+  # 2. estimateCells defaults cells.per.multiplet = 2 with message and
+  # returns NA frac.ercc
   expect_message(
     est_default <- estimateCells(sng_no_ercc, mul_no_ercc),
     "defaulting cells.per.multiplet = 2"
@@ -214,7 +215,8 @@ test_that("ERCC-free objects work across estimateCells, c(), and CIMseqSwarm", {
     2
   )
 
-  # 3. Custom cells.per.multiplet scales multiplet cell numbers proportionally & respects theoretical.max
+  # 3. Custom cells.per.multiplet scales multiplet cell numbers
+  # proportionally & respects theoretical.max
   est_scaled <- estimateCells(
     sng_no_ercc, mul_no_ercc,
     theoretical.max = 3, cells.per.multiplet = 3.5
@@ -243,4 +245,61 @@ test_that("ERCC-free objects work across estimateCells, c(), and CIMseqSwarm", {
     calculateEdgeStats(swm_no_ercc, sng_no_ercc, mul_no_ercc)
   )
   expect_s3_class(edge_stats, "tbl_df")
+})
+
+test_that("norm.to scaling and character features work as expected", {
+  sng_counts <- getData(CIMseqSinglets_test, "counts")
+  mul_counts <- getData(CIMseqMultiplets_test, "counts")
+  sng_ercc   <- getData(CIMseqSinglets_test, "counts.ercc")
+  mul_ercc   <- getData(CIMseqMultiplets_test, "counts.ercc")
+  dim_red    <- getData(CIMseqSinglets_test, "dim.red")
+  classes    <- getData(CIMseqSinglets_test, "classification")
+  feat_idx   <- 1:10
+  feat_names <- rownames(mul_counts)[feat_idx]
+
+  # 1. Custom norm.to = 1e4 scales counts.cpm and counts.log accurately
+  sng_10k <- CIMseqSinglets(
+    sng_counts, sng_ercc, dim_red, classes, norm.to = 1e4
+  )
+  expect_equal(getData(sng_10k, "norm.to"), 1e4)
+  expect_equal(
+    unname(colSums(getData(sng_10k, "counts.cpm"))),
+    rep(1e4, ncol(sng_counts))
+  )
+  expect_equal(
+    getData(sng_10k, "counts.log"),
+    log2(getData(sng_10k, "counts.cpm") + 1)
+  )
+
+  # 2. Character features match row indices and drop unmatched genes with message
+  mul_chr <- expect_silent(
+    CIMseqMultiplets(mul_counts, mul_ercc, features = feat_names, norm.to = 1e4)
+  )
+  expect_identical(getData(mul_chr, "features"), as.integer(feat_idx))
+  expect_equal(
+    unname(colSums(getData(mul_chr, "counts.cpm"))),
+    rep(1e4, ncol(mul_counts))
+  )
+
+  expect_message(
+    mul_partial <- CIMseqMultiplets(
+      mul_counts, mul_ercc,
+      features = c(feat_names[1:3], "NOT_A_REAL_GENE")
+    ),
+    "Dropped 1 unmatched features"
+  )
+  expect_identical(getData(mul_partial, "features"), 1:3)
+
+  # 3. Concatenation with c() preserves matching norm.to and errors on mismatch
+  sng_10k_cat <- c(sng_10k, sng_10k)
+  expect_equal(getData(sng_10k_cat, "norm.to"), 1e4)
+  expect_equal(
+    unname(colSums(getData(sng_10k_cat, "counts.cpm"))),
+    rep(1e4, ncol(sng_counts) * 2L)
+  )
+
+  sng_1m <- CIMseqSinglets(
+    sng_counts, sng_ercc, dim_red, classes, norm.to = 1e6
+  )
+  expect_error(c(sng_10k, sng_1m), "norm.to")
 })

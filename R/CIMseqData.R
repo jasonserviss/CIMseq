@@ -198,19 +198,22 @@ setMethod("CIMseqMultiplets", "missing", function(
 setMethod("CIMseqMultiplets", "matrix", function(
   counts, counts.ercc, features, norm.to = 1e6, ...
 ){
-  .inputCheckMultiplets(counts, counts.ercc, features)
-  f <- ifelse(is.character(features),
-    match(features, rownames(counts)),
+  feat_idx <- if(is.character(features)) {
+    match(features, rownames(counts))
+  } else {
     as.integer(features)
-  )
-  f <- features[!is.na(f)]
+  }
+  .inputCheckMultiplets(counts, counts.ercc, feat_idx)
+  feat_idx <- feat_idx[!is.na(feat_idx)]
+
+  
   new(
     "CIMseqMultiplets",
     counts = counts,
     counts.log = .norm.log.counts,
     counts.cpm = .norm.counts,
     counts.ercc = counts.ercc,
-    features = f,
+    features = feat_idx,
     norm.to = norm.to,
     ...
   )
