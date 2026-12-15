@@ -71,7 +71,7 @@ setGeneric("CIMseqSwarm", function(
 
 setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   singlets, multiplets,
-  maxiter = 10, swarmsize = 150, nSyntheticMultiplets = 200, seed = 11, 
+  maxiter = 100, swarmsize = 150, nSyntheticMultiplets = 500, seed = 11,
   norm = TRUE, report = FALSE, reportRate = NA,
   permute = FALSE, singletIdx = NULL, swarmInit = NULL, psoControl = list(),
   vectorize = TRUE, ...
@@ -90,7 +90,10 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   #calculate fractions
   classes <- getData(singlets, "classification")
   fractions <- rep(NA, length(unique(classes)))
-    
+  
+  #input check
+  .inputCheck1(swarmInit, mulCPM)
+
   #subset top genes for use with optimization
   #sholud also check user input selectInd
   selectInd <- getData(multiplets, "features")
@@ -160,6 +163,21 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
     )
   )
 })
+
+.inputCheck1 <- function(swarmInit, mulCPM) {
+  txt1 <- "Length of 'swarmInit' list ("
+  txt2 <- ") must equal the number of multiplets ("
+  txt3 <- "Names of 'swarmInit' list must match multiplet sample names."
+  if (is.list(swarmInit)) {
+    b1 <- length(swarmInit) != ncol(mulCPM)
+    if (b1) {
+      stop(paste0(txt1, length(swarmInit), txt2, ncol(mulCPM), ")."))
+    }
+    b1 <- !is.null(names(swarmInit))
+    b2 <- !identical(names(swarmInit), colnames(mulCPM))
+    if (b1 && b2) {stop(txt3)}
+  }
+}
 
 .processSwarm <- function(opt.out, cn, rn, norm) {
   par <- map(opt.out, 1) %>%

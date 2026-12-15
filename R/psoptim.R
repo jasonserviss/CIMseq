@@ -83,7 +83,13 @@ pso.2.0 <- function (
   p.abstol <- con[["abstol"]] # absolute tolerance for convergence
   p.reltol <- con[["reltol"]] # relative minimal tolerance for restarting
   p.report <- as.integer(con[["REPORT"]]) # output every REPORT iterations
-  p.s <- ifelse(is.na(con[["s"]]), ifelse(p.type == 0, floor(10 + 2 * sqrt(npar)), 40), con[["s"]]) # swarm size
+  # swarm size
+  #p.s <- ifelse(is.na(con[["s"]]), ifelse(p.type == 0, floor(10 + 2 * sqrt(npar)), 40), con[["s"]])
+  p.s <- if (is.null(con[["s"]]) || is.na(con[["s"]])) {
+    ifelse(p.type == 0, floor(10 + 2 * sqrt(npar)), 40)
+  } else {
+    con[["s"]]
+  }
   p.p <- ifelse(is.na(con[["p"]]), 1 - (1 - 1 / p.s) ^ con[["k"]], con[["p"]]) # average % of informants
   p.w0 <- con[["w"]] # exploitation constant
   if (length(p.w0) > 1) {

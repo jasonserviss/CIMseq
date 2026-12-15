@@ -47,6 +47,21 @@ test_that("analyticalSwarmInit generates valid simplex-normalized per-multiplet 
   )
   expect_s4_class(swm, "CIMseqSwarm")
   expect_equal(dim(getData(swm, "fractions")), c(n_mul, n_cls))
+  
+  # 6. Error when swarmInit list length does not match number of multiplets
+  expect_error(
+    CIMseqSwarm(sng, mul, swarmInit = init_list[1], maxiter = 2L, swarmsize = swarm_sz),
+    "Length of 'swarmInit' list"
+  )
+
+  # 7. Error when swarmInit list names are out of order / mismatched
+  bad_names <- init_list
+  names(bad_names) <- rev(names(bad_names))
+  expect_error(
+    CIMseqSwarm(sng, mul, swarmInit = bad_names, maxiter = 2L, swarmsize = swarm_sz),
+    "Names of 'swarmInit' list must match"
+  )
+
 })
 
 test_that("analyticalDeconv solves simplex weights across methods and edge cases", {
@@ -94,3 +109,4 @@ test_that("analyticalDeconv solves simplex weights across methods and edge cases
   expect_equal(unname(w_zero[1, ]), rep(1 / 3, 3))
   expect_error(analyticalDeconv(sng, mul, method = "invalid"))
 })
+

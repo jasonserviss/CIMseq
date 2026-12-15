@@ -325,8 +325,8 @@ analyticalDeconv <- function(
 
 analyticalSwarmInit <- function(
   singlets, multiplets, swarmsize = 150L,
-  method = "poisson", local.prop = 0.7,
-  sd.local = 0.05, sd.global = 0.25, seed = 11L
+  method = "poisson", local.prop = 0.35,
+  sd.local = 0.1, sd.global = 0.25, seed = 11L
 ) {
   set.seed(seed)
   # Computes the closed-form / fast analytical cell-type fraction matrix W
