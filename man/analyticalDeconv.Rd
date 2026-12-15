@@ -37,3 +37,44 @@ Estimates cell-type fractions for each multiplet using class-wise mean
 expression profiles via Poisson Maximum Likelihood (EM / multiplicative
 updates) or Non-Negative Least Squares (NNLS), normalized to the simplex.
 }
+\details{
+The \code{method = "poisson"} branch models each gene count \eqn{y_g}{y_g} in
+a multiplet as a Poisson random variable whose expected rate is a weighted
+average of the singlet class means:
+\eqn{y_g \sim \mathrm{Poisson}(\mu_g)}{y_g ~ Poisson(mu_g)}, where
+\eqn{\mu_g = \sum_k M_{gk} w_k}{mu_g = sum_k M_{gk} w_k}. Maximizing this
+Poisson log-likelihood is equivalent to minimizing the Kullback-Leibler (KL)
+divergence between the observed multiplet profile \eqn{\mathbf{y}}{y} and
+the predicted mixture \eqn{\mathbf{M}\mathbf{w}}{M w}. Because a sum of
+independent Poisson variables is itself Poisson, we can treat each observed
+transcript \eqn{y_g}{y_g} as the sum of unobserved, cell-type-specific
+contributions
+\eqn{Z_{gk} \sim \mathrm{Poisson}(M_{gk} w_k)}{Z_{gk} ~ Poisson(M_{gk} w_k)}
+and solve for \eqn{\mathbf{w}}{w} via Expectation-Maximization (EM).
+
+In each iteration, the E-step (\code{ratio <- y / mu}) computes how much the
+model under- or over-predicts each gene, attributing a fraction
+\eqn{\frac{M_{gk} w_k}{\mu_g}}{(M_{gk} w_k) / mu_g} of gene \eqn{g}{g}'s
+observed reads to cell type \eqn{k}{k}. The M-step
+(\code{w <- w * crossprod(M_safe, ratio) / col_sums_M}) then updates each
+cell-type weight in proportion to its total attributed reads across all genes,
+followed by normalizing \eqn{\mathbf{w}}{w} to sum to 1. Because all terms
+are non-negative and the EM update monotonically increases the log-likelihood
+at every step, it converges reliably without needing a step-size parameter
+while naturally weighting genes by their inverse Poisson variance
+(\eqn{1/\mu_g}{1 / mu_g}).
+
+The NNLS method solves a simplex-constrained Non-Negative Least Squares
+problem independently for each multiplet using Projected Gradient Descent
+(PGD). Mathematically, for multiplet j, it finds the weight vector
+\eqn{\mathbf{w}} that minimizes the squared error between observed expression
+\eqn{\mathbf{y}} and the linear combination of class means
+\eqn{\mathbf{M}\mathbf{w}}, subject to weights being non-negative and
+summing to 1:
+
+\deqn{
+  \min_{\mathbf{w}} \frac{1}{2} \|\mathbf{M}\mathbf{w} - \mathbf{y}\|_2^2
+  \quad \text{subject to} \quad
+  w_k \ge 0, \quad \sum_{k=1}^{K} w_k = 1
+}
+}
