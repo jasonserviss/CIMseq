@@ -19,24 +19,17 @@ setMethod("show", "CIMseqMultiplets", function(object){
 })
 
 #internal show function
-.showCIMseqData <- function(object){
+.showCIMseqData <- function(object) {
   names <- slotNames(object)
   cat("Class:", class(object)[[1]], "\n")
   cat("Contains: \n\n")
-  for(i in 1:length(names)){
+  for (i in 1:length(names)) {
+    if (!.hasSlot(object, names[i]) && identical(names[i], "norm.to")) next
     cat(paste(i, ". ", names[i], "\n", sep = ""))
-    obj <- slot(object, names[i])
-    if(is.matrix(obj)) .showMatrix(obj)
-    if(is.function(obj)) .showFunction(obj)
-    if((is.character(obj) | is.numeric(obj)) & !is.matrix(obj)) .showBasics(obj)
-    val <- if (.hasSlot(object, names[i])) {
-      slot(object, names[i])
-    } else if (identical(names[i], "norm.to")) {
-      1e6
-    } else {
-      NULL
-    }
-
+    obj <- if (.hasSlot(object, names[i])) slot(object, names[i]) else NULL
+    if (is.matrix(obj)) .showMatrix(obj)
+    if (is.function(obj)) .showFunction(obj)
+    if ((is.character(obj) | is.numeric(obj)) & !is.matrix(obj)) .showBasics(obj)
   }
 }
 
