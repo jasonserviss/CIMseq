@@ -29,6 +29,14 @@ setMethod("show", "CIMseqMultiplets", function(object){
     if(is.matrix(obj)) .showMatrix(obj)
     if(is.function(obj)) .showFunction(obj)
     if((is.character(obj) | is.numeric(obj)) & !is.matrix(obj)) .showBasics(obj)
+    val <- if (.hasSlot(object, names[i])) {
+      slot(object, names[i])
+    } else if (identical(names[i], "norm.to")) {
+      1e6
+    } else {
+      NULL
+    }
+
   }
 }
 

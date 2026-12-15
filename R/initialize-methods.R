@@ -6,7 +6,7 @@ NULL
 
 setMethod("initialize","CIMseqSinglets", function(
   .Object, ..., counts, counts.log, counts.cpm, counts.ercc, 
-  dim.red, classification, norm.to
+  dim.red, classification, norm.to = 1e6
 ){
   callNextMethod(
     .Object, ..., counts = counts, counts.log = counts.log,
@@ -21,7 +21,7 @@ setMethod("initialize","CIMseqSinglets", function(
 
 setMethod("initialize","CIMseqMultiplets", function(
   .Object, ..., counts, counts.log, counts.cpm, counts.ercc, features,
-  norm.to
+  norm.to = 1e6
 ){
   callNextMethod(
     .Object, ..., counts = counts, counts.log = counts.log,

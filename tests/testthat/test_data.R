@@ -98,9 +98,10 @@ test_that("check that the .inputCheckMultiplets outputs the expected result", {
   counts.ercc <- matrix(1:11, ncol = 11)
   classification <- rep("A", 10)
   dim.red <- matrix(1:20, nrow = 10)
+  features <- numeric()
   
   #test
-  expect_message(.inputCheckMultiplets(counts, counts.ercc))
+  expect_message(.inputCheckMultiplets(counts, counts.ercc, features))
   
   ###TEST2####
   #NA's present
@@ -109,7 +110,7 @@ test_that("check that the .inputCheckMultiplets outputs the expected result", {
   counts.ercc <- matrix(NA, ncol = 11)
   
   #test
-  expect_message(.inputCheckMultiplets(counts, counts.ercc))
+  expect_message(.inputCheckMultiplets(counts, counts.ercc, features))
 })
 
 test_that("check that estimateCells outputs the expected result", {

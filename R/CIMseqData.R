@@ -116,7 +116,7 @@ setMethod("CIMseqSinglets", "matrix", function(
   }
 }
 
-.norm.log.counts <- function(counts) {
+.norm.log.counts <- function(counts, norm.to = 1e6) {
   log2(.norm.counts(counts, norm.to) + 1)
 }
 
@@ -199,19 +199,18 @@ setMethod("CIMseqMultiplets", "matrix", function(
   counts, counts.ercc, features, norm.to = 1e6, ...
 ){
   .inputCheckMultiplets(counts, counts.ercc, features)
-  feat_idx <- if(is.character(features)){
-    match(features, rownames(counts))
-  } else {
+  f <- ifelse(is.character(features),
+    match(features, rownames(counts)),
     as.integer(features)
-  }
-  features <- features[!is.na(features)]
+  )
+  f <- features[!is.na(f)]
   new(
     "CIMseqMultiplets",
     counts = counts,
     counts.log = .norm.log.counts,
     counts.cpm = .norm.counts,
     counts.ercc = counts.ercc,
-    features = features,
+    features = f,
     norm.to = norm.to,
     ...
   )
