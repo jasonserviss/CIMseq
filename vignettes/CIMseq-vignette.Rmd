@@ -38,7 +38,8 @@ functions. The stages are as follows:
 1. Creating the CIMseqSinglets object and CIMseqMultiplets objects for singlets 
 and multiplets. 
    * Counts and ercc counts are input and stored. As well, counts per 
-   million (cpm) and log2 cpm are calculated.
+   million (cpm) and log2 cpm are calculated. Droplet-based sequencing, without
+   ercc spike-ins, is also now supported.
    * The CIMseqSinglets object also holds a dimensionality reduced 
    representation of the data (used for plotting) and the classification 
    information.
@@ -59,6 +60,10 @@ colnames.
 IDs as colnames.
 3. matrix; The dimensionality reduced representation of the data.
 4. character; A class for each of the individual singlets.
+5. numeric; Total count scale factor used when computing normalized counts 
+ and log-normalized counts. Defaults to 1e6. For UMI-based droplet data 
+  (e.g., 10x Genomics), a smaller scale factor such as 1e4 is recommended 
+  so normalized counts reflect typical cellular UMI depths. 
 
 We use the testCounts dataset, included in the package, to initialize the 
 CIMseqSinglets and CIMseqMultiplets objects. testCounts contains singlets that 
@@ -95,12 +100,30 @@ deconvolution method.
 ```{r}
 #extract pre-calculated data
 dim.red <- getData(CIMseqSinglets_test, "dim.red")
-classes <- getData(CIMseqSinglets_test, "classification")
-selected <- getData(CIMseqMultiplets_test, "features")
+classification <- getData(CIMseqSinglets_test, "classification")
+features <- getData(CIMseqMultiplets_test, "features")
 
 #build CIMseq objects
-cObjSng <- CIMseqSinglets(singlets, singletERCC, dim.red, classes)
-cObjMul <- CIMseqMultiplets(multiplets, multipletERCC, selected)
+cObjSng <- CIMseqSinglets(singlets, singletERCC, dim.red, classification, norm.to = 1e6)
+cObjMul <- CIMseqMultiplets(multiplets, multipletERCC, features, norm.to = 1e6)
+
+# note that when building the CIMseqMultiplets object the features can be 
+# provided as indices to the rows in the counts matrix or as gene names
+# included in the rownames of the counts matrix.
+
+#for droplet/UMI workflows 
+sng_umi <- CIMseqSinglets(singlets, matrix(), dim.red, classification, norm.to = 1e4)
+mul_umi <- CIMseqMultiplets(singlets, matrix(), features, norm.to = 1e4)
+
+```
+
+In our paper, we use Seurat for feature selection, dimensionality reduction, 
+and classification. To easily allow for the conversion of a Seurat data
+object to a CIMseq object, we have the following helper function.
+
+```{r}
+#I don't currently have a demonstration Seurat object to show this functionality
+#seuratToCIMseq()
 ```
 
 ```{r, echo = FALSE}
@@ -110,20 +133,28 @@ cObjMul <- CIMseqMultiplets_test
 
 The CIMseqSinglets object contains:  
 1. The raw counts data input by the user.  
-2. A function to calculate log normalized counts per million on the fly.  
-3. A function to calculate counts per million on the fly.  
+2. A function to calculate log normalized counts per x 
+ (x dictated by the norm.to argument, default 1e6) on the fly.  
+3. A function to calculate counts per x (x dictated by the norm.to argument, 
+ default 1e6) on the fly.  
 4. The counts.ercc input by the user (if these are not available they can be 
 substituted using matrix())  
 5. The dimensionality reduced representation of the data.  
 6. The classification for each single cell.  
+7. Optionally, the norm.to argument. Total count scale factor used when 
+computing normalized counts. See help(CIMseqSinglets).
 
 The CIMseqMultiplets object contains:  
 1. The raw counts data input by the user.  
-2. A function to calculate log normalized counts per million on the fly.  
-3. A function to calculate counts per million on the fly.  
+2. A function to calculate log normalized counts per x 
+ (x dictated by the norm.to argument, default 1e6) on the fly.
+3. A function to calculate counts per x (x dictated by the norm.to argument, 
+ default 1e6) on the fly. 
 4. The counts.ercc input by the user (if these are not available they can be 
 substituted using matrix())  
 5. The index of selected genes to use in the deconvolution.
+6. Optionally, the norm.to argument. Total count scale factor used when 
+computing normalized counts. See help(CIMseqSinglets).
 
 ### Accessors
 
@@ -169,6 +200,14 @@ The deconvolution of the multuplets take place in this stage. The CIMseqSinglets
 and CIMseqMultiplets objects must be provided as arguments. In addition, there 
 are multiple parameters that may be tuned. See `help(CIMseqSwarm)`.
 
+CIMseqSwarm is implemented using the future package such that multiplets can be
+run on individual workers. To do this, you need to pick an appropriate 
+"plan" based on your machine. In the code below, we choose to use a sequential 
+plan, such that only one worker is used and the multiplets are evaluated 
+sequentially. To run multiplets in parallel we would typically use 
+`plan(multisession)`. It is likely a good idea to limit the number of workers
+when calling `plan(multisession)`. See the future package for more information.
+
 ```{r, eval = FALSE}
 plan(sequential)
 sObj <- CIMseqSwarm(
@@ -177,13 +216,44 @@ sObj <- CIMseqSwarm(
 )
 ```
 
+The native swarm deconvolution is a Monte Carlo method which, with complex 
+datasets, with large numbers of genes or classifications or with exhaustive 
+search criteria, (maxiter, swarmsize, nSyntheticMultiplets), can take days 
+or weeks to run on a normal desktop. Under these circumstances, there are 
+several ways to speed u the process with some trade-offs.
+
+The quickest available deconvolution method is the "analytical method". 
+This method estimates cell-type fractions for each multiplet using class-wise 
+mean expression profiles via Poisson Maximum Likelihood 
+(EM / multiplicative updates) or Non-Negative Least Squares (NNLS), 
+normalized to the simplex. This method is useful foe users to verify that their 
+marker selection and cell-type centroids separate cleanly before launching
+CIMseqSwarm.
+
+```{r}
+#show analytical method code
+```
+
+Another method, offering a reasonable speedup without as many acccuracy 
+trade-offs is to use the analytical method as a "warm-start" for the 
+Monte Carlo method. The `analyticalSwarmInit()` function uses the poisson 
+analytical deconvolution to setup a starting seed for the swarm particles.
+This allows the swarm particles to begin their search in an optimized 
+position and thus converge on a solution faster. The initial positions are 
+provided to the CIMseqSwarm funciton via the swarmInit argument.
+
+```{r}
+#show analyticalSwarmInit code
+```
+
 ```{r, echo = FALSE}
 sObj <- CIMseqSwarm_test
 ```
 
-### spSwarm results
+### CIMseqSwarm results
 
-We can exmaine the resulting connections with the `calculateEdgeStats` command:
+We can exmaine the resulting deconvolution connections with 
+the `calculateEdgeStats` command:
 
 ```{r, eval = TRUE}
 calculateEdgeStats(sObj, cObjSng, cObjMul)
@@ -197,7 +267,7 @@ number of edges a connection must have to be reported with the *min.num.edges*
 argument and also filter results for a specific significance level with the 
 *min.pval* argument.
 
-### spSwarm plot
+### CIMseqSwarm plot
 
 The resulting "connectome" can be plotted via the command below.
 
@@ -207,6 +277,62 @@ plotSwarmCircos(sObj, cObjSng, cObjMul, alpha = 1)
 
 Multiple additional plot types are possible for the deconvolution results and 
 are described in the plotting vignette.
+
+
+## Interaction-Induced Differential Expression
+
+Once significant cell-type interactions have been identified, 
+`calculateInteractionDE()` tests whether specific genes are transcriptionally 
+induced or repressed when two cell types are physically bound together in a 
+multiplet, compared to what would be expected from their isolated singlet 
+profiles alone.
+
+### How It Works
+
+For each multiplet assigned to a target pair (or tuple) of interacting cell 
+types $A$ and $B$, `calculateInteractionDE()` compares the **observed** gene 
+expression in those multiplets against an **expected** baseline reconstructed 
+from the deconvolved cell-type proportions ($w_{ik}$) and the average 
+expression profiles of the corresponding singlet classes ($\mu_{gk}$):
+
+$$\hat{y}_{ig} = \sum_{k} w_{ik} \mu_{gk}$$
+
+By modeling the deviation between observed multiplet counts and the expected 
+additive mixture of singlets across multiplets containing the interacting pair, 
+the function identifies genes whose expression cannot be explained by simple 
+physical mixing—highlighting candidate juxtacrine signaling targets, adhesion 
+molecules, and contact-dependent transcriptional responses.
+
+### Running `calculateInteractionDE()`
+
+Pass the `CIMseqSinglets`, `CIMseqMultiplets`, and `CIMseqSwarm` objects to 
+`calculateInteractionDE()`:
+
+```{r interaction-de, eval = TRUE}
+de_res <- calculateInteractionDE(
+  singlets = cObjSng, multiplets = cObjMul, swarm = sObj,  from = "HCT116", 
+  to = "A375", min.multiplets = 1L
+)
+
+head(de_res)
+```
+
+### Interpreting the Output
+
+The resulting table reports gene-level statistics for each tested 
+cell-type interaction pair:
+
+* **`gene`:** The tested feature symbol or identifier.
+* **`pair` / `from` & `to`:** The interacting cell-type combination evaluated.
+* **`mean.obs` & `mean.exp`:** The average observed expression in the 
+interacting multiplets versus the expected additive baseline from deconvolved 
+singlets.
+* **`log2fc`:** The $\log_2$ fold change comparing `mean.obs` to `mean.exp` 
+(positive values indicate genes upregulated upon cell-cell contact; negative 
+values indicate downregulation).
+* **`pval` & `padj`:** Nominal and multiple-testing adjusted p-values 
+(Benjamini–Hochberg) quantifying the statistical significance of the 
+interaction effect.
 
 ## Helper functions
 

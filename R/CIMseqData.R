@@ -100,9 +100,7 @@ setMethod("CIMseqSinglets", "matrix", function(
 })
 
 .inputCheckSinglets <- function(counts, counts.ercc, dim.red, classification) {
-  if (length(counts.ercc) == 0L) {
-    message("No ERCC controls supplied; using raw UMI counts for size estimation.")
-  } else if (ncol(counts.ercc) != ncol(counts)) {
+  if (!.is_empty_matrix(counts.ercc) && ncol(counts.ercc) != ncol(counts)) {
     message("ncol(counts) != ncol(counts.ercc).")
   }
   if(ncol(counts) != length(classification)) {
@@ -114,6 +112,10 @@ setMethod("CIMseqSinglets", "matrix", function(
   if(nrow(dim.red) != ncol(counts)) {
     message("nrow(dim.red) != ncol(counts)")
   }
+}
+
+.is_empty_matrix <- function(m) {
+  length(m) == 0L || (nrow(m) == 1L && ncol(m) == 1L && is.na(m[1L, 1L]))
 }
 
 .norm.log.counts <- function(counts, norm.to = 1e6) {
@@ -220,9 +222,7 @@ setMethod("CIMseqMultiplets", "matrix", function(
 })
 
 .inputCheckMultiplets <- function(counts, counts.ercc, features) {
-  if (length(counts.ercc) == 0L) {
-    message("No ERCC controls supplied; using raw UMI counts for size estimation.")
-  } else if (ncol(counts.ercc) != ncol(counts)) {
+  if (!.is_empty_matrix(counts.ercc) && ncol(counts.ercc) != ncol(counts)) {
     message("ncol(counts) != ncol(counts.ercc).")
   }
   if (anyNA(features)) {
