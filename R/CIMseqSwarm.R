@@ -454,6 +454,7 @@ calculateEdgeStats <- function(
 }
 
 .calculateP <- function(fractions, edges) {
+  from <- to <- weight <- NULL
   # 1. Keep only unique undirected pairs (from < to) before testing & FDR
   weights_unique <- .calculateWeight(fractions) %>%
     dplyr::filter(.data$from < .data$to)
@@ -495,17 +496,17 @@ calculateEdgeStats <- function(
   
   edges <- edges %>%
   nest(data = -from) %>%
-  mutate(to.freq = map2(from, data, function(f, d) {
+  mutate(to.freq = map2(.data$from, .data$data, function(f, d) {
       freq <- class.freq[names(class.freq) != f]
       rel <- freq / sum(freq)
       rel[pull(d, to)]
   })) %>%
-  mutate(expected.edges = map2(to.freq, data, ~sum(pull(.y, weight)) * .x)) %>%
+  mutate(expected.edges = map2(.data$to.freq, .data$data, ~sum(pull(.y, weight)) * .x)) %>%
   unnest(cols = c("data", "to.freq", "expected.edges"))
   
   #calculate score = observed / expected
   edges <- edges %>%
-  mutate(score = weight / expected.edges) %>%
+  mutate(score = .data$weight / .data$expected.edges) %>%
   select(!weight)
   
   full_join(stats, edges, by = c("from", "to"))
@@ -882,6 +883,7 @@ setMethod("getCellsForMultiplet", "CIMseqSwarm", function(
 #' @param singlets A CIMseqSinglets object.
 #' @param multiplets A CIMseqMultiplets object.
 #' @param swarm A CIMseqSwarm object.
+#' @param fractions matrix; containing fractions
 #' @param seed integer; seed to set
 #' @param ... additional arguments to pass on
 #' @return Costs

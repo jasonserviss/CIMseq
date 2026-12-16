@@ -24,9 +24,18 @@ CIMseqMultiplets(counts, ...)
 
 \S4method{CIMseqMultiplets}{missing}(counts, ...)
 
-\S4method{CIMseqMultiplets}{matrix}(counts, counts.ercc, features, norm.to, ...)
+\S4method{CIMseqMultiplets}{matrix}(counts, counts.ercc, features, norm.to = 1e+06, ...)
 
-\S4method{initialize}{CIMseqMultiplets}(.Object, ..., counts, counts.log, counts.cpm, counts.ercc, features)
+\S4method{initialize}{CIMseqMultiplets}(
+  .Object,
+  ...,
+  counts,
+  counts.log,
+  counts.cpm,
+  counts.ercc,
+  features,
+  norm.to = 1e+06
+)
 
 \S4method{show}{CIMseqMultiplets}(object)
 }

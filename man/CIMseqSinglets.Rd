@@ -33,7 +33,14 @@ CIMseqSinglets(counts, ...)
 
 \S4method{CIMseqSinglets}{missing}(counts, ...)
 
-\S4method{CIMseqSinglets}{matrix}(counts, counts.ercc, dim.red, classification, norm.to, ...)
+\S4method{CIMseqSinglets}{matrix}(
+  counts,
+  counts.ercc,
+  dim.red,
+  classification,
+  norm.to = 1e+06,
+  ...
+)
 
 \S4method{initialize}{CIMseqSinglets}(
   .Object,
@@ -43,7 +50,8 @@ CIMseqSinglets(counts, ...)
   counts.cpm,
   counts.ercc,
   dim.red,
-  classification
+  classification,
+  norm.to = 1e+06
 )
 
 \S4method{show}{CIMseqSinglets}(object)

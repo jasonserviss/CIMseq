@@ -202,7 +202,7 @@ double calculateCost(
 //' multiplet.
 //' @param singletSubset Matrix; numeric matrix with the preallocated singlets
 //' (nClasses x (nGenes * n)).
-//' @param fractionsMat Matrix; numeric matrix of candidate cell-type fractions
+//' @param fractionsSEXP Matrix; numeric matrix of candidate cell-type fractions
 //' with cell types/classes as rows and swarm particles as columns
 //' (nClasses x nParticles).
 //' @param n Integer; length 1 integer indicating the number of synthetic

@@ -406,26 +406,26 @@ seuratToCIMseq <- function(
   seurat.obj, singlets, singlet.ercc, multiplets, multiplet.ercc, markers
 ){
   #singlet data
-  singlets <- singlets[, colnames(singlets) %in% Cells(mca)]
-  singletERCC <- singletERCC[, colnames(singletERCC) %in% colnames(singlets)]
-  idx <- match(names(Idents(mca)), colnames(singlets))
+  singlets <- singlets[, colnames(singlets) %in% Cells(seurat.obj)]
+  singlet.ercc <- singlet.ercc[, colnames(singlet.ercc) %in% colnames(singlets)]
+  idx <- match(names(Idents(seurat.obj)), colnames(singlets))
   
   #classifications
-  stopifnot(identical(names(Idents(mca)), colnames(singlets)))
-  classes <- as.character(Idents(mca))
-  names(classes) <- names(Idents(mca))
+  stopifnot(identical(names(Idents(seurat.obj)), colnames(singlets)))
+  classes <- as.character(Idents(seurat.obj))
+  names(classes) <- names(Idents(seurat.obj))
   
   #features
   var.genes <- unique(markers$gene)
   select <- which(rownames(singlets) %in% var.genes)
   
   #dim red
-  dim.red <- Embeddings(mca, reduction = "umap")
+  dim.red <- Embeddings(seurat.obj, reduction = "umap")
   colnames(dim.red) <- NULL
   
   #CIMseq objs
-  cObjSng <- CIMseqSinglets(singlets, singletERCC, dim.red, classes)
-  cObjMul <- CIMseqMultiplets(multiplets, multipletERCC, select)
+  cObjSng <- CIMseqSinglets(singlets, singlet.ercc, dim.red, classes)
+  cObjMul <- CIMseqMultiplets(multiplets, multiplet.ercc, select)
   
   return(list(cObjSng, cObjMul))
 }

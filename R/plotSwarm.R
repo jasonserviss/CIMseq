@@ -55,7 +55,7 @@ setMethod(
     getData(singlets, "classification")
   )
   p <- calculateEdgeStats(swarm, singlets, multiplets) %>%
-    filter(from < to) %>%
+    filter(.data$from < .data$to) %>%
     unite(
       'connection', .data[["from"]], .data[["to"]], sep = "-", remove = FALSE
     ) %>%
@@ -616,6 +616,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
 
 #poisson distribution of each synthetic multiplet value
 .pd <- function(data, freq) {
+  ind.pois <- NULL
   syntheticValues <- syntheticValues <- pos <- gene <- NULL
   m <- max(map_dbl(data$syntheticData, function(x) max(x$syntheticValues)))
   

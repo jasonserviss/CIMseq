@@ -34,15 +34,16 @@ Imports:
     circlize (>= 0.4.4),
     gridBase (>= 0.4-7),
     S4Vectors (>= 0.18.2),
-    S7 (>= 1.0.0)
+    S7 (>= 1.0.0),
+    Seurat (>= 6.0.1),
+    Matrix (>= 1.7.6)
 Suggests: 
     knitr (>= 1.20),
     rmarkdown (>= 1.9),
     testthat (>= 2.0.0),
     BiocStyle (>= 2.8.1),
     printr (>= 0.1),
-    covr (>= 3.1.0), 
-    Seurat
+    covr (>= 3.1.0)
 VignetteBuilder: knitr
 License: GPL-3
 Encoding: UTF-8

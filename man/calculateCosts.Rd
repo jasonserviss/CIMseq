@@ -18,6 +18,8 @@ calculateCosts(singlets, multiplets, swarm, ...)
 
 \item{...}{additional arguments to pass on}
 
+\item{fractions}{matrix; containing fractions}
+
 \item{seed}{integer; seed to set}
 }
 \value{
