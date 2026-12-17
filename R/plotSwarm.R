@@ -480,7 +480,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   }
   
   geneIdx <- which(sngNames %in% genes)
-  sm <- appropriateSinglets(singlets, getData(swarm, "singletIdx"), geneIdx)
+  sm <- appropriateSinglets(singlets, getData(swarm, "singlet.idx"), geneIdx)
   rownames(sm) <- str_replace(rownames(sm), "(.*)\\.[0-9]*", "\\1")
   
   cpm <- getData(multiplets, "counts.cpm")

@@ -11,26 +11,26 @@ test_that("check the CIMseqSwarm show function", {
 test_that("check that the .showCIMseqData function outputs the expected result", {
   
   output <- evaluate_promise(.showCIMseqData(CIMseqSinglets_test))
-  
   expected <- paste0(
-    "Class: CIMseqSinglets \nContains: \n\n1. counts\n<2000 elements><78 ",
-    "columns>\n         s.NJB00201.G12 s.NJB00201.G11 s.NJB00201.G10\n",
-    "RNR2               1205           1468           1258\nHSP90AB",
-    "1            434            599            420\nACTB                9",
-    "57           1007            795\n\n-----------\n\n2. counts.log\n",
-    "function(counts) {\n  log2(.norm.counts(counts) + 1)\n}\n<bytecode: ",
-    "0x1142befd0>\n<environment: namespace:CIMseq>\n\n-----------\n\n3. ",
-    "counts.cpm\nfunction(counts) {\n  t(t(counts) / colSums(counts) * 10^6)",
-    "\n}\n<bytecode: 0x1142be860>\n<environment: namespace:CIMseq>\n",
-    "\n-----------\n\n4. counts.ercc\n<92 elements><78 columns>",
-    "\n           s.NJB00201.G12 s.NJB00201.G11 s.NJB00201.G10\nERCC-0000",
-    "2            106            176             78\nERCC-00003              ",
-    "8              6             12\nERCC-00004             51             ",
-    "93             37\n\n-----------\n\n5. dim.red\n<78 elements><2 columns>",
-    "\n                   [,1]      [,2]\ns.NJB00201.G12 17.48636 -30.1080",
-    "1\ns.NJB00201.G11 21.41802 -33.25314\ns.NJB00201.G10 18.24652 -26.50993",
-    "\n\n-----------\n\n6. classification\nA375 A375 A375...\n<73 more ",
-    "elements>\n-----------\n"
+    "Class: CIMseqSinglets \nContains: \n\n1. counts\n<2000 elements><79 ",
+    "columns>\n      s.NJB00201.B01 s.NJB00201.A07 s.NJB00201.F03\n",
+    "AAGAB             23             43             15\nAAMP",
+    "75             77             63\nAAR2              24              7",
+    "0\n\n-----------\n\n2. counts.log\nfunction (counts, norm.to = 1e+06) \n",
+    "{\n    log2(.norm.counts(counts, norm.to) + 1)\n}\n",
+    "<bytecode: 0x7c555167b0>\n<environment: namespace:CIMseq>\n",
+    "\n-----------\n\n3. counts.cpm\nfunction (counts, norm.to = 1e+06) \n",
+    "{\n    t(t(counts)/colSums(counts) * norm.to)\n}\n",
+    "<bytecode: 0x7c55516c10>\n<environment: namespace:CIMseq>\n",
+    "\n-----------\n\n4. counts.ercc\n<92 elements><79 columns>\n",
+    "s.NJB00201.B01 s.NJB00201.A07 s.NJB00201.F03\nERCC-00002",
+    "189            128            121\nERCC-00003              1",
+    "0              0\nERCC-00004             59             57",
+    "36\n\n-----------\n\n5. dim.red\n<79 elements><2 columns>\n",
+    "[,1]      [,2]\ns.NJB00201.B01 15.03221  28.62663\n",
+    "s.NJB00201.A07 25.53015 -23.33028\ns.NJB00201.F03 16.23673  25.59957\n",
+    "\n-----------\n\n6. classification\nHOS HCT116 HOS...\n",
+    "<74 more elements>\n-----------\n\n7. norm.to\n1e+06\n-----------\n"
   )
   
   diff <- Reduce(setdiff, strsplit(c(output$output, expected), split = ""))

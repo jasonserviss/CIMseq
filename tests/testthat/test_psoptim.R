@@ -2,11 +2,12 @@ context("psoptim")
 
 
 test_that("check that swarmInit runs without issue", {
-  output <- swarmInit(CIMseqSinglets_test, 2)
-  expect_true(nrow(output) == 3)
-  expect_true(ncol(output) == 6)
-  expect_is(output, "matrix")
-  expect_true(mode(output) == "numeric")
+  output <- analyticalSwarmInit(CIMseqSinglets_test, CIMseqMultiplets_test)
+  expect_true(length(output) == 3)
+  expect_true(nrow(output[[1]]) == 3)
+  expect_true(ncol(output[[1]]) == 150)
+  expect_is(output, "list")
+  expect_true(mode(output) == "list")
   expect_error(swarmInit(CIMseqSinglets_test, 1))
 })
 
@@ -106,14 +107,14 @@ test_that("pso.2.0 validates swarmInit dimensions, bounds, and control names", {
   )
 
   # Valid custom swarmInit succeeds
-  good_init <- swarmInit(CIMseqSinglets_test, 2)
+  good_init <- analyticalSwarmInit(CIMseqSinglets_test, CIMseqMultiplets_test)
   res_init <- pso.2.0(
-    par = rep(NA_real_, nrow(good_init)),
+    par = rep(NA_real_, nrow(good_init[[1]])),
     fn = dummy_fn,
     lower = 0,
     upper = 1,
-    swarmInit = good_init,
-    control = list(maxit = 5L, s = ncol(good_init))
+    swarmInit = good_init[[1]],
+    control = list(maxit = 5L, s = ncol(good_init[[1]]))
   )
   expect_equal(sum(res_init$par), 1, tolerance = 1e-10)
 

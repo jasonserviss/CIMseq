@@ -10,6 +10,14 @@ NULL
 #' @rdname CIMseqSwarm
 #' @param singlets CIMseqSinglets; A CIMseqSinglets object.
 #' @param multiplets CIMseqMultiplets; A CIMseqMultiplets object.
+#' @param method Character string specifying the deconvolution solver to use;
+#'   either \code{"monte.carlo"} (default) or \code{"analytical"}. When
+#'   \code{"monte.carlo"}, particle swarm optimization (PSO) is used to
+#'   minimize the synthetic-multiplet Poisson negative log-likelihood, warm-started
+#'   via \code{\link{analyticalSwarmInit}} unless custom \code{init} values are
+#'   supplied. When \code{"analytical"}, deterministic multiplicative
+#'   expectation-maximization updates are used to solve for cell-type
+#'   fractions on the probability simplex directly from class mean profiles.
 #' @param maxiter integer; The maximum optimization iterations.
 #' @param swarmsize integer; The number of swarm particals.
 #' @param nSyntheticMultiplets Numeric; Value indicating the number of synthetic
@@ -19,29 +27,37 @@ NULL
 #' @param report logical; Indicates if additional reporting from the
 #'   optimization should be included.
 #' @param reportRate integer; If report is TRUE, the iteration interval for 
-#' which a report should be generated.
-#' @param permute logical; indicates if genes should be permuted before
-#'  deconvolution. For use with permutation testing.
-#'  @param singletIdx list; Singlet indexes to be used to choose singlets and
-#'  synthesize synthetic multiplets. Facilitates using the same synthetic set 
-#'  e.g. with repeated runs or permutation. 
+#'  which a report should be generated.
+#' @param singlet.idx list; Singlet indexes to be used to choose singlets and
+#'  synthesize synthetic multiplets. Facilitates using the same synthetic set
+#'  e.g. with repeated runs or permutation.
+#' @param singlet.idx list; Indexes indicating singlets that were subset to
+#'  synthesize synthetic multiplets. Facilitates recreation of the synthetic
+#'  multiplets downstream.
+#' @param swarm.init Optional list of numeric initialization matrices (one per
+#'   multiplet, each of dimension \eqn{K \times S} where \eqn{K} is the number
+#'   of singlet classes and \eqn{S} is \code{swarmsize}) specifying initial
+#'   particle positions on the probability simplex for
+#'   \code{method = "monte.carlo"}. Defaults to \code{NULL}, which
+#'   automatically generates a warm-started swarm via
+#'   \code{\link{analyticalSwarmInit}}. Ignored when \code{method = "analytical"}.
+#'
+#' @param psoControl list; Additional arguments to \code{\link{pso.2.0}} function.
+#' @param cells.per.multiplet integer; See \code{\link{estimateCells}}.
+#' @param local.prop numeric; default 0.35. see \code{\link{analyticalSwarmInit}}.
+#' @param sd.local numeric; default 0.1. see \code{\link{analyticalSwarmInit}}.
+#' @param sd.global numeric; default 0.25. see \code{\link{analyticalSwarmInit}}.
+#'
 #' @param fractions matrix; The deconvolution results.
 #' @param costs numeric; The costs after optimization.
-#' @param convergence character; The convergence output from \link[pso]{psoptim}.
-#' One value per multiplet.
-#' @param stats tbl_df; The stats output from \link[pso]{psoptim}
+#' @param convergence character; The convergence output from
+#' \code{\link{pso.2.0}}. One value per multiplet.
+#' @param stats tbl_df; The stats output from \code{\link{pso.2.0}}.
 #' @param arguments list; Arguments passed to the CIMseqSwarm function.
-#' @param singletIdx list; Indexes indicating singlets that were subset to 
-#' synthesize synthetic multiplets. Facilitates recreation of the synthetic 
-#' multiplets downstream.
-#' @param swarmInit matrix or list; Initiation positions for the swarm.
-#' @param psoControl list; Additional arguments to pso.2.0 (psoptim) function.
 #' @param x CIMseqSwarm; A CIMseqSwarm object.
 #' @param object CIMseqSwarm; A CIMseqSwarm to show.
 #' @param n character; Data to extract from CIMseqSwarm object.
 #' @param .Object Internal object.
-#' @param vectorize Logical; argument to pso.2.0
-#' @param cells.per.multiplet integer; See \code{\link{estimateCells}}.
 #' @param ... additional arguments to pass on.
 #' @return CIMseqSwarm output.
 #' @author Jason T. Serviss
@@ -71,17 +87,14 @@ setGeneric("CIMseqSwarm", function(
 #' @export
 
 setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
-  singlets, multiplets,
+  singlets, multiplets, method = c("monte.carlo", "analytical"),
   maxiter = 100, swarmsize = 150, nSyntheticMultiplets = 500, seed = 11,
-  norm = TRUE, report = FALSE, reportRate = NA,
-  permute = FALSE, singletIdx = NULL, swarmInit = NULL, psoControl = list(),
-  vectorize = TRUE, cells.per.multiplet = NA_real_, ...
+  norm = TRUE, cells.per.multiplet = NA_real_, singlet.idx = NULL,
+  swarm.init = NULL, local.prop = 0.35, sd.local = 0.1, sd.global = 0.25, 
+  report = FALSE, reportRate = NA, psoControl = list(),
+  ...
 ){
-    
-  #put a check here to make sure all slots in the spUnsupervised object are
-  #filled. This should actually be regulated by the class definition BUT you
-  #should probably double check that it works as expected via unit tests.
-  
+  method <- match.arg(method)
   #check for same genes in singlets counts and multiplets counts
   
   #input and input checks
@@ -93,25 +106,43 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   fractions <- rep(NA, length(unique(classes)))
   
   #input check
-  .inputCheck1(swarmInit, mulCPM)
+  .inputCheck1(swarm.init, mulCPM)
 
   #subset top genes for use with optimization
-  #sholud also check user input selectInd
-  selectInd <- getData(multiplets, "features")
+  #sholud also check user input select.ind
+  select.ind <- getData(multiplets, "features")
+  
+  if (method == "analytical") {
+      res <- .analyticalDeconv(singlets, multiplets, features = select.ind)
+      frac <- res[[1]]
+      costs <- res[[2]]
+
+      # Wrap fractions, evaluated costs, singlet.idx, and arguments into CIMseqSwarm
+      return(new(
+        "CIMseqSwarm",
+        fractions = frac,
+        costs = costs,
+        convergence = rep('analytical', nrow(frac)),
+        stats = tibble(),
+        singlet.idx = list(),
+        arguments = tibble(),
+        cells.per.multiplet = NA_real_
+      ))
+    }
   
   mul <- matrix(
-    mulCPM[selectInd, ],
+    mulCPM[select.ind, ],
     ncol = ncol(mulCPM),
-    dimnames = list(rownames(mulCPM)[selectInd], colnames(mulCPM))
+    dimnames = list(rownames(mulCPM)[select.ind], colnames(mulCPM))
   )
   sng <- matrix(
-    sngCPM[selectInd, ],
+    sngCPM[select.ind, ],
     ncol = ncol(sngCPM),
-    dimnames = list(rownames(sngCPM)[selectInd], colnames(sngCPM))
+    dimnames = list(rownames(sngCPM)[select.ind], colnames(sngCPM))
   )
   
   #setup args for optimization
-  control <- list(maxit = maxiter, s = swarmsize, vectorize = vectorize)
+  control <- list(maxit = maxiter, s = swarmsize, vectorize = TRUE)
   control <- c(control, psoControl)
   if(report) {
     control <- c(control, list(
@@ -119,29 +150,34 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
     ))
   }
   
-  #run optimization
-  to <- if(ncol(mul) == 1) {to <- 1} else {to <- dim(mul)[2]}
+  if(is.null(swarm.init)) {
+    swarm.init <- analyticalSwarmInit(singlets, multiplets,
+      swarmsize = swarmsize, local.prop = local.prop, sd.local = sd.local,
+      sd.global = sd.global
+    )
+  }
   
   #setup singlets for synthetic multiplets synthesis
   set.seed(seed)
-  if(permute) {sng <- .permuteGenes(sng)}
-  
-  if(is.null(singletIdx)) {
-    singletIdx <- purrr::map(1:nSyntheticMultiplets, ~sampleSinglets(classes))
+  if(is.null(singlet.idx)) {
+    singlet.idx <- purrr::map(1:nSyntheticMultiplets, ~sampleSinglets(classes))
   }
   
-  singletSubset <- appropriateSinglets(singlets, singletIdx, selectInd)
+  singletSubset <- appropriateSinglets(singlets, singlet.idx, select.ind)
   t.singletSubset <- t(singletSubset)
   rm(singletSubset)
+  
+  #run optimization
+  to <- if(ncol(mul) == 1) {to <- 1} else {to <- dim(mul)[2]}
   
   #deconvolution
   opt.out <- future_lapply(
     X = 1:to, future.seed = seed, FUN = function(i) {
-      init_i <- if (is.list(swarmInit)) swarmInit[[i]] else swarmInit
+      init_i <- if (is.list(swarm.init)) swarm.init[[i]] else swarm.init
       .optim.fun(
         i, fractions = fractions, multiplets = mul,
         singletSubset = t.singletSubset, n = nSyntheticMultiplets,
-        control = control, swarmInit = init_i, ...
+        control = control, swarm.init = init_i, ...
       )
   })
   
@@ -155,28 +191,28 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
     costs = setNames(map_dbl(opt.out, 2), colnames(mul)),
     convergence = setNames(.processConvergence(opt.out), colnames(mul)),
     stats = if(report) {.processStats(opt.out, cn, rn)} else {tibble()},
-    singletIdx = map(singletIdx, as.integer),
+    singlet.idx = map(singlet.idx, as.integer),
     arguments = tibble(
       maxiter = maxiter, swarmsize = swarmsize,
       nSyntheticMultiplets = nSyntheticMultiplets, seed = seed, norm = norm,
-      report = report, reportRate = reportRate, features = list(selectInd),
-      permute = permute, psoControl = list(psoControl)
+      report = report, reportRate = reportRate, features = list(select.ind),
+      psoControl = list(psoControl)
     ),
     cells.per.multiplet = cells.per.multiplet
   )
 })
 
-.inputCheck1 <- function(swarmInit, mulCPM) {
-  txt1 <- "Length of 'swarmInit' list ("
+.inputCheck1 <- function(swarm.init, mulCPM) {
+  txt1 <- "Length of 'swarm.init' list ("
   txt2 <- ") must equal the number of multiplets ("
-  txt3 <- "Names of 'swarmInit' list must match multiplet sample names."
-  if (is.list(swarmInit)) {
-    b1 <- length(swarmInit) != ncol(mulCPM)
+  txt3 <- "Names of 'swarm.init' list must match multiplet sample names."
+  if (is.list(swarm.init)) {
+    b1 <- length(swarm.init) != ncol(mulCPM)
     if (b1) {
-      stop(paste0(txt1, length(swarmInit), txt2, ncol(mulCPM), ")."))
+      stop(paste0(txt1, length(swarm.init), txt2, ncol(mulCPM), ")."))
     }
-    b1 <- !is.null(names(swarmInit))
-    b2 <- !identical(names(swarmInit), colnames(mulCPM))
+    b1 <- !is.null(names(swarm.init))
+    b2 <- !identical(names(swarm.init), colnames(mulCPM))
     if (b1 && b2) {stop(txt3)}
   }
 }
@@ -227,18 +263,14 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
 
 .optim.fun <- function(
   i, fractions, multiplets, singletSubset,
-  n, control, swarmInit, ...
+  n, control, swarm.init, ...
 ){
   oneMultiplet <- round(multiplets[, i])
   pso.2.0(
     par = fractions, fn = calculateCostBatch, oneMultiplet = oneMultiplet,
     singletSubset = singletSubset, n = n, lower = 0, upper = 1,
-    control = control, swarmInit = swarmInit, ...
+    control = control, swarmInit = swarm.init, ...
   )
-}
-
-.permuteGenes <- function(counts){
-  t(apply(counts, 1, sample))
 }
 
 .costCalculationR <- function(oneMultiplet, syntheticMultiplets) {
@@ -628,7 +660,7 @@ calcResiduals <- function(
   }
   selectInd <- getData(multiplets, "features")
   n <- getData(swarm, "arguments")[['nSyntheticMultiplets']]
-  idx <- getData(swarm, "singletIdx")
+  idx <- getData(swarm, "singlet.idx")
   sm <- appropriateSinglets(singlets, idx, selectInd)
   
   mulCPM <- getData(multiplets, "counts.cpm")
@@ -805,7 +837,7 @@ setMethod("getEdgesForMultiplet", "CIMseqSwarm", function(
         rownames(mat)[which(rowSums2(sub) == 2)]
       }
     })) %>%
-    unnest(cols = c(.data$sample)) %>%
+    unnest(cols = "sample") %>%
     filter(sample %in% multipletName) %>%
     select(sample, everything())
   
@@ -927,7 +959,7 @@ setMethod(
   to <- ncol(multiplets)
   
   #setup synthetic multiplets
-  sngIdx <- getData(swarm, "singletIdx")
+  sngIdx <- getData(swarm, "singlet.idx")
   sngSubset <- t(appropriateSinglets(singlets, sngIdx, selectInd))
   nSynthMul <- getData(swarm, "arguments")$nSyntheticMultiplets[[1]]
   
@@ -1141,42 +1173,3 @@ setMethod("calculateInteractionDE",
     ) %>%
     dplyr::arrange(.data$padj, dplyr::desc(abs(.data$log2FC)))
 })
-
-#' swarmInit
-#'
-#' Helper function to calculate the swarm initialization positions to provide
-#' as the swarmInit argument to CIMseqSwarm.
-#'
-#' @name swarmInit
-#' @rdname swarmInit
-#' @param singlets CIMseqSinglets; A CIMseqSinglets object.
-#' @param k integer; Number of cells in each combination, i.e. 2 gives doublets,
-#'  3 gives triplets, etc. Must be >= 2.
-#' @param null.weight numeric; Weight to adjust the amount of noise in the
-#'  initialization positions. Default = 1.
-#' @param seed integer; A seed to set.
-#' @return A matrix with the swarm initialization state.
-#' @author Martin Enge
-NULL
-
-#' @rdname swarmInit
-#' @importFrom utils combn
-#' @export
-
-swarmInit <- function(singlets, k, null.weight = 1, seed = 9238232) {
-  set.seed(seed)
-  if(k < 2) stop("k must be >= 2")
-  num.classes <- length(unique(getData(singlets, "classification")))
-  comb <- cbind(
-    matrix(rep(1:num.classes, k), nrow = k, byrow = TRUE),
-    combn(1:num.classes, k)
-  )
-  xdbl <- matrix(
-    abs(rnorm(num.classes * ncol(comb), mean = 0, sd = null.weight / num.classes)),
-    nrow = ncol(comb), ncol = num.classes
-  )
-  idx <- matrix(c(rep(1:ncol(comb), each = k), c(comb)), ncol = 2)
-  xdbl[idx] <- 1
-  t(xdbl / rowSums(xdbl))
-}
-

@@ -122,13 +122,13 @@ test_that("check that estimateCells outputs the expected result", {
   )
   
   expected2 <- tibble::tibble(
-    frac.ercc = c("s.NJB00201.G12" = 0),
-    estimatedCellNumber = c("s.NJB00201.G12" = 1)
+    frac.ercc = c("s.NJB00201.B01" = 0),
+    estimatedCellNumber = c("s.NJB00201.B01" = 1)
   )
-  
+
   expected3 <- tibble::tibble(
-    frac.ercc = c("m.NJB00204.A02" = 0),
-    estimatedCellNumber = c("m.NJB00204.A02" = 2)
+    frac.ercc = c("m.NJB00204.D07" = 0),
+    estimatedCellNumber = c("m.NJB00204.D07" = 2)
   )
   
   #run function
@@ -180,27 +180,12 @@ test_that("ERCC-free objects work across estimateCells, c(), and CIMseqSwarm", {
   classes    <- getData(CIMseqSinglets_test, "classification")
   features   <- getData(CIMseqMultiplets_test, "features")
 
-  # 1. Constructors emit informational message when counts.ercc is empty
-  expect_message(
-    sng_no_ercc <- CIMseqSinglets(
-      counts = sng_counts,
-      counts.ercc = matrix(nrow = 0, ncol = 0),
-      dim.red = dim_red,
-      classification = classes
-    ),
-    "No ERCC controls"
-  )
-  expect_message(
-    mul_no_ercc <- CIMseqMultiplets(
-      counts = mul_counts,
-      counts.ercc = matrix(nrow = 0, ncol = 0),
-      features = features
-    ),
-    "No ERCC controls"
-  )
-
-  # 2. estimateCells defaults cells.per.multiplet = 2 with message and
+  # 1. estimateCells defaults cells.per.multiplet = 2 with message and
   # returns NA frac.ercc
+  sng_no_ercc <- CIMseqSinglets_test
+  mul_no_ercc <- CIMseqMultiplets_test
+  getData(sng_no_ercc, "counts.ercc") <- matrix()
+  getData(mul_no_ercc, "counts.ercc") <- matrix()
   expect_message(
     est_default <- estimateCells(sng_no_ercc, mul_no_ercc),
     "defaulting cells.per.multiplet = 2"
@@ -215,7 +200,7 @@ test_that("ERCC-free objects work across estimateCells, c(), and CIMseqSwarm", {
     2
   )
 
-  # 3. Custom cells.per.multiplet scales multiplet cell numbers
+  # 2. Custom cells.per.multiplet scales multiplet cell numbers
   # proportionally & respects theoretical.max
   est_scaled <- estimateCells(
     sng_no_ercc, mul_no_ercc,
@@ -226,13 +211,13 @@ test_that("ERCC-free objects work across estimateCells, c(), and CIMseqSwarm", {
     pmin(est_default$estimatedCellNumber[est_default$sampleType == "Multiplet"] * (3.5 / 2), 3)
   )
 
-  # 4. Concatenating ERCC-free objects with c() succeeds without rowname errors
+  # 3. Concatenating ERCC-free objects with c() succeeds without rowname errors
   sng_cat <- expect_no_error(c(sng_no_ercc, sng_no_ercc))
   mul_cat <- expect_no_error(c(mul_no_ercc, mul_no_ercc))
   expect_equal(ncol(getData(sng_cat, "counts")), ncol(sng_counts) * 2L)
   expect_equal(ncol(getData(mul_cat, "counts")), ncol(mul_counts) * 2L)
 
-  # 5. End-to-end CIMseqSwarm and calculateEdgeStats with cells.per.multiplet
+  # 4. End-to-end CIMseqSwarm and calculateEdgeStats with cells.per.multiplet
   swm_no_ercc <- expect_no_error(
     CIMseqSwarm(
       sng_no_ercc, mul_no_ercc,

@@ -27,8 +27,9 @@ cObjMul <- CIMseqMultiplets(testCounts[!ercc, !s], testCounts[ercc, !s], select)
 ##spSwarm
 future::plan(multisession)
 sObj <- CIMseqSwarm(
-  cObjSng, cObjMul, maxiter = 10, swarmsize = 150,
-  nSyntheticMultiplets = 400, report = TRUE, reportRate = 1
+  cObjSng, cObjMul, maxiter = 10, swarmsize = 150, local.prop = 0.5,
+  sd.local = 0.05, sd.global = 0.5, nSyntheticMultiplets = 400,
+  report = TRUE, reportRate = 1
 )
 
 #rename

@@ -111,7 +111,7 @@ tidySinglets <- function(singlets) {
     matrix_to_tibble(., "sample") %>%
     mutate('classification' = getData(singlets, "classification")) %>%
     rename(
-      `dim.red dim 1` = .data$V1, `dim.red dim 2` = .data$V2
+      all_of(c(`dim.red dim 1` = "V1", `dim.red dim 2` = "V2"))
     )
 }
 
@@ -139,7 +139,7 @@ tidySwarm <- function(swarm) {
     matrix_to_tibble("sample") %>%
     mutate('costs' = getData(swarm, "costs")) %>%
     mutate('convergence' = getData(swarm, "convergence")) %>%
-    nest(fractions = names)
+    nest(fractions = all_of(names))
 }
 
 #' divide_by

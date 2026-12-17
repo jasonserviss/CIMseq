@@ -8,7 +8,6 @@ analyticalSwarmInit(
   singlets,
   multiplets,
   swarmsize = 150L,
-  method = "poisson",
   local.prop = 0.35,
   sd.local = 0.1,
   sd.global = 0.25,
@@ -22,9 +21,6 @@ analyticalSwarmInit(
 
 \item{swarmsize}{integer; Number of swarm particles per multiplet. Must
 match the \code{swarmsize} passed to \code{\link{CIMseqSwarm}}.}
-
-\item{method}{character; Deconvolution method passed to
-\code{\link{analyticalDeconv}} (\code{"poisson"} or \code{"nnls"}).}
 
 \item{local.prop}{numeric; Proportion of particles in \code{[0, 1]} seeded
 locally around the analytical solution (default \code{0.35}).}
@@ -41,7 +37,7 @@ globally exploratory particles before simplex normalization
 \value{
 A named list of numeric matrices (one per multiplet), each of
   dimension \code{n_classes x swarmsize} with columns summing to 1, suitable
-  for passing to the \code{swarmInit} argument of \code{\link{CIMseqSwarm}}.
+  for passing to the \code{swarm.init} argument of \code{\link{CIMseqSwarm}}.
 }
 \description{
 \code{analyticalSwarmInit} builds a seeded, hybrid initial particle swarm for
@@ -56,7 +52,7 @@ class means.
 
 
 First estimates cell-type fractions for each multiplet via
-\code{\link{analyticalDeconv}}. For each multiplet, particle 1 is set to the
+\code{\link{.analyticalDeconv}}. For each multiplet, particle 1 is set to the
 exact analytical estimate, a proportion (\code{local.prop}) of particles are
 perturbed locally around that estimate, and the remaining particles are
 drawn globally across the simplex to preserve exploratory search.
@@ -93,6 +89,5 @@ init_list <- analyticalSwarmInit(
 )
 }
 \seealso{
-\code{\link{analyticalDeconv}}, \code{\link{CIMseqSwarm}},
-  \code{\link{swarmInit}}
+\code{\link{.analyticalDeconv}}, \code{\link{CIMseqSwarm}}
 }

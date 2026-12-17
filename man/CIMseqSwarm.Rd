@@ -24,19 +24,21 @@ CIMseqSwarm(singlets, multiplets, ...)
 \S4method{CIMseqSwarm}{CIMseqSinglets,CIMseqMultiplets}(
   singlets,
   multiplets,
+  method = c("monte.carlo", "analytical"),
   maxiter = 100,
   swarmsize = 150,
   nSyntheticMultiplets = 500,
   seed = 11,
   norm = TRUE,
+  cells.per.multiplet = NA_real_,
+  singlet.idx = NULL,
+  swarm.init = NULL,
+  local.prop = 0.35,
+  sd.local = 0.1,
+  sd.global = 0.25,
   report = FALSE,
   reportRate = NA,
-  permute = FALSE,
-  singletIdx = NULL,
-  swarmInit = NULL,
   psoControl = list(),
-  vectorize = TRUE,
-  cells.per.multiplet = NA_real_,
   ...
 )
 
@@ -47,7 +49,7 @@ CIMseqSwarm(singlets, multiplets, ...)
   costs,
   convergence,
   stats,
-  singletIdx,
+  singlet.idx,
   arguments
 )
 
@@ -67,6 +69,15 @@ sample names, a logical vector, or integer vector indicating sample indices.}
 
 \item{multiplets}{CIMseqMultiplets; A CIMseqMultiplets object.}
 
+\item{method}{Character string specifying the deconvolution solver to use;
+either \code{"monte.carlo"} (default) or \code{"analytical"}. When
+\code{"monte.carlo"}, particle swarm optimization (PSO) is used to
+minimize the synthetic-multiplet Poisson negative log-likelihood, warm-started
+via \code{\link{analyticalSwarmInit}} unless custom \code{init} values are
+supplied. When \code{"analytical"}, deterministic multiplicative
+expectation-maximization updates are used to solve for cell-type
+fractions on the probability simplex directly from class mean profiles.}
+
 \item{maxiter}{integer; The maximum optimization iterations.}
 
 \item{swarmsize}{integer; The number of swarm particals.}
@@ -78,29 +89,33 @@ multiplets to generate during deconvolution.}
 
 \item{norm}{logical; Indicates if the sum of fractions should equal 1.}
 
+\item{cells.per.multiplet}{integer; See \code{\link{estimateCells}}.}
+
+\item{singlet.idx}{list; Indexes indicating singlets that were subset to
+synthesize synthetic multiplets. Facilitates recreation of the synthetic
+multiplets downstream.}
+
+\item{swarm.init}{Optional list of numeric initialization matrices (one per
+multiplet, each of dimension \eqn{K \times S} where \eqn{K} is the number
+of singlet classes and \eqn{S} is \code{swarmsize}) specifying initial
+particle positions on the probability simplex for
+\code{method = "monte.carlo"}. Defaults to \code{NULL}, which
+automatically generates a warm-started swarm via
+\code{\link{analyticalSwarmInit}}. Ignored when \code{method = "analytical"}.}
+
+\item{local.prop}{numeric; default 0.35. see \code{\link{analyticalSwarmInit}}.}
+
+\item{sd.local}{numeric; default 0.1. see \code{\link{analyticalSwarmInit}}.}
+
+\item{sd.global}{numeric; default 0.25. see \code{\link{analyticalSwarmInit}}.}
+
 \item{report}{logical; Indicates if additional reporting from the
 optimization should be included.}
 
 \item{reportRate}{integer; If report is TRUE, the iteration interval for 
 which a report should be generated.}
 
-\item{permute}{logical; indicates if genes should be permuted before
-deconvolution. For use with permutation testing.
-@param singletIdx list; Singlet indexes to be used to choose singlets and
-synthesize synthetic multiplets. Facilitates using the same synthetic set 
-e.g. with repeated runs or permutation.}
-
-\item{singletIdx}{list; Indexes indicating singlets that were subset to 
-synthesize synthetic multiplets. Facilitates recreation of the synthetic 
-multiplets downstream.}
-
-\item{swarmInit}{matrix or list; Initiation positions for the swarm.}
-
-\item{psoControl}{list; Additional arguments to pso.2.0 (psoptim) function.}
-
-\item{vectorize}{Logical; argument to pso.2.0}
-
-\item{cells.per.multiplet}{integer; See \code{\link{estimateCells}}.}
+\item{psoControl}{list; Additional arguments to \code{\link{pso.2.0}} function.}
 
 \item{.Object}{Internal object.}
 
@@ -108,10 +123,10 @@ multiplets downstream.}
 
 \item{costs}{numeric; The costs after optimization.}
 
-\item{convergence}{character; The convergence output from \link[pso]{psoptim}.
-One value per multiplet.}
+\item{convergence}{character; The convergence output from
+\code{\link{pso.2.0}}. One value per multiplet.}
 
-\item{stats}{tbl_df; The stats output from \link[pso]{psoptim}}
+\item{stats}{tbl_df; The stats output from \code{\link{pso.2.0}}.}
 
 \item{arguments}{list; Arguments passed to the CIMseqSwarm function.}
 

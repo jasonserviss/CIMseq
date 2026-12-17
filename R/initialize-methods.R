@@ -35,11 +35,11 @@ setMethod("initialize","CIMseqMultiplets", function(
 
 setMethod("initialize","CIMseqSwarm", function(
   .Object, ..., fractions, costs, convergence,
-  stats, singletIdx, arguments
+  stats, singlet.idx, arguments
 ){
   callNextMethod(
     .Object, ..., fractions = fractions, costs = costs, 
-    convergence = convergence, stats = stats, singletIdx = singletIdx, 
+    convergence = convergence, stats = stats, singlet.idx = singlet.idx, 
     arguments = arguments
   )
 })

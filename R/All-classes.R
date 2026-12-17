@@ -86,19 +86,20 @@ setMethod("getData<-", "CIMseqSinglets", function(x, n = NULL, value){
   classification <- getData(x, "classification")
   dim.red <- getData(x, "dim.red")
   
-  if(n == "classification" & length(counts) > 0) {
+  if (n == "classification" && !.is_empty_matrix(counts)) {
     stopifnot(length(classification) == ncol(counts))
   }
-  if(n == "dim.red" & length(counts) > 0) {
+  if (n == "dim.red" && !.is_empty_matrix(counts)) {
     stopifnot(nrow(dim.red) == ncol(counts))
   }
-  if (n == "counts.ercc" && length(counts) > 0) {
-    stopifnot(length(value) == 0 || ncol(value) == ncol(counts))
+  if (n == "counts.ercc" && !.is_empty_matrix(counts)) {
+    stopifnot(.is_empty_matrix(value) || ncol(value) == ncol(counts))
   }
-  if(n == "counts" & length(counts.ercc) > 0) {
+  if (n == "counts" && !.is_empty_matrix(counts.ercc)) {
     stopifnot(ncol(counts.ercc) == ncol(counts))
   }
 }
+
 
 #################
 #               #
@@ -203,10 +204,10 @@ setMethod("getData<-", "CIMseqMultiplets", function(x, n = NULL, value){
   counts <- getData(x, "counts")
   counts.ercc <- getData(x, "counts.ercc")
   
-  if (n == "counts.ercc" && length(counts) > 0) {
-    stopifnot(length(value) == 0 || ncol(value) == ncol(counts))
+  if (n == "counts.ercc" && !.is_empty_matrix(counts)) {
+    stopifnot(.is_empty_matrix(value) || ncol(value) == ncol(counts))
   }
-  if(n == "counts" & length(counts.ercc) > 0) {
+  if (n == "counts" && !.is_empty_matrix(counts.ercc)) {
     stopifnot(ncol(counts.ercc) == ncol(counts))
   }
 }
@@ -259,7 +260,7 @@ setClass("CIMseqSwarm", representation(
   costs = "numeric",
   convergence = "character",
   stats = "tbl_df",
-  singletIdx = "list",
+  singlet.idx = "list",
   arguments = "tbl_df",
   cells.per.multiplet = "ANY"
 ), prototype = prototype(cells.per.multiplet = NA_real_)
@@ -300,11 +301,11 @@ setMethod("c", c("CIMseqSwarm"), function(x, ...){
   if(length(unique(cn)) != 1) stop("Classes do not match. Cannot concatenate.")
   
   frac <- lapply(objs, getData, "fractions") %>% do.call("rbind", .)
-  si <- lapply(objs, getData, "singletIdx")
+  si <- lapply(objs, getData, "singlet.idx")
   if(length(unique(si)) == 1) {
     si <- si[[1]]
   } else {
-    warning("Non-matching singletIdx. Concatenating.")
+    warning("Non-matching singlet.idx. Concatenating.")
     si <- unique(flatten(si))
   }
   
@@ -318,7 +319,7 @@ setMethod("c", c("CIMseqSwarm"), function(x, ...){
     costs = lapply(objs, getData, "costs") %>% do.call("c", .),
     convergence = lapply(objs, getData, "convergence") %>% do.call("c", .),
     stats = lapply(objs, getData, "stats") %>% do.call("bind_rows", .),
-    singletIdx = si,
+    singlet.idx = si,
     arguments = lapply(objs, getData, "arguments") %>% do.call("bind_rows", .),
     cells.per.multiplet = cpm
   )
@@ -360,7 +361,7 @@ setMethod("filterSwarm", c("CIMseqSwarm"), function(x, subset){
       costs = getData(x, "costs")[s],
       convergence = getData(x, "convergence")[s],
       stats = dplyr::filter(getData(x, "stats"), sample %in% names(s[s])),
-      singletIdx = getData(x, "singletIdx"),
+      singlet.idx = getData(x, "singlet.idx"),
       arguments = getData(x, "arguments"),
       cells.per.multiplet = getData(x, "cells.per.multiplet")
   )

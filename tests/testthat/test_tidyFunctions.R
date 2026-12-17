@@ -44,12 +44,12 @@ test_that("check that matrix_to_tibble outputs the expected result", {
 
 test_that("check that tidySwarm outputs the expected result", {
   expected <- tibble(
-    sample = c("m.NJB00204.G04", "m.NJB00204.D07", "m.NJB00204.A02"),
-    costs = round(c(5595, 10213, 5533)),
+    sample = c("m.NJB00204.A02", "m.NJB00204.G04", "m.NJB00204.D07"),
+    costs = round(c(5518, 5596, 10213)),
     convergence = rep("Maximal number of iterations reached.", 3),
-    A375 = round(c(1, 0, 1)),
-    HCT116 = round(c(0, 1, 0)),
-    HOS = round(c(0, 0, 0))
+    A375 = c(1L, 1L, 0L),
+    HCT116 = c(0L, 0L, 1L),
+    HOS = c(0L, 0L, 0L)
   )
   
   output <- tidySwarm(CIMseqSwarm_test) %>%

@@ -47,7 +47,7 @@ test_that("calculateEdgeStatsPerm preserves compartments supressing false positi
     costs = rep(10, 8),
     convergence = rep("Converged", 8),
     stats = tibble::tibble(),
-    singletIdx = list(1:2, 3:4, 5:6, 7:8),
+    singlet.idx = list(1:2, 3:4, 5:6, 7:8),
     arguments = tibble::tibble(nSyntheticMultiplets = 10L)
   )
 

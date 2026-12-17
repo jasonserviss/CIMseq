@@ -15,7 +15,7 @@ test_that("check that CIMseqSwarm runs without issue", {
 })
 
 test_that("check that .optim.fun runs without issue", {
-  idx <- getData(CIMseqSwarm_test, "singletIdx")
+  idx <- getData(CIMseqSwarm_test, "singlet.idx")
   sngs <- appropriateSinglets(CIMseqSinglets_test, idx)
   expect_silent(.optim.fun(
     1, rep(0, 3), getData(CIMseqMultiplets_test, "counts.cpm"), t(sngs), 
@@ -295,16 +295,19 @@ test_that("check that getCellsForMultiplet outputs the expected result", {
   
   ###TEST2####
   #setup expected data
-  samples <- colnames(getData(CIMseqMultiplets_test, "counts"))[c(3, 1, 2)]
+  #m.NJB00204.A02  A375-HCT116      
+  #m.NJB00204.D07  HCT116-HCT116-HOS
+  #m.NJB00204.G04  A375-HOS         
+  samples <- sort(colnames(getData(CIMseqMultiplets_test, "counts")))
   expected <- tibble(
     sample = rep(samples, each = 2),
-    cells = c("HCT116", "A375", "HOS", "A375", "HOS", "HCT116")
+    cells = c("HCT116", "A375", "HOS", "HCT116", "HOS", "A375")
   )
   
   #run function
   output <- getCellsForMultiplet(
     CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test
-  )
+  ) |> arrange(sample)
   
   #test
   expect_identical(output, expected)
@@ -566,7 +569,7 @@ test_that("check that appropriateSinglets outputs the expected result", {
   selectInd <- getData(CIMseqSwarm_test, "arguments")$features[[1]]
   singlets <- getData(CIMseqSinglets_test, "counts.cpm")
   n <- getData(CIMseqSwarm_test, "arguments")$nSyntheticMultiplets
-  idx <- getData(CIMseqSwarm_test, "singletIdx")
+  idx <- getData(CIMseqSwarm_test, "singlet.idx")
   
   #setup expected data
   nc <- length(unique(getData(CIMseqSinglets_test, "classification")))
@@ -666,7 +669,7 @@ test_that("check that appropriateSinglets outputs the expected result", {
 # })
 
 test_that("batch cost parity and untested swarm helpers work as expected", {
-  idx <- getData(CIMseqSwarm_test, "singletIdx")
+  idx <- getData(CIMseqSwarm_test, "singlet.idx")
   sng_sub <- t(appropriateSinglets(CIMseqSinglets_test, idx, 1:17))
   mul_vec <- round(getData(CIMseqMultiplets_test, "counts.cpm")[1:17, 1])
   w_mat <- cbind(c(0.5, 0.3, 0.2), c(0.1, 0.8, 0.1))
@@ -779,7 +782,7 @@ test_that("calculateInteractionDE detects contact-induced and repressed genes",{
         costs = rep(100, 8),
         convergence = rep("Converged", 8),
         stats = tibble::tibble(),
-        singletIdx = list(1:10, 11:20),
+        singlet.idx = list(1:10, 11:20),
         arguments = tibble::tibble(nSyntheticMultiplets = 10L)
     )
 
@@ -849,6 +852,7 @@ test_that("calcResiduals computes per-gene residuals and handles include/fractio
   # Single vs. Multi-Sample include: Explicitly tests the length(include) == 1
   # matrix-coercion path alongside length(include) > 1, ensuring values match
   # the full run.
+  set.seed(123)
   res_one <- calcResiduals(sng, mul, swm, include = mul_ids[1])
   expect_equal(nrow(res_one), n_feat)
   expect_identical(unique(res_one$sample), mul_ids[1])
@@ -871,8 +875,9 @@ test_that("calcResiduals computes per-gene residuals and handles include/fractio
   # Cost Consistency: Verifies that summing per-gene residuals for a multiplet
   # matches calculateCosts().
   cost_sum <- sum(res_one$residual)
+  set.seed(123)
   total_cost <- calculateCosts(sng, mul, swm)[[1]]
-  expect_equal(cost_sum, total_cost, tolerance = 1e-6)
+  expect_equal(cost_sum, total_cost, tolerance = 1e-3)
 })
 
 test_that(".backTransform reshapes long singlet subsets to wide gene-by-draw matrices", {

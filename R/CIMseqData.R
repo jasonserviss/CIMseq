@@ -290,11 +290,12 @@ setMethod("estimateCells", "CIMseqSinglets", function(
     getData(singlets, "counts"), 
     getData(multiplets, "counts")
   )
-  counts.ercc <- cbind(
-    getData(singlets, "counts.ercc"), 
-    getData(multiplets, "counts.ercc")
-  )
-  if(length(counts.ercc) > 0) {
+  
+  ercc_sng <- getData(singlets, "counts.ercc")
+  ercc_mul <- getData(multiplets, "counts.ercc")
+  
+  if (!.is_empty_matrix(ercc_sng) && !.is_empty_matrix(ercc_mul)) {
+    counts.ercc <- cbind(ercc_sng, ercc_mul)
     # ERCC provided
     n.sng <- ncol(getData(singlets, "counts"))
     n.mul <- ncol(getData(multiplets, "counts"))
@@ -311,9 +312,8 @@ setMethod("estimateCells", "CIMseqSinglets", function(
       frac.ercc = fe,
       estimatedCellNumber = ecn
     )
-    
   } else {
-    # ERCC-free (droplet)
+    # No ERCCs — fall back to UMI / total count estimation
     if (is.null(theoretical.max)) theoretical.max <- Inf
     umi_sng <- colSums(getData(singlets, "counts"))
     umi_mul <- colSums(getData(multiplets, "counts"))
@@ -336,7 +336,6 @@ setMethod("estimateCells", "CIMseqSinglets", function(
       frac.ercc = NA_real_,
       estimatedCellNumber = ecn
     )
-
   }
 })
 

@@ -90,10 +90,10 @@ method(plotData,  new_S3_class("ggraph")) <- function(
 
 convertToERCC <- function(ercc, singlets, multiplets) {
   estimateCells(singlets, multiplets, warning = FALSE) %>%
-  select(.data$sampleType, .data$frac.ercc) %>%
+  select(all_of(c("sampleType", "frac.ercc"))) %>%
   filter(.data$sampleType == "Singlet") %>%
-  pull(.data$frac.ercc) %>%
-  median(., na.rm = TRUE) %>%
+  pull("frac.ercc") %>%
+  median(na.rm = TRUE) %>%
   multiply_by(100) %>%
   divide_by(ercc)
 }
@@ -141,8 +141,8 @@ coloursFromTargets <- function(
   
   counts[rownames(counts) %in% markers, ] %>%
   matrix_to_tibble(., 'geneName') %>%
-  gather('Sample', 'count', -.data$geneName) %>%
-  #normalize
+  gather("Sample", "count", -"geneName") %>%
+  # normalize
   group_by(.data$geneName) %>%
   mutate('normalized' = normalizeVec(.data$count)) %>%
   ungroup() %>%
@@ -159,24 +159,16 @@ coloursFromTargets <- function(
     list(.data$colint, .data$normalized, .data$fraction), 
     function(x, y, z)  (255 - ((255 - col2rgb(x)) * y)) * z
   )) %>%
-  unnest(cols = c(.data$rgb)) %>%
+  unnest(cols = "rgb") %>%
   add_column('col' = rep(c("r", "g", "b"), nrow(.) / 3)) %>%
   group_by(.data$Sample, .data$col) %>%
   summarize('sumRGB' = sum(.data$rgb) / 255) %>%
   ungroup() %>%
   spread('col', 'sumRGB') %>%
   #convert back to hex
-  mutate('Colour' = pmap_chr(
-    list(.data$r, .data$g, .data$b),
-    function(x, y, z) rgb(red = x, green = y, blue = z)
-  )) %>%
-  select(-(.data$b:.data$r)) %>%
-  #fix factor levels so ggplot legend will cooperate
-  #https://community.rstudio.com/t/drop-false-with-scale-fill-identity/5163/2
-  mutate('Colour' = parse_factor(
-    .data$Colour,
-    levels = unique(c(.data$Colour, pal[!pal %in% .data$Colour]))
-  ))
+  mutate(Colour = rgb(red = .data$r, green = .data$g, blue = .data$b)) %>%
+  select(!("b":"r")) %>%
+  mutate(Colour = factor(.data$Colour, levels = unique(c(.data$Colour, pal))))
 }
 
 #' col40

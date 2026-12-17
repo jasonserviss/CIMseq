@@ -18,7 +18,7 @@ test_that("check that accessors output the expected result", {
   expect_is(getData(CIMseqSwarm_test, "costs"), "numeric")
   expect_is(getData(CIMseqSwarm_test, "convergence"), "character")
   expect_is(getData(CIMseqSwarm_test, "stats"), "tbl_df")
-  expect_is(getData(CIMseqSwarm_test, "singletIdx"), "list")
+  expect_is(getData(CIMseqSwarm_test, "singlet.idx"), "list")
   expect_is(getData(CIMseqSwarm_test, "arguments"), "tbl_df")
 })
 
@@ -209,7 +209,7 @@ test_that("check that CIMseqSwarm concatenation outputs the expected result", {
     getData(CIMseqSwarm_test, "stats"),
     getData(CIMseqSwarm_test, "stats")
   )
-  singletIdx <- c(getData(CIMseqSwarm_test, "singletIdx"))
+  singlet.idx <- c(getData(CIMseqSwarm_test, "singlet.idx"))
   
   arguments <- rbind(
     getData(CIMseqSwarm_test, "arguments"),
@@ -218,7 +218,7 @@ test_that("check that CIMseqSwarm concatenation outputs the expected result", {
   
   expected <- new("CIMseqSwarm",
     fractions = fractions, costs = costs, convergence = convergence,
-    stats = stats, singletIdx = singletIdx, arguments = arguments
+    stats = stats, singlet.idx = singlet.idx, arguments = arguments
   )
   
   #generate output
@@ -229,7 +229,7 @@ test_that("check that CIMseqSwarm concatenation outputs the expected result", {
   expect_identical(getData(expected, "costs"), getData(output, "costs"))
   expect_identical(getData(expected, "convergence"), getData(output, "convergence"))
   expect_identical(getData(expected, "stats"), getData(output, "stats"))
-  expect_identical(getData(expected, "singletIdx"), getData(output, "singletIdx"))
+  expect_identical(getData(expected, "singlet.idx"), getData(output, "singlet.idx"))
   expect_identical(getData(expected, "arguments"), getData(output, "arguments"))
   
   #TEST 2, non-matching classes
@@ -241,19 +241,19 @@ test_that("check that CIMseqSwarm concatenation outputs the expected result", {
     costs = getData(CIMseqSwarm_test, "costs"), 
     convergence = getData(CIMseqSwarm_test, "convergence"),
     stats = getData(CIMseqSwarm_test, "stats"),
-    singletIdx = getData(CIMseqSwarm_test, "singletIdx"),
+    singlet.idx = getData(CIMseqSwarm_test, "singlet.idx"),
     arguments = getData(CIMseqSwarm_test, "arguments")
   )
   expect_error(c(CIMseqSwarm_test, CIMseqSwarm_test2))
   
-  #TEST 3; non-matching singletIdx
+  #TEST 3; non-matching singlet.idx
   CIMseqSwarm_test3 <- new(
     "CIMseqSwarm",
     fractions = getData(CIMseqSwarm_test, "fractions"),
     costs = getData(CIMseqSwarm_test, "costs"), 
     convergence = getData(CIMseqSwarm_test, "convergence"),
     stats = getData(CIMseqSwarm_test, "stats"),
-    singletIdx = getData(CIMseqSwarm_test, "singletIdx")[1:200],
+    singlet.idx = getData(CIMseqSwarm_test, "singlet.idx")[1:200],
     arguments = getData(CIMseqSwarm_test, "arguments")
   )
   expect_warning(c(CIMseqSwarm_test, CIMseqSwarm_test3))
@@ -266,13 +266,13 @@ test_that("check that CIMseqSwarm subsetting outputs the expected result", {
   costs <- getData(CIMseqSwarm_test, "costs")[s]
   convergence <- getData(CIMseqSwarm_test, "convergence")[s]
   stats <- filter(getData(CIMseqSwarm_test, "stats"), sample %in% s)
-  singletIdx <- getData(CIMseqSwarm_test, "singletIdx")
+  singlet.idx <- getData(CIMseqSwarm_test, "singlet.idx")
   arguments <- getData(CIMseqSwarm_test, "arguments")
   
   expected <- new(
     "CIMseqSwarm",
     fractions = fractions, costs = costs, convergence = convergence,
-    stats = stats, singletIdx = singletIdx, arguments = arguments
+    stats = stats, singlet.idx = singlet.idx, arguments = arguments
   )
   
   #generate output
@@ -283,7 +283,7 @@ test_that("check that CIMseqSwarm subsetting outputs the expected result", {
   expect_identical(getData(expected, "costs"), getData(output, "costs"))
   expect_identical(getData(expected, "convergence"), getData(output, "convergence"))
   expect_identical(getData(expected, "stats"), getData(output, "stats"))
-  expect_identical(getData(expected, "singletIdx"), getData(output, "singletIdx"))
+  expect_identical(getData(expected, "singlet.idx"), getData(output, "singlet.idx"))
   expect_identical(getData(expected, "arguments"), getData(output, "arguments"))
 })
 
