@@ -423,488 +423,6 @@ adjustFractions <- function(
   return(adjusted)
 }
 
-#' calculateEdgeStats
-#'
-#' Calculates the score (obs / expected) and p-value for all possible 
-#' connections.
-#'
-#' @name calculateEdgeStats
-#' @rdname calculateEdgeStats
-#' @param swarm A CIMseqSwarm object.
-#' @param singlets A CIMseqSinglets object.
-#' @param multiplets A CIMseqMultiplets object.
-#' @param theoretical.max integer; See \code{\link{estimateCells}}.
-#' @param ... additional arguments to pass on
-#' @return CIMseqSwarm connection weights and p-values.
-#' @author Jason T. Serviss
-#' @examples
-#'
-#' output <- calculateEdgeStats(
-#' CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test
-#' )
-#'
-NULL
-
-#' @rdname calculateEdgeStats
-#' @importFrom stats ppois
-#' @importFrom dplyr filter mutate
-#' @importFrom purrr map_int map2_dbl map2_int
-#' @importFrom matrixStats rowSums2 colSums2
-#' @importFrom rlang .data
-#' @importFrom stats p.adjust
-#' @export
-
-calculateEdgeStats <- function(
-  swarm, singlets, multiplets, theoretical.max = Inf, ...
-){
-  adj <- adjustFractions(
-    singlets, multiplets, swarm, binary = TRUE, 
-    theoretical.max = theoretical.max
-  )
-
-  #calcluate weight
-  edges <- .calculateWeight(adj)
-
-  #calculate p-value
-  out <- .calculateP(adj, edges)
-
-  return(out)
-}
-
-.calculateWeight <- function(adj, ...) {
-  from <- to <- NULL
-  
-  expand.grid(
-    from = colnames(adj), to = colnames(adj),
-    stringsAsFactors = FALSE
-  ) %>%
-    filter(from != to) %>% #doesn't calculate self edges
-    mutate(weight = map2_int(from, to, function(f, t) {
-      sub <- adj[, colnames(adj) %in% c(f, t)]
-      length(which(rowSums2(sub) == 2))
-    }))
-}
-
-.calculateP <- function(fractions, edges) {
-  from <- to <- weight <- NULL
-  # 1. Keep only unique undirected pairs (from < to) before testing & FDR
-  weights_unique <- .calculateWeight(fractions) %>%
-    dplyr::filter(.data$from < .data$to)
-  
-  total_connections <- sum(fractions)
-  
-  # 2. Compute symmetric hypergeometric p-values & FDR once per unique pair
-  stats_unique <- weights_unique %>%
-    dplyr::rowwise() %>%
-    dplyr::mutate(
-      m = sum(fractions[, .data$from]),
-      n = total_connections - .data$m,
-      k = sum(fractions[, .data$to]),
-      pval = stats::phyper(
-        q = .data$weight - 1,
-        m = .data$m,
-        n = .data$n,
-        k = .data$k,
-        lower.tail = FALSE
-      ),
-      # Handle 0-weight edges cleanly (phyper(-1, ...) == 1)
-      pval = dplyr::if_else(.data$weight == 0, 1, .data$pval)
-    ) %>%
-    dplyr::ungroup() %>%
-    dplyr::select(-"m", -"n", -"k") %>%
-    dplyr::mutate(pval = stats::p.adjust(.data$pval, method = "fdr"))
-    
-  # 3. Mirror (to, from) rows so downstream joins expecting directed keys still work
-  stats_mirrored <- stats_unique %>%
-    dplyr::rename(from = "to", to = "from") %>%
-    dplyr::select("from", "to", "weight", "pval")
-  
-  stats <- dplyr::bind_rows(stats_unique, stats_mirrored)
-  
-  # 4. Add back old columns to conform with plotting
-  #calculate expected edges
-  class.freq <- colSums2(fractions) #multiplet estimated cell type frequency
-  names(class.freq) <- colnames(fractions)
-  
-  edges <- edges %>%
-  nest(data = -from) %>%
-  mutate(to.freq = map2(.data$from, .data$data, function(f, d) {
-      freq <- class.freq[names(class.freq) != f]
-      rel <- freq / sum(freq)
-      rel[pull(d, to)]
-  })) %>%
-  mutate(expected.edges = map2(.data$to.freq, .data$data, ~sum(pull(.y, weight)) * .x)) %>%
-  unnest(cols = c("data", "to.freq", "expected.edges"))
-  
-  #calculate score = observed / expected
-  edges <- edges %>%
-  mutate(score = .data$weight / .data$expected.edges) %>%
-  select(!weight)
-  
-  full_join(stats, edges, by = c("from", "to"))
-}
-
-# .calculateP <- function(
-#   edges, mat, ...
-# ){
-#   data <- to.freq <- p.adjust <- pval <- NULL
-#   from <- to <- weight <- expected.edges <- NULL
-#   
-#   
-#   #calculate expected edges
-#   class.freq <- colSums2(mat) #multiplet estimated cell type frequency
-#   names(class.freq) <- colnames(mat)
-#   
-#   edges <- edges %>%
-#     nest(data = -from) %>%
-#     mutate(to.freq = map2(from, data, function(f, d) {
-#       freq <- class.freq[names(class.freq) != f]
-#       rel <- freq / sum(freq)
-#       rel[pull(d, to)]
-#     })) %>%
-#     mutate(expected.edges = map2(to.freq, data, ~sum(pull(.y, weight)) * .x)) %>%
-#     unnest(cols = c("data", "to.freq", "expected.edges"))
-#     
-#   
-#   #calculate score = observed / expected
-#   edges <- mutate(edges, score = weight / expected.edges)
-#   
-#   #calculate p-value
-#   edges %>%
-#     mutate(pval = map_dbl(1:nrow(.),
-#       ~phyper(
-#         q = edges$weight[.x], 
-#         m = class.freq[edges$to[.x]], 
-#         n = sum(class.freq) - class.freq[edges$to[.x]], 
-#         k = sum(edges$weight[edges$from == edges$from[.x]]), 
-#         lower.tail = FALSE
-#       )
-#     )) %>% 
-#     mutate(pval = p.adjust(pval, 'fdr'))
-# }
-
-.calculateP.poisson <- function(
-  edges, mat, ...
-){
-  from <- to <- jp <- weight <- expected.edges <- NULL
-  #calculate total number of edges
-  total.edges <- sum(edges[, "weight"])
-  
-  #calculate expected edges
-  class.freq <- colSums2(mat) #multiplet estimated cell type frequency
-  names(class.freq) <- colnames(mat)
-  
-  allProbs <- expand.grid(
-    from = names(class.freq), to = names(class.freq), 
-    stringsAsFactors = FALSE
-  ) %>%
-    filter(from != to) %>%
-    mutate(edges = map2_dbl(from, to, function(f, t) {
-      abs <- class.freq[names(class.freq) != t]
-      rel <- abs / sum(abs)
-      as.numeric(rel[f]) * class.freq[t]
-    }))
-  
-  edges <- mutate(edges, expected.edges = map2_dbl(from, to, function(f, t){
-    allProbs[allProbs$from == f & allProbs$to == t, "expected"]
-  }))
-  
-  #calculate p-value based on observed (weight) vs. expected (expected.edges)
-  edges <- mutate(edges, pval = ppois(
-    q = weight, lambda = expected.edges, lower.tail = FALSE
-  ))
-  
-  #calculate score = observed / expected
-  edges <- mutate(edges, score = weight / expected.edges)
-  edges
-}
-
-#' calcResiduals
-#'
-#' Calculates the residuals for each gene and multiplet after deconvolution
-#' based on the CIMseqSwarm results.
-#'
-#' @name calcResiduals
-#' @rdname calcResiduals
-#' @param singlets A CIMseqSinglets object.
-#' @param multiplets A CIMseqMultiplets object.
-#' @param swarm A CIMseqSwarm object.
-#' @param include character;  If residuals should only be calculated for a 
-#' subset of the multiplets, include their names here. Default is to calculate 
-#' for all multiplets.
-#' @param fractions matrix; A matrix of fractions. By default the fractions in 
-#' the CIMseqSwarm object are used.
-#' @param seed provided to future.seed arg in future_lapply
-#' @param ... additional arguments to pass on
-#' @return Residuals (add more description).
-#' @author Jason T. Serviss
-#'
-NULL
-
-#' @rdname calcResiduals
-#' @export
-#' @importFrom purrr reduce set_names
-#' @importFrom future.apply future_lapply
-#' @importFrom dplyr bind_cols
-#' @importFrom tibble add_column
-#' @importFrom tidyr gather
-
-calcResiduals <- function(
-  singlets, multiplets, swarm, include = NULL, fractions = NULL, seed = 11, ...
-){
-  residual <- gene <- NULL
-  if(is.null(fractions)) {
-    frac <- getData(swarm, "fractions") 
-  } else {
-    frac <- fractions
-  }
-  selectInd <- getData(multiplets, "features")
-  n <- getData(swarm, "arguments")[['nSyntheticMultiplets']]
-  idx <- getData(swarm, "singlet.idx")
-  sm <- appropriateSinglets(singlets, idx, selectInd)
-  
-  mulCPM <- getData(multiplets, "counts.cpm")
-  if(!is.null(include) & length(include) > 1) mulCPM <- mulCPM[, include]
-  if(!is.null(include) & length(include) == 1) {
-    mulCPM <- matrix(
-      mulCPM[, include], 
-      nrow = nrow(mulCPM), 
-      dimnames = list(rownames(mulCPM), include))
-  }
-  
-  multiplets <- matrix(
-    mulCPM[selectInd, ],
-    ncol = ncol(mulCPM),
-    dimnames = list(rownames(mulCPM)[selectInd], colnames(mulCPM))
-  )
-  
-  future_lapply(
-    X = 1:ncol(multiplets), future.seed = seed, FUN = function(i) {
-      as.numeric(frac[rownames(frac) == colnames(multiplets)[i], ]) %>%
-        adjustAccordingToFractions(., sm) %>%
-        multipletSums() %>%
-        vecToMat(nrow(multiplets), n) %>% #double check that this is happening as expected
-        calculateCostDensity(round(multiplets[, i]), .) %>%
-        calculateLogRowMeans() %>%
-        fixNegInf() %>%
-        `*`(-1) %>%
-        matrix_to_tibble(drop = TRUE)
-  }) %>%
-    reduce(., bind_cols) %>%
-    set_names(colnames(multiplets)) %>%
-    add_column(gene = rownames(multiplets), .before = 1) %>%
-    gather(sample, residual, -gene)
-}
-
-#' getMultipletsForEdge
-#'
-#' Returns the names of the multiplets that are associated with an edge.
-#'
-#'
-#' @name getMultipletsForEdge
-#' @rdname getMultipletsForEdge
-#' @param swarm CIMseqSwarm; A CIMseqSwarm object.
-#' @param singlets CIMseqSinglets; A CIMseqSinglets object.
-#' @param multiplets CIMseqMultiplets; A CIMseqMultiplets object.
-#' @param edges data.frame; Edges of interest. Edges are indicated by the nodes
-#' they connect with one node in column one and the other node in column 2.
-#' @param theoretical.max integer; See \code{\link{estimateCells}}.
-#' @param ... additional arguments to pass on
-#' @return If the edges argument only includes one row, a vector of multiplet
-#'    names is returned. If several edges are interogated a list is returned
-#'    with one element per edge containing the names of the multiplets.
-#' @author Jason T. Serviss
-#' @examples
-#'
-#' output <- getMultipletsForEdge(
-#' CIMseqSwarm_test, 
-#' CIMseqSinglets_test, 
-#' CIMseqMultiplets_test, 
-#' data.frame("A375", "HOS")
-#' )
-#'
-NULL
-
-#' @rdname getMultipletsForEdge
-#' @export
-
-setGeneric("getMultipletsForEdge", function(
-  swarm, ...
-){
-  standardGeneric("getMultipletsForEdge")
-})
-
-#' @rdname getMultipletsForEdge
-#' @importFrom rlang .data
-#' @importFrom dplyr mutate_if
-#' @importFrom purrr map_dfr
-#' @importFrom matrixStats rowSums2
-#' @importFrom tibble tibble
-#' @export
-
-setMethod("getMultipletsForEdge", "CIMseqSwarm", function(
-  swarm, singlets, multiplets, edges, theoretical.max = Inf, ...
-){
-  
-  edges <- mutate_if(edges, is.factor, as.character)
-  fractions <- adjustFractions(
-    singlets, multiplets, swarm, theoretical.max = theoretical.max
-  )
-  
-  map_dfr(1:nrow(edges), function(i) {
-    e <- as.character(edges[i, ])
-    sub <- fractions[, e, drop = FALSE]
-    rs <- matrixStats::rowSums2(sub)
-    multiplets <- rownames(sub)[rs == 2]
-    tibble(
-      sample = multiplets,
-      from = rep(e[1], length(multiplets)),
-      to = rep(e[2], length(multiplets))
-    )
-  })
-})
-
-#' getEdgesForMultiplet
-#'
-#' Returns the edges detected in a multiplet.
-#'
-#' @name getEdgesForMultiplet
-#' @rdname getEdgesForMultiplet
-#' @aliases getEdgesForMultiplet
-#' @param swarm A CIMseqSwarm object.
-#' @param singlets A CIMseqSinglets object.
-#' @param multiplets A CIMseqMultiplets object.
-#' @param multipletName character; The name of the multiplet of interest.
-#' @param theoretical.max integer; See \code{\link{estimateCells}}.
-#' @param drop logical; Remove self connections?
-#' @param ... additional arguments to pass on
-#' @return Edge names. Note that multiplets that contain no connections are not 
-#'  included in the output and neither are self connections.
-#' @author Jason T. Serviss
-#' @examples
-#'
-#' output <- getEdgesForMultiplet(
-#' CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test,
-#' "m.NJB00204.G04"
-#' )
-#'
-NULL
-
-#' @rdname getEdgesForMultiplet
-#' @export
-#' @importFrom rlang .data
-#' @importFrom dplyr filter everything mutate select
-#' @importFrom purrr map2
-#' @importFrom tibble as_tibble tibble
-#' @importFrom tidyr unnest
-
-setGeneric("getEdgesForMultiplet", function(
-  swarm, ...
-){
-  standardGeneric("getEdgesForMultiplet")
-})
-
-#' @rdname getEdgesForMultiplet
-#' @export
-
-setMethod("getEdgesForMultiplet", "CIMseqSwarm", function(
-  swarm, singlets, multiplets, multipletName = NULL, theoretical.max = Inf, 
-  drop = TRUE, ...
-){
-  from <- to <- NULL
-  if(is.null(multipletName)) multipletName <- rownames(getData(swarm, "fractions"))
-  
-  mat <- adjustFractions(
-    singlets, multiplets, swarm, binary = TRUE, 
-    theoretical.max = theoretical.max
-  )
-  
-  edges <- expand.grid(
-    from = colnames(mat), to = colnames(mat),
-    stringsAsFactors = FALSE
-  ) %>%
-    as_tibble() 
-  
-  if(drop) edges <- filter(edges, from != to)
-  if(!drop) rs <- rowSums2(mat)
-  
-  data <- edges %>%
-    mutate(sample = map2(from, to, function(f, t) {
-      if(f == t) {
-        rownames(mat)[mat[, colnames(mat) == f] == 1 & rs == 1]
-      } else {
-        sub <- mat[, colnames(mat) %in% c(f, t)]
-        rownames(mat)[which(rowSums2(sub) == 2)]
-      }
-    })) %>%
-    unnest(cols = "sample") %>%
-    filter(sample %in% multipletName) %>%
-    select(sample, everything())
-  
-  if(nrow(data) == 0) return(tibble(sample = multipletName, from = NA, to = NA))
-
-  return(data)
-})
-
-#' getCellsForMultiplet
-#'
-#' Returns the names of the cell types detected in a multiplet.
-#'
-#'
-#' @name getCellsForMultiplet
-#' @rdname getCellsForMultiplet
-#' @aliases getCellsForMultiplet
-#' @param swarm A CIMseqSwarm object.
-#' @param singlets A CIMseqSinglets object.
-#' @param multiplets A CIMseqMultiplets object.
-#' @param multipletName character; The name of the multiplet of interest.
-#' @param drop logical; Remove self connections?
-#' @param ... additional arguments to pass on
-#' @return Edge names.
-#' @author Jason T. Serviss
-#' @examples
-#'
-#' output <- getCellsForMultiplet(
-#'   CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test,
-#'   "m.NJB00204.G04"
-#' )
-#'
-NULL
-
-#' @rdname getCellsForMultiplet
-#' @export
-#' @importFrom rlang .data
-#' @importFrom purrr map2
-#' @importFrom dplyr mutate select distinct pull bind_rows all_of
-#' @importFrom tidyr unnest
-#' @importFrom tibble tibble
-
-setGeneric("getCellsForMultiplet", function(
-  swarm, ...
-){
-  standardGeneric("getCellsForMultiplet")
-})
-
-#' @rdname getCellsForMultiplet
-#' @export
-
-setMethod("getCellsForMultiplet", "CIMseqSwarm", function(
-  swarm, singlets, multiplets, multipletName = NULL, drop = TRUE, ...
-){
-  if(is.null(multipletName)) {
-    multipletName <- colnames(getData(multiplets, "counts"))
-  }
-  from <- to <- NULL
-  
-  getEdgesForMultiplet(
-    swarm, singlets, multiplets, multipletName, drop = drop
-  ) %>%
-    mutate(cells = map2(from, to, \(x, y) c(x, y))) %>%
-    select(!all_of(c("from", "to"))) %>%
-    unnest(cols = "cells") %>%
-    distinct()
-})
-
 #' calculateCosts
 #'
 #' Calculates cost outside of pso using R instead of C++. Convience function.
@@ -973,203 +491,281 @@ setMethod(
   opt.out
 })
 
-#' calculateInteractionDE
+#' Fast Analytical Deconvolution Using Singlet Class Means
 #'
-#' Identifies genes whose expression in physically interacting multiplets
-#' deviates significantly from the expected linear mixture of constituent
-#' singlet cell types.
+#' Estimates cell-type fractions for each multiplet using class-wise mean
+#' expression profiles via Poisson Maximum Likelihood (EM / multiplicative
+#' updates) or Non-Negative Least Squares (NNLS), normalized to the simplex.
 #'
-#' @name calculateInteractionDE
-#' @rdname calculateInteractionDE
-#' @aliases calculateInteractionDE
-#' @param swarm CIMseqSwarm; A CIMseqSwarm object.
-#' @param singlets CIMseqSinglets; A CIMseqSinglets object.
-#' @param multiplets CIMseqMultiplets; A CIMseqMultiplets object.
-#' @param from character; Length 1 string specifying the first interacting cell type.
-#' @param to character; Length 1 string specifying the second interacting cell type.
-#' @param control.edges character; Background multiplets used for contrast:
-#'   "other" (all multiplets containing from or to except from--to),
-#'   "homotypic" (multiplets containing only from or only to), or
-#'   "none" (one-sample test comparing observed vs. expected baseline directly).
-#' @param theoretical.max integer; See \code{\link{estimateCells}}.
-#' @param min.multiplets integer; Minimum number of target multiplets required.
-#' @param min.expr numeric; Minimum mean observed or expected CPM required to test a gene.
-#' @param pseudocount numeric; Pseudocount added before log2 fold-change calculation.
-#' @param alpha numeric; Adjusted p-value threshold used to label direction ("up"/"down").
-#' @param p.adjust.method character; Method passed to \code{\link[stats]{p.adjust}}.
-#' @param ... additional arguments to pass on.
-#' @return A tibble with differential expression statistics per gene.
+#' The function models each gene count \eqn{y_g}{y_g} in
+#' a multiplet as a Poisson random variable whose expected rate is a weighted
+#' average of the singlet class means:
+#' \eqn{y_g \sim \mathrm{Poisson}(\mu_g)}{y_g ~ Poisson(mu_g)}, where
+#' \eqn{\mu_g = \sum_k M_{gk} w_k}{mu_g = sum_k M_{gk} w_k}. Maximizing this
+#' Poisson log-likelihood is equivalent to minimizing the Kullback-Leibler (KL)
+#' divergence between the observed multiplet profile \eqn{\mathbf{y}}{y} and
+#' the predicted mixture \eqn{\mathbf{M}\mathbf{w}}{M w}. Because a sum of
+#' independent Poisson variables is itself Poisson, we can treat each observed
+#' transcript \eqn{y_g}{y_g} as the sum of unobserved, cell-type-specific
+#' contributions
+#' \eqn{Z_{gk} \sim \mathrm{Poisson}(M_{gk} w_k)}{Z_{gk} ~ Poisson(M_{gk} w_k)}
+#' and solve for \eqn{\mathbf{w}}{w} via Expectation-Maximization (EM).
+#'
+#' In each iteration, the E-step (\code{ratio <- y / mu}) computes how much the
+#' model under- or over-predicts each gene, attributing a fraction
+#' \eqn{\frac{M_{gk} w_k}{\mu_g}}{(M_{gk} w_k) / mu_g} of gene \eqn{g}{g}'s
+#' observed reads to cell type \eqn{k}{k}. The M-step
+#' (\code{w <- w * crossprod(M_safe, ratio) / col_sums_M}) then updates each
+#' cell-type weight in proportion to its total attributed reads across all genes,
+#' followed by normalizing \eqn{\mathbf{w}}{w} to sum to 1. Because all terms
+#' are non-negative and the EM update monotonically increases the log-likelihood
+#' at every step, it converges reliably without needing a step-size parameter
+#' while naturally weighting genes by their inverse Poisson variance
+#' (\eqn{1/\mu_g}{1 / mu_g}).
+#'
+#'
+#' @param singlets A \code{CIMseqSinglets} object.
+#' @param multiplets A \code{CIMseqMultiplets} object.
+#' @param features Optional character or integer vector of gene indices/names
+#'   to use (defaults to \code{getData(singlets, "features")}).
+#' @param maxit Integer; maximum EM iterations for \code{"poisson"} (default 200).
+#' @param tol Numeric; convergence tolerance on fraction changes (default 1e-6).
+#'
+#' @return A numeric matrix of estimated fractions (multiplets x cell classes),
+#'   matching the structure of \code{getData(swarm, "fractions")}.
 #' @export
-    
-setGeneric("calculateInteractionDE", function(
-    swarm, singlets, multiplets, ...
-) {
-    standardGeneric("calculateInteractionDE")
-})
 
-#' @rdname calculateInteractionDE
+.analyticalDeconv <- function(
+  singlets,
+  multiplets,
+  features = NULL,
+  maxit = 200L,
+  tol = 1e-6
+) {
+
+  # 1. Extract expression matrices and class labels
+  
+  sng_cpm <- getData(singlets, "counts.cpm")
+  mul_cpm <- getData(multiplets, "counts.cpm")
+  classes <- getData(singlets, "classification")
+
+  if (is.null(features)) {
+    features <- getData(singlets, "features")
+  }
+  if (length(features) > 0) {
+    sng_cpm <- sng_cpm[features, , drop = FALSE]
+    mul_cpm <- mul_cpm[features, , drop = FALSE]
+  }
+
+  class_levels <- sort(unique(classes))
+  n_classes <- length(class_levels)
+  n_genes <- nrow(sng_cpm)
+  n_mul <- ncol(mul_cpm)
+
+  # 2. Compute class-wise mean expression matrix: M (genes x classes)
+  # Builds a genes × classes reference matrix where column k is the mean CPM
+  # profile of cell type k. If a class has only 1 singlet (length(idx) == 1L),
+  # it extracts that vector directly instead of calling rowMeans.
+  
+  M <- vapply(class_levels, function(cl) {
+    idx <- which(classes == cl)
+    if (length(idx) == 1L) {
+      as.numeric(sng_cpm[, idx])
+    } else {
+      Matrix::rowMeans(sng_cpm[, idx, drop = FALSE])
+    }
+  }, numeric(n_genes))
+  colnames(M) <- class_levels
+  rownames(M) <- rownames(sng_cpm)
+
+  # Add tiny floor to avoid 0 * Inf issues in Poisson log-likelihood
+  M_safe <- pmax(M, 1e-8)
+
+  # 3. Solve for fractions W (multiplets x classes)
+  # Pre-allocates the output multiplets × classes fraction matrix, initialized
+  # to uniform weights (1 / n_classes). Any empty/zero-count multiplet skipped
+  # later automatically retains this uniform fallback.
+  
+  W <- matrix(1 / n_classes, nrow = n_mul, ncol = n_classes)
+  rownames(W) <- colnames(mul_cpm)
+  colnames(W) <- class_levels
+  
+  # Pre-allocate costs
+  costs <- rep(NA_real_, n_mul)
+  names(costs) <- colnames(mul_cpm)
+
+  # Multiplicative EM updates for Poisson likelihood: Y_j ~ Poisson(M %*% w_j)
+  # Equivalent to KL-divergence NMF with fixed basis M and sum(w_j) = 1
+  
+  # Precomputes total expression per class once outside the loop (used as the
+  # normalizing denominator in multiplicative Poisson updates).
+  col_sums_M <- colSums(M_safe)
+
+  for (j in seq_len(n_mul)) {
+    y <- as.numeric(mul_cpm[, j])
+    
+    # Extracts multiplet j's CPM vector and skips optimization (leaving
+    # uniform 1 / n_classes weights) if all counts are zero (0/0 = NaN in
+    # CPM) or sum(y) == 0.
+    
+    if (any(is.na(y)) || sum(y) == 0) next
+
+    w <- rep(1 / n_classes, n_classes)
+    for (iter in seq_len(maxit)) {
+      w_old <- w
+      # computes expected multiplet expression under current weights W.
+      mu <- as.vector(M_safe %*% w)
+      # measures observed-to-expected gene ratios
+      ratio <- y / pmax(mu, 1e-12)
+      # updates each class weight in proportion to how strongly its marker
+      # genes explain the observed counts, guaranteed to stay non-negative
+      # (w >= 0).
+      w <- w * as.vector(crossprod(M_safe, ratio)) / col_sums_M
+      # Normalizes w so ∑ₖwₖ = 1, halts early if the largest weight
+      # change across classes drops below tol (1e-6), and stores the
+      # converged row in W[j, ].
+      w <- pmax(w, 0)
+      s <- sum(w)
+      if (s > 0) w <- w / s
+
+      if (max(abs(w - w_old)) < tol) break
+    }
+    W[j, ] <- w
+    
+    #calculate cost
+    mu <- pmax(as.vector(M_safe %*% w), 1e-12)
+    costs[j] <- sum(mu - y * log(mu) + lgamma(y + 1))
+  }
+  return(list(fractions = W, costs = costs))
+}
+
+#' analyticalSwarmInit
+#'
+#' Generates per-multiplet initial particle positions for
+#' \code{\link{CIMseqSwarm}} using fast analytical deconvolution of singlet
+#' class means.
+#'
+#' @description
+#' \code{analyticalSwarmInit} builds a seeded, hybrid initial particle swarm for
+#' each multiplet by combining an exact analytical deconvolution estimate, local
+#' Gaussian perturbations around it, and broad half-normal exploration particles
+#' on the probability simplex.
+#'
+#' @details
+#' First estimates cell-type fractions for each multiplet via
+#' \code{\link{.analyticalDeconv}}. For each multiplet, particle 1 is set to the
+#' exact analytical estimate, a proportion (\code{local.prop}) of particles are
+#' perturbed locally around that estimate, and the remaining particles are
+#' drawn globally across the simplex to preserve exploratory search.
+#'
+#' \strong{Parameter Guidance:}
+#' \itemize{
+#'   \item \code{local.prop}: Controls the exploration-exploitation balance.
+#'     For simple datasets with 3--6 discrete, well-separated cell types, values
+#'     of \code{0.50}--\code{0.70} yield rapid convergence. For complex tissues
+#'     with 8 or more clusters, continuous trajectories, or closely related
+#'     sub-clusters, lower values (\code{0.30}--\code{0.40}, default \code{0.35})
+#'     prevent the swarm from getting trapped in suboptimal local minima when
+#'     class means blur intra-cluster heterogeneity.
+#'   \item \code{sd.local}: Controls the spread of Gaussian perturbations around
+#'     the analytical estimate prior to simplex normalization. Use smaller values
+#'     (\code{0.03}--\code{0.05}) when singlet clusters are homogeneous, and
+#'     larger values (\code{0.08}--\code{0.12}, default \code{0.10}) when
+#'     clusters exhibit substantial internal heterogeneity or higher-order
+#'     multiplets are present.
+#'   \item \code{sd.global}: Controls the scale of half-normal draws for
+#'     exploratory particles prior to simplex normalization. Because columns are
+#'     normalized to sum to 1, the default (\code{0.25}) is scale-invariant and
+#'     rarely requires adjustment.
+#' }
+#'
+#' If warm-started deconvolution yields higher final Poisson costs
+#' (\code{getData(swarm, "costs")}) than cold-started runs, decrease
+#' \code{local.prop} and increase \code{maxit.stagnate} in
+#' \code{\link{CIMseqSwarm}}.
+#'
+#' @name analyticalSwarmInit
+#' @rdname analyticalSwarmInit
+#' @aliases analyticalSwarmInit
+#' @param singlets CIMseqSinglets; A \code{CIMseqSinglets} object.
+#' @param multiplets CIMseqMultiplets; A \code{CIMseqMultiplets} object.
+#' @param swarmsize integer; Number of swarm particles per multiplet. Must
+#'   match the \code{swarmsize} passed to \code{\link{CIMseqSwarm}}.
+#' @param local.prop numeric; Proportion of particles in \code{[0, 1]} seeded
+#'   locally around the analytical solution (default \code{0.35}).
+#' @param sd.local numeric; Standard deviation of Gaussian jitter applied to
+#'   locally seeded particles before simplex normalization (default \code{0.10}).
+#' @param sd.global numeric; Standard deviation of half-normal draws for
+#'   globally exploratory particles before simplex normalization
+#'   (default \code{0.25}).
+#' @param seed integer; Random seed set prior to generating jittered particles.
+#' @return A named list of numeric matrices (one per multiplet), each of
+#'   dimension \code{n_classes x swarmsize} with columns summing to 1, suitable
+#'   for passing to the \code{swarm.init} argument of \code{\link{CIMseqSwarm}}.
+#' @seealso \code{\link{.analyticalDeconv}}, \code{\link{CIMseqSwarm}}
+#' @importFrom stats rnorm
+#' @examples
+#' init_list <- analyticalSwarmInit(
+#'   CIMseqSinglets_test, CIMseqMultiplets_test, swarmsize = 20
+#' )
 #' @export
-#' @importFrom dplyr arrange bind_cols case_when desc filter mutate
-#' @importFrom matrixStats rowMeans2 rowVars
-#' @importFrom rlang .data
-#' @importFrom stats median p.adjust pt
-#' @importFrom tibble tibble
 
-setMethod("calculateInteractionDE",
-    c("CIMseqSwarm", "CIMseqSinglets", "CIMseqMultiplets"), function(
-    swarm, singlets, multiplets, from, to,
-    control.edges = c("other", "homotypic", "none"), theoretical.max = NULL,
-    min.multiplets = 3L, min.expr = 1, pseudocount = 1, alpha = 0.05,
-    p.adjust.method = "fdr", ...
+analyticalSwarmInit <- function(
+  singlets, multiplets, swarmsize = 150L, local.prop = 0.35,
+  sd.local = 0.1, sd.global = 0.25, seed = 11L
 ) {
-    control.edges <- match.arg(control.edges)
-    if (length(from) != 1L || length(to) != 1L || from == to) {
-        stop("'from' and 'to' must be single, distinct cell type names.")
-    }
-    sng_classes <- getData(singlets, "classification")
-    unique_classes <- sort(unique(sng_classes))
-    if (!all(c(from, to) %in% unique_classes)) {
-        stop("'from' and 'to' must exist in singlet classifications.")
-    }
+  set.seed(seed)
+  # Computes the closed-form / fast analytical cell-type fraction matrix W
+  # (dimensions n_multiplets × n_classes) using the singlet class means.
+  W <- .analyticalDeconv(singlets, multiplets)
+  W <- W[[1]]
+  
+  # Extracts the number of multiplets and cell classes from W.
+  n_mul <- nrow(W); n_cls <- ncol(W)
+  
+  # Calculates how many particles will be concentrated near the analytical
+  # estimate (at least 1L so the exact analytical particle always fits).
+  n_local <- max(1L, as.integer(round(swarmsize * local.prop)))
+  
+  #Assigns the remaining particles (swarmsize - n_local) to broad, exploratory
+  # positions across the simplex.
+  n_global <- swarmsize - n_local
+  
+  # Pre-allocates the output list (one element per multiplet) and names
+  # each element after its multiplet sample ID.
+  init_list <- vector("list", n_mul)
+  names(init_list) <- rownames(W)
+  
+  # Loops over each multiplet j and extracts its analytical fraction
+  # vector w0 (length n_cls).
+  for (j in seq_len(n_mul)) {
+    w0 <- W[j, ]
+    # Generates n_local - 1 locally perturbed particles by adding
+    # Gaussian noise (sd = sd.local) to w0, clamping negative values to 0
+    # (pmax(0, ...)), and reshaping into an n_cls × (n_local - 1) matrix.
+    local_mat <- matrix(pmax(0, w0 + rnorm(n_cls * (n_local - 1L), 0, sd.local)), n_cls)
     
-    # 1. Continuous and binary cell assignments per multiplet
-    adj_cont <- adjustFractions(
-        singlets, multiplets, swarm,
-        binary = FALSE, theoretical.max = theoretical.max
-    )
-    adj_bin <- adjustFractions(
-        singlets, multiplets, swarm,
-        binary = TRUE, theoretical.max = theoretical.max
-    )
+    # Generates n_global exploratory particles using folded/half-normal
+    # draws (abs(rnorm(...)) with sd = sd.global) so PSO still searches
+    # distant regions of the simplex in case w0 missed a minor cell type.
+    global_mat <- matrix(abs(rnorm(n_cls * n_global, 0, sd.global)), n_cls)
     
-    # Identify target (from + to) multiplets
-    is_target <- (adj_bin[, from] == 1L) & (adj_bin[, to] == 1L)
-    if (sum(is_target, na.rm = TRUE) < min.multiplets) {
-        stop(paste0(
-            "Fewer than min.multiplets (", min.multiplets,
-            ") detected for interaction ", from, "--", to, "."
-        ))
-    }
-
-    # Identify control multiplets if requested
-    if (control.edges == "other") {
-        is_control <- ((adj_bin[, from] == 1L) | (adj_bin[, to] == 1L)) & !is_target
-    } else if (control.edges == "homotypic") {
-        has_from_only <- (adj_bin[, from] == 1L) & (matrixStats::rowSums2(adj_bin) == 1L)
-        has_to_only <- (adj_bin[, to] == 1L) & (matrixStats::rowSums2(adj_bin) == 1L)
-        is_control <- has_from_only | has_to_only
-    } else {
-        is_control <- rep(FALSE, nrow(adj_bin))
-    }
+    # Combines the exact analytical vector w0 (as particle 1), the locally
+    # jittered particles (local_mat), and the global exploratory particles
+    # (global_mat) into a single n_cls × swarmsize matrix.
+    mat <- cbind(w0, local_mat, global_mat)
     
-    if (control.edges != "none" && sum(is_control) < min.multiplets) {
-        warning(paste0(
-            "Fewer than min.multiplets (", min.multiplets,
-            ") control multiplets found; falling back to control.edges = 'none'."
-        ))
-        control.edges <- "none"
-    }
+    # Divides every column with positive sum (pos) by its column sum cs[pos]
+    # so all particle weights sum to 1. If any column ever summed to 0 (!pos),
+    # it falls back safely to uniform weights (1 / n_cls).
+    cs <- colSums(mat); pos <- cs > 0
+    mat[, pos] <- sweep(mat[, pos, drop = FALSE], 2, cs[pos], "/")
+    if (any(!pos)) mat[, !pos] <- 1 / n_cls
     
-    # 2. Compute class-mean singlet CPM profiles (genes x classes)
-    sng_cpm <- getData(singlets, "counts.cpm")
-    mul_cpm <- getData(multiplets, "counts.cpm")
-    common_genes <- intersect(rownames(sng_cpm), rownames(mul_cpm))
-    sng_cpm <- sng_cpm[common_genes, , drop = FALSE]
-    mul_cpm <- mul_cpm[common_genes, rownames(adj_cont), drop = FALSE]
-    
-    class_means <- vapply(unique_classes, function(cl) {
-        matrixStats::rowMeans2(sng_cpm[, sng_classes == cl, drop = FALSE])
-    }, numeric(length(common_genes)))
-    
-    rownames(class_means) <- common_genes
-    
-    # 3. Compute expected compositional baseline per multiplet (genes x multiplets)
-    # Scale expected profile to match observed multiplet library sum (e.g. 1e6 or 1e4)
-    exp_raw <- class_means %*% t(adj_cont[, unique_classes, drop = FALSE])
-    exp_sums <- colSums(exp_raw)
-    obs_sums <- colSums(mul_cpm)
-    scale_vec <- ifelse(exp_sums > 0, obs_sums / exp_sums, 1)
-    exp_cpm <- sweep(exp_raw, 2, scale_vec, FUN = `*`)
-    
-    # 4. Filter low-abundance noise genes before testing
-    obs_target <- mul_cpm[, is_target, drop = FALSE]
-    exp_target <- exp_cpm[, is_target, drop = FALSE]
-    mean_obs <- matrixStats::rowMeans2(obs_target)
-    mean_exp <- matrixStats::rowMeans2(exp_target)
-    keep <- (mean_obs >= min.expr) | (mean_exp >= min.expr)
-    if (!any(keep)) {
-        stop("No genes passed the min.expr threshold.")
-    }
-    obs_target <- obs_target[keep, , drop = FALSE]
-    exp_target <- exp_target[keep, , drop = FALSE]
-    mean_obs <- mean_obs[keep]
-    mean_exp <- mean_exp[keep]
-    genes_kept <- common_genes[keep]
-    
-    # Log2 residual shift per multiplet: log2((obs + psi) / (exp + psi))
-    res_target <- log2((obs_target + pseudocount) / (exp_target + pseudocount))
-    
-    n1 <- ncol(res_target)
-    
-    if (control.edges == "none") {
-      # Group-mean log2FC aligns directly with mean.obs and mean.exp
-      log2fc <- log2((mean_obs + pseudocount) / (mean_exp + pseudocount))
-      # One-sample moderated t-test on per-multiplet log2 residuals
-      m1 <- matrixStats::rowMeans2(res_target)
-      s2 <- matrixStats::rowVars(res_target)
-      df <- n1 - 1
-      s0_2 <- max(stats::median(s2, na.rm = TRUE), 1e-4)
-      d0 <- 3
-      s2_mod <- (d0 * s0_2 + df * s2) / (d0 + df)
-      se <- sqrt(s2_mod / n1)
-      t_stat <- ifelse(se > 0, m1 / se, 0)
-      pval <- 2 * stats::pt(-abs(t_stat), df = df + d0)
-      n2 <- 0L
-    } else {
-      # Two-sample moderated t-test: target residuals vs. control residuals
-      obs_ctrl <- mul_cpm[keep, is_control, drop = FALSE]
-      exp_ctrl <- exp_cpm[keep, is_control, drop = FALSE]
-      res_ctrl <- log2((obs_ctrl + pseudocount) / (exp_ctrl + pseudocount))
-      n2 <- ncol(res_ctrl)
-      # Group-mean log2FC contrast aligns directly with group means
-      mean_obs_ctrl <- matrixStats::rowMeans2(obs_ctrl)
-      mean_exp_ctrl <- matrixStats::rowMeans2(exp_ctrl)
-      log2fc <- log2((mean_obs + pseudocount) / (mean_exp + pseudocount)) -
-        log2((mean_obs_ctrl + pseudocount) / (mean_exp_ctrl + pseudocount))
-      m1 <- matrixStats::rowMeans2(res_target)
-      m2 <- matrixStats::rowMeans2(res_ctrl)
-      diff_res <- m1 - m2
-      v1 <- matrixStats::rowVars(res_target)
-      v2 <- matrixStats::rowVars(res_ctrl)
-      df <- n1 + n2 - 2
-      s2_pooled <- ((n1 - 1) * v1 + (n2 - 1) * v2) / df
-      s0_2 <- max(stats::median(s2_pooled, na.rm = TRUE), 1e-4)
-      d0 <- 3
-      s2_mod <- (d0 * s0_2 + df * s2_pooled) / (d0 + df)
-      se <- sqrt(s2_mod * (1 / n1 + 1 / n2))
-      t_stat <- ifelse(se > 0, diff_res / se, 0)
-      pval <- 2 * stats::pt(-abs(t_stat), df = df + d0)
-    }
-    
-    padj <- stats::p.adjust(pval, method = p.adjust.method)
-    
-    tibble::tibble(
-        gene = genes_kept,
-        from = from,
-        to = to,
-        n.target = n1,
-        n.control = n2,
-        mean.obs = mean_obs,
-        mean.exp = mean_exp,
-        log2FC = log2fc,
-        stat = t_stat,
-        pval = pval,
-        padj = padj,
-        direction = dplyr::case_when(
-            padj < alpha & log2FC > 0 ~ "up",
-            padj < alpha & log2FC < 0 ~ "down",
-            TRUE ~ "ns"
-        )
-    ) %>%
-    dplyr::arrange(.data$padj, dplyr::desc(abs(.data$log2FC)))
-})
+    #  Labels the rows with the sorted cell-type names (colnames(W)),
+    # stores mat in init_list[[j]], and returns the full list of initialization
+    # matrices.
+    rownames(mat) <- colnames(W); init_list[[j]] <- mat
+  }
+  init_list
+}

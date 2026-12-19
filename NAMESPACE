@@ -70,7 +70,6 @@ exportMethods(CIMseqSinglets)
 exportMethods(CIMseqSwarm)
 exportMethods(c)
 exportMethods(calculateCosts)
-exportMethods(calculateEdgeStatsPerm)
 exportMethods(calculateInteractionDE)
 exportMethods(estimateCells)
 exportMethods(filterSwarm)
@@ -199,7 +198,6 @@ importFrom(stats,
   p.adjust,
   ppois,
   pt,
-  quantile,
   rnorm,
   runif,
   setNames

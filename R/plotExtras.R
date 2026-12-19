@@ -162,13 +162,21 @@ coloursFromTargets <- function(
   unnest(cols = "rgb") %>%
   add_column('col' = rep(c("r", "g", "b"), nrow(.) / 3)) %>%
   group_by(.data$Sample, .data$col) %>%
-  summarize('sumRGB' = sum(.data$rgb) / 255) %>%
+  summarize('sumRGB' = sum(.data$rgb) / 256) %>%
   ungroup() %>%
   spread('col', 'sumRGB') %>%
   #convert back to hex
-  mutate(Colour = rgb(red = .data$r, green = .data$g, blue = .data$b)) %>%
-  select(!("b":"r")) %>%
-  mutate(Colour = factor(.data$Colour, levels = unique(c(.data$Colour, pal))))
+  mutate('Colour' = pmap_chr(
+    list(.data$r, .data$g, .data$b),
+    function(x, y, z) rgb(red = x, green = y, blue = z)
+  )) %>%
+  select(-(.data$b:.data$r)) %>%
+  #fix factor levels so ggplot legend will cooperate
+  #https://community.rstudio.com/t/drop-false-with-scale-fill-identity/5163/2
+  mutate('Colour' = parse_factor(
+    .data$Colour,
+    levels = unique(c(.data$Colour, pal[!pal %in% .data$Colour]))
+  ))
 }
 
 #' col40

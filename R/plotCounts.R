@@ -236,10 +236,12 @@ setGeneric("plotUnsupervisedClass", function(
 #' @import ggplot2
 #' @importFrom dplyr "%>%" filter
 #' @importFrom ggthemes theme_few
+#' @importFrom rlang .data
 
 #Note to self: This ideally would also work to some degree if users use their own
 # methods to perform DR and classification. POtentially it is sufficient in its
 # present form but this might need to be considered further...
+
 setMethod("plotUnsupervisedClass", "CIMseqSinglets", function(
   singlets, classColours = NULL, ...
 ){

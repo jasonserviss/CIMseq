@@ -49,24 +49,23 @@ License: GPL-3
 Encoding: UTF-8
 LazyData: true
 NeedsCompilation: no
+Config/roxygen2/version: 8.1.1
 Collate: 
     'CIMseq-package.R'
     'All-classes.R'
     'CIMseqData.R'
     'CIMseqSwarm.R'
     'RcppExports.R'
-    'aSwarm.R'
     'debugging.R'
     'initialize-methods.R'
-    'permutationStats.R'
     'plotCounts.R'
     'plotExtras.R'
     'plotInteractionDE.R'
     'plotSwarm.R'
+    'post.processing.R'
     'psoptim.R'
     'show-methods.R'
     'testData.R'
     'tidyFunctions.R'
     'utlis.R'
     'zzz.R'
-Config/roxygen2/version: 8.1.1
