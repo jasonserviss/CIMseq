@@ -370,9 +370,9 @@ appropriateSinglets <- function(
 #' @param binary logical; Indicates if adjusted fractions should be returned as
 #' binary values.
 #' @param theoretical.max integer; See \code{\link{estimateCells}}.
-#' @param min.cells Numeric threshold specifying the minimum estimated cell
+#' @param min.cells numeric; threshold specifying the minimum estimated cell
 #'   count required to call a cell type present when \code{binary = TRUE}
-#'   (default \code{0.5}, equivalent to standard rounding). Lowering this
+#'   (default \code{0.4}, equivalent to standard rounding). Lowering this
 #'   value (e.g., \code{0.35}) can recover minor partner cell types in noisy
 #'   or UMI-based datasets without ERCC spike-in controls.
 #' @param ... additional arguments to pass on
