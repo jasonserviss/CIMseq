@@ -10,6 +10,7 @@ adjustFractions(
   swarm,
   binary = TRUE,
   theoretical.max = Inf,
+  min.cells = 0.5,
   ...
 )
 }
@@ -25,6 +26,12 @@ fractions.}
 binary values.}
 
 \item{theoretical.max}{integer; See \code{\link{estimateCells}}.}
+
+\item{min.cells}{Numeric threshold specifying the minimum estimated cell
+count required to call a cell type present when \code{binary = TRUE}
+(default \code{0.5}, equivalent to standard rounding). Lowering this
+value (e.g., \code{0.35}) can recover minor partner cell types in noisy
+or UMI-based datasets without ERCC spike-in controls.}
 
 \item{...}{additional arguments to pass on}
 }

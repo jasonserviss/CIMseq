@@ -370,6 +370,11 @@ appropriateSinglets <- function(
 #' @param binary logical; Indicates if adjusted fractions should be returned as
 #' binary values.
 #' @param theoretical.max integer; See \code{\link{estimateCells}}.
+#' @param min.cells Numeric threshold specifying the minimum estimated cell
+#'   count required to call a cell type present when \code{binary = TRUE}
+#'   (default \code{0.5}, equivalent to standard rounding). Lowering this
+#'   value (e.g., \code{0.35}) can recover minor partner cell types in noisy
+#'   or UMI-based datasets without ERCC spike-in controls.
 #' @param ... additional arguments to pass on
 #' @return Adjusted fractions matrix.
 #' @author Jason T. Serviss
@@ -388,7 +393,8 @@ NULL
 #' @export
 
 adjustFractions <- function(
-  singlets, multiplets, swarm, binary = TRUE, theoretical.max = Inf, ...
+  singlets, multiplets, swarm, binary = TRUE, theoretical.max = Inf, 
+  min.cells = 0.5, ...
 ){
   medianCellNumber <- sampleType <- estimatedCellNumber <- NULL
   if(!is.matrix(swarm)) {
@@ -399,12 +405,19 @@ adjustFractions <- function(
     cellspm <- NULL
   }
   
-  #calculate median cell number per singlet class
-  cnc <- cellNumberPerClass(singlets, multiplets) %>%
-    {setNames(pull(., medianCellNumber), pull(., class))}
-  
-  cnc <- cnc[match(colnames(fractions), names(cnc))]
-  if(!identical(names(cnc), colnames(fractions))) stop("cnc name mismatch")
+  if(.is_empty_matrix(getData(multiplets, "counts.ercc"))) {
+    sng_umis <- Matrix::colSums(getData(singlets, "counts"))
+    med_all <- stats::median(sng_umis)
+    # Per class k:
+    cnc[k] <- stats::median(sng_umis[classes == k]) / med_all
+  } else {
+    #calculate median cell number per singlet class
+    cnc <- cellNumberPerClass(singlets, multiplets) %>%
+      {setNames(pull(., medianCellNumber), pull(., class))}
+    
+    cnc <- cnc[match(colnames(fractions), names(cnc))]
+    if(!identical(names(cnc), colnames(fractions))) stop("cnc name mismatch")
+  }
   
   #calculate cell number per multiplet
   cnm <- estimateCells(
@@ -416,12 +429,18 @@ adjustFractions <- function(
   cnm <- cnm[match(rownames(fractions), names(cnm))]
   if(!identical(names(cnm), rownames(fractions))) stop("cnm name mismatch")
   
-  #adjust fractions
+  # adjust fractions
   frac.renorm <- t(t(fractions) / cnc)
-  frac.renorm <- frac.renorm / rowSums(frac.renorm)
-  adjusted <- round(frac.renorm * cnm)
+  rs <- rowSums(frac.renorm)
+  rs[rs == 0] <- 1
+  frac.renorm <- frac.renorm / rs
   
-  if(binary) adjusted[adjusted > 0] <- 1
+  est_cells <- frac.renorm * cnm
+  if (binary) {
+    adjusted <- (est_cells >= min.cells) * 1L
+  } else {
+    adjusted <- round(est_cells)
+  }
   return(adjusted)
 }
 
