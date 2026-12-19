@@ -418,7 +418,9 @@ adjustFractions <- function(
   
   #adjust fractions
   frac.renorm <- t(t(fractions) / cnc)
+  frac.renorm <- frac.renorm / rowSums(frac.renorm)
   adjusted <- round(frac.renorm * cnm)
+  
   if(binary) adjusted[adjusted > 0] <- 1
   return(adjusted)
 }
