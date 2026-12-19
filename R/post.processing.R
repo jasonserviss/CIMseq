@@ -44,6 +44,7 @@ calculateEdgeStatsPerm <- function(
     singlets, multiplets, swarm, binary = TRUE,
     theoretical.max = theoretical.max
   )
+  adj <- adj[rowSums(adj) >= 2L, , drop = FALSE]
   storage.mode(adj) <- "integer"
 
   # Enumerate unique undirected cell-type pairs (from < to) so each edge
@@ -168,36 +169,47 @@ calculateEdgeStatsPerm <- function(
 
 
 
-#' calculateEdgeStats
+#' Directional Cell-Type Interaction Statistics
 #'
-#' Calculates the score (obs / expected) and p-value for all possible
-#' connections.
+#' Evaluates pairwise cell-type enrichment across deconvolved multiplets using
+#' an asymmetric, one-sided exact binomial test conditioned on each source
+#' (\code{from}) cell type's outgoing connections.
 #'
-#' @name calculateEdgeStats
-#' @rdname calculateEdgeStats
-#' @param swarm A CIMseqSwarm object.
-#' @param singlets A CIMseqSinglets object.
-#' @param multiplets A CIMseqMultiplets object.
-#' @param theoretical.max integer; See \code{\link{estimateCells}}.
-#' @param ... additional arguments to pass on
-#' @return CIMseqSwarm connection weights and p-values.
-#' @author Jason T. Serviss
-#' @examples
+#' @details
+#' For each ordered cell-type pair \eqn{(A \rightarrow B)}, cell presence in
+#' multiplets is first discretized via \code{\link{adjustFractions}}. Let
+#' \eqn{N_A} denote the total heterotypic edges involving source class \eqn{A},
+#' and let \eqn{p_{B \mid \neq A}} denote partner class \eqn{B}'s relative
+#' frequency among all non-\eqn{A} multiplet assignments. Expected connections
+#' are computed as \eqn{E_{AB} = N_A \cdot p_{B \mid \neq A}}, and enrichment
+#' is tested via \code{\link[stats]{binom.test}} with
+#' \code{alternative = "greater"}, followed by Benjamini--Hochberg FDR
+#' adjustment across all directed pairs.
+#' @param swarm A \code{\link{CIMseqSwarm}} object.
+#' @param singlets A \code{\link{CIMseqSinglets}} object.
+#' @param multiplets A \code{\link{CIMseqMultiplets}} object.
+#' @param theoretical.max Numeric upper bound on estimated cells per multiplet
+#'   passed to \code{\link{adjustFractions}} (default \code{Inf}).
+#' @param ... Additional arguments forwarded to \code{\link{adjustFractions}}
+#'   (such as \code{min.cells}).
 #'
-#' output <- calculateEdgeStats(
-#' CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test
-#' )
+#' @return A \code{\link[tibble]{tibble}} with one row per ordered cell-type
+#'   pair containing \code{from}, \code{to}, \code{weight} (observed edge
+#'   count), \code{pval} (FDR-adjusted one-sided enrichment p-value),
+#'   \code{to.freq} (conditional partner frequency), \code{expected.edges},
+#'   and \code{score} (\code{weight / expected.edges}).
 #'
-NULL
-
-#' @rdname calculateEdgeStats
-#' @importFrom stats ppois
-#' @importFrom dplyr filter mutate
-#' @importFrom purrr map_int map2_dbl map2_int
+#' @importFrom dplyr group_by mutate ungroup select
 #' @importFrom matrixStats rowSums2 colSums2
+#' @importFrom purrr map2_int pmap_dbl
 #' @importFrom rlang .data
-#' @importFrom stats p.adjust
+#' @importFrom stats binom.test p.adjust
+#' @examples
+#' res <- calculateEdgeStats(
+#'   CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test
+#' )
 #' @export
+
 
 calculateEdgeStats <- function(
   swarm, singlets, multiplets, theoretical.max = Inf, ...
@@ -231,63 +243,87 @@ calculateEdgeStats <- function(
 }
 
 .calculateP <- function(fractions, edges) {
-  from <- to <- weight <- NULL
-  # 1. Keep only unique undirected pairs (from < to) before testing & FDR
-  weights_unique <- .calculateWeight(fractions) %>%
-    dplyr::filter(.data$from < .data$to)
-  
-  total_connections <- sum(fractions)
-  
-  # 2. Compute symmetric hypergeometric p-values & FDR once per unique pair
-  stats_unique <- weights_unique %>%
-    dplyr::rowwise() %>%
+  freq <- colSums2(fractions)
+  names(freq) <- colnames(fractions)
+  edges <- edges %>%
+    dplyr::group_by(.data$from) %>%
     dplyr::mutate(
-      m = sum(fractions[, .data$from]),
-      n = total_connections - .data$m,
-      k = sum(fractions[, .data$to]),
-      pval = stats::phyper(
-        q = .data$weight - 1,
-        m = .data$m,
-        n = .data$n,
-        k = .data$k,
-        lower.tail = FALSE
-      ),
-      # Handle 0-weight edges cleanly (phyper(-1, ...) == 1)
-      pval = dplyr::if_else(.data$weight == 0, 1, .data$pval)
+      n.from = sum(.data$weight),
+      to.freq = freq[.data$to] / sum(freq[names(freq) != .data$from[1L]]),
+      expected.edges = .data$n.from * .data$to.freq,
+      score = .data$weight / .data$expected.edges,
+      pval = purrr::pmap_dbl(
+        list(.data$weight, .data$n.from, .data$to.freq), \(k, n, p) 
+        if (n == 0L || k == 0L) {
+          1
+        } else { 
+          stats::binom.test(k, n, p, "greater")$p.value
+        })
     ) %>%
     dplyr::ungroup() %>%
-    dplyr::select(-"m", -"n", -"k") %>%
-    dplyr::mutate(pval = stats::p.adjust(.data$pval, method = "fdr"))
-    
-  # 3. Mirror (to, from) rows so downstream joins expecting directed keys still work
-  stats_mirrored <- stats_unique %>%
-    dplyr::rename(from = "to", to = "from") %>%
-    dplyr::select("from", "to", "weight", "pval")
-  
-  stats <- dplyr::bind_rows(stats_unique, stats_mirrored)
-  
-  # 4. Add back old columns to conform with plotting
-  #calculate expected edges
-  class.freq <- colSums2(fractions) #multiplet estimated cell type frequency
-  names(class.freq) <- colnames(fractions)
-  
-  edges <- edges %>%
-  nest(data = -from) %>%
-  mutate(to.freq = map2(.data$from, .data$data, function(f, d) {
-      freq <- class.freq[names(class.freq) != f]
-      rel <- freq / sum(freq)
-      rel[pull(d, to)]
-  })) %>%
-  mutate(expected.edges = map2(.data$to.freq, .data$data, ~sum(pull(.y, weight)) * .x)) %>%
-  unnest(cols = c("data", "to.freq", "expected.edges"))
-  
-  #calculate score = observed / expected
-  edges <- edges %>%
-  mutate(score = .data$weight / .data$expected.edges) %>%
-  select(!weight)
-  
-  full_join(stats, edges, by = c("from", "to"))
+    dplyr::mutate(pval = stats::p.adjust(.data$pval, method = "fdr")) %>%
+    dplyr::select(-"n.from")
+  edges
 }
+
+# .calculateP <- function(fractions, edges) {
+#   from <- to <- weight <- NULL
+#   # 1. Keep only unique undirected pairs (from < to) before testing & FDR
+#   weights_unique <- .calculateWeight(fractions) %>%
+#     dplyr::filter(.data$from < .data$to)
+#   
+#   total_connections <- sum(fractions)
+#   
+#   # 2. Compute symmetric hypergeometric p-values & FDR once per unique pair
+#   stats_unique <- weights_unique %>%
+#     dplyr::rowwise() %>%
+#     dplyr::mutate(
+#       m = sum(fractions[, .data$from]),
+#       n = total_connections - .data$m,
+#       k = sum(fractions[, .data$to]),
+#       pval = stats::phyper(
+#         q = .data$weight - 1,
+#         m = .data$m,
+#         n = .data$n,
+#         k = .data$k,
+#         lower.tail = FALSE
+#       ),
+#       # Handle 0-weight edges cleanly (phyper(-1, ...) == 1)
+#       pval = dplyr::if_else(.data$weight == 0, 1, .data$pval)
+#     ) %>%
+#     dplyr::ungroup() %>%
+#     dplyr::select(-"m", -"n", -"k") %>%
+#     dplyr::mutate(pval = stats::p.adjust(.data$pval, method = "fdr"))
+#     
+#   # 3. Mirror (to, from) rows so downstream joins expecting directed keys still work
+#   stats_mirrored <- stats_unique %>%
+#     dplyr::rename(from = "to", to = "from") %>%
+#     dplyr::select("from", "to", "weight", "pval")
+#   
+#   stats <- dplyr::bind_rows(stats_unique, stats_mirrored)
+#   
+#   # 4. Add back old columns to conform with plotting
+#   #calculate expected edges
+#   class.freq <- colSums2(fractions) #multiplet estimated cell type frequency
+#   names(class.freq) <- colnames(fractions)
+#   
+#   edges <- edges %>%
+#   nest(data = -from) %>%
+#   mutate(to.freq = map2(.data$from, .data$data, function(f, d) {
+#       freq <- class.freq[names(class.freq) != f]
+#       rel <- freq / sum(freq)
+#       rel[pull(d, to)]
+#   })) %>%
+#   mutate(expected.edges = map2(.data$to.freq, .data$data, ~sum(pull(.y, weight)) * .x)) %>%
+#   unnest(cols = c("data", "to.freq", "expected.edges"))
+#   
+#   #calculate score = observed / expected
+#   edges <- edges %>%
+#   mutate(score = .data$weight / .data$expected.edges) %>%
+#   select(!weight)
+#   
+#   full_join(stats, edges, by = c("from", "to"))
+# }
 
 # .calculateP <- function(
 #   edges, mat, ...

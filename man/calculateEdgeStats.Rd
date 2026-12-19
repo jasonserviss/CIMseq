@@ -2,35 +2,48 @@
 % Please edit documentation in R/post.processing.R
 \name{calculateEdgeStats}
 \alias{calculateEdgeStats}
-\title{calculateEdgeStats}
+\title{Directional Cell-Type Interaction Statistics}
 \usage{
 calculateEdgeStats(swarm, singlets, multiplets, theoretical.max = Inf, ...)
 }
 \arguments{
-\item{swarm}{A CIMseqSwarm object.}
+\item{swarm}{A \code{\link{CIMseqSwarm}} object.}
 
-\item{singlets}{A CIMseqSinglets object.}
+\item{singlets}{A \code{\link{CIMseqSinglets}} object.}
 
-\item{multiplets}{A CIMseqMultiplets object.}
+\item{multiplets}{A \code{\link{CIMseqMultiplets}} object.}
 
-\item{theoretical.max}{integer; See \code{\link{estimateCells}}.}
+\item{theoretical.max}{Numeric upper bound on estimated cells per multiplet
+passed to \code{\link{adjustFractions}} (default \code{Inf}).}
 
-\item{...}{additional arguments to pass on}
+\item{...}{Additional arguments forwarded to \code{\link{adjustFractions}}
+(such as \code{min.cells}).}
 }
 \value{
-CIMseqSwarm connection weights and p-values.
+A \code{\link[tibble]{tibble}} with one row per ordered cell-type
+  pair containing \code{from}, \code{to}, \code{weight} (observed edge
+  count), \code{pval} (FDR-adjusted one-sided enrichment p-value),
+  \code{to.freq} (conditional partner frequency), \code{expected.edges},
+  and \code{score} (\code{weight / expected.edges}).
 }
 \description{
-Calculates the score (obs / expected) and p-value for all possible
-connections.
+Evaluates pairwise cell-type enrichment across deconvolved multiplets using
+an asymmetric, one-sided exact binomial test conditioned on each source
+(\code{from}) cell type's outgoing connections.
+}
+\details{
+For each ordered cell-type pair \eqn{(A \rightarrow B)}, cell presence in
+multiplets is first discretized via \code{\link{adjustFractions}}. Let
+\eqn{N_A} denote the total heterotypic edges involving source class \eqn{A},
+and let \eqn{p_{B \mid \neq A}} denote partner class \eqn{B}'s relative
+frequency among all non-\eqn{A} multiplet assignments. Expected connections
+are computed as \eqn{E_{AB} = N_A \cdot p_{B \mid \neq A}}, and enrichment
+is tested via \code{\link[stats]{binom.test}} with
+\code{alternative = "greater"}, followed by Benjamini--Hochberg FDR
+adjustment across all directed pairs.
 }
 \examples{
-
-output <- calculateEdgeStats(
-CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test
+res <- calculateEdgeStats(
+  CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test
 )
-
-}
-\author{
-Jason T. Serviss
 }
