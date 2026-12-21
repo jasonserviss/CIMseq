@@ -11,3 +11,10 @@ inst/doc
 *.o
 *.so
 *.html
+^Dockerfile$
+
+# Aider cache & history
+.aider*
+CONVENTIONS.md
+PROJECT_STATE.md
+CODEBASE_DIGEST.md

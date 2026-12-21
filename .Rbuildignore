@@ -6,3 +6,9 @@
 ^\.Rproj\.user$
 ^\.travis\.yml$
 ^README\.Rmd$
+^Dockerfile$
+^\.dockerignore$
+
+# Aider files
+^\.aider.*
+^CONVENTIONS\.md$
