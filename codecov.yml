@@ -1,13 +1,12 @@
 comment: false
 codecov:
-  branch: devel
+  branch: master
 coverage:
   status:
     project:
       default:
         target: auto
         threshold: 1%
-    patch:
-      default:
-        target: auto
-        threshold: 1%
+ignore:
+  - "R/RcppExports.R"
+  - "src/RcppExports.cpp"

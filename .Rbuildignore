@@ -12,3 +12,4 @@
 # Aider files
 ^\.aider.*
 ^CONVENTIONS\.md$
+^\.github$
