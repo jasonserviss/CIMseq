@@ -11,7 +11,7 @@ inst/doc
 *.o
 *.so
 *.html
-^Dockerfile$
+Dockerfile
 
 # Aider cache & history
 .aider*
