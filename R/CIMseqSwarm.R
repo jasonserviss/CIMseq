@@ -31,9 +31,6 @@ NULL
 #' @param singlet.idx list; Singlet indexes to be used to choose singlets and
 #'  synthesize synthetic multiplets. Facilitates using the same synthetic set
 #'  e.g. with repeated runs or permutation.
-#' @param singlet.idx list; Indexes indicating singlets that were subset to
-#'  synthesize synthetic multiplets. Facilitates recreation of the synthetic
-#'  multiplets downstream.
 #' @param swarm.init Optional list of numeric initialization matrices (one per
 #'   multiplet, each of dimension \eqn{K \times S} where \eqn{K} is the number
 #'   of singlet classes and \eqn{S} is \code{swarmsize}) specifying initial
@@ -153,7 +150,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   if(is.null(swarm.init)) {
     swarm.init <- analyticalSwarmInit(singlets, multiplets,
       swarmsize = swarmsize, local.prop = local.prop, sd.local = sd.local,
-      sd.global = sd.global
+      sd.global = sd.global, features = select.ind
     )
   }
   
@@ -406,10 +403,14 @@ adjustFractions <- function(
   }
   
   if(.is_empty_matrix(getData(multiplets, "counts.ercc"))) {
+    classes <- getData(singlets, "classification")
     sng_umis <- Matrix::colSums(getData(singlets, "counts"))
     med_all <- stats::median(sng_umis)
-    # Per class k:
-    cnc[k] <- stats::median(sng_umis[classes == k]) / med_all
+    if (is.na(med_all) || med_all == 0) med_all <- 1
+    cnc <- vapply(colnames(fractions), function(k) {
+      m <- stats::median(sng_umis[classes == k], na.rm = TRUE)
+      if (is.na(m) || m == 0) 1 else m / med_all
+    }, numeric(1))
   } else {
     #calculate median cell number per singlet class
     cnc <- cellNumberPerClass(singlets, multiplets) %>%
@@ -548,7 +549,7 @@ setMethod(
 #' @param singlets A \code{CIMseqSinglets} object.
 #' @param multiplets A \code{CIMseqMultiplets} object.
 #' @param features Optional character or integer vector of gene indices/names
-#'   to use (defaults to \code{getData(singlets, "features")}).
+#'   to use (defaults to \code{getData(multiplets, "features")}).
 #' @param maxit Integer; maximum EM iterations for \code{"poisson"} (default 200).
 #' @param tol Numeric; convergence tolerance on fraction changes (default 1e-6).
 #'
@@ -571,9 +572,9 @@ setMethod(
   classes <- getData(singlets, "classification")
 
   if (is.null(features)) {
-    features <- getData(singlets, "features")
+    features <- getData(multiplets, "features")
   }
-  if (length(features) > 0) {
+  if (!is.null(features) && length(features) > 0) {
     sng_cpm <- sng_cpm[features, , drop = FALSE]
     mul_cpm <- mul_cpm[features, , drop = FALSE]
   }
@@ -720,6 +721,8 @@ setMethod(
 #'   globally exploratory particles before simplex normalization
 #'   (default \code{0.25}).
 #' @param seed integer; Random seed set prior to generating jittered particles.
+#' @param features Optional character or integer vector of feature indices/names
+#'   used for analytical estimation (defaults to \code{getData(multiplets, "features")}).
 #' @return A named list of numeric matrices (one per multiplet), each of
 #'   dimension \code{n_classes x swarmsize} with columns summing to 1, suitable
 #'   for passing to the \code{swarm.init} argument of \code{\link{CIMseqSwarm}}.
@@ -733,12 +736,15 @@ setMethod(
 
 analyticalSwarmInit <- function(
   singlets, multiplets, swarmsize = 150L, local.prop = 0.35,
-  sd.local = 0.1, sd.global = 0.25, seed = 11L
+  sd.local = 0.1, sd.global = 0.25, seed = 11L, features = NULL
 ) {
   set.seed(seed)
+  if (is.null(features)) {
+    features <- getData(multiplets, "features")
+  }
   # Computes the closed-form / fast analytical cell-type fraction matrix W
   # (dimensions n_multiplets × n_classes) using the singlet class means.
-  W <- .analyticalDeconv(singlets, multiplets)
+  W <- .analyticalDeconv(singlets, multiplets, features = features)
   W <- W[[1]]
   
   # Extracts the number of multiplets and cell classes from W.
