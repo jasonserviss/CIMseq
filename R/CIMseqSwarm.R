@@ -263,15 +263,67 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   )
 }
 
-.costCalculationR <- function(oneMultiplet, syntheticMultiplets) {
-  dpois <- NULL
-  dpois(round(oneMultiplet), lambda = syntheticMultiplets) %>%
-  matrixStats::rowMeans2() %>%
-  log10() %>%
-  ifelse(is.infinite(.) & . < 0, -323.0052, .) %>%
-  sum() %>%
-  `-` (.)
+# Reference R implementation mirroring calculateCost() and calculateCostBatch()
+# in src/calculateCost.cpp.
+#
+# Purpose:
+#   Evaluates how well a candidate set of cell-type fractions explains a real
+#   multiplet's gene expression profile. It compares the observed counts in
+#   `oneMultiplet` against `n` simulated `syntheticMultiplets` built from random
+#   singlet draws weighted by those candidate fractions.
+#
+# Why log-sum-exp is used:
+#   For outlier genes, the Poisson probability of observing a count given a
+#   synthetic multiplet can be smaller than ~1e-308, causing standard linear
+#   probabilities (`dpois(..., log = FALSE)`) to underflow to 0. Working in
+#   natural log space and applying the log-sum-exp trick prevents underflow
+#   while still computing the exact arithmetic mean probability across all
+#   synthetic draws for each gene.
+.costCalculationR <- function(
+    oneMultiplet,
+    syntheticMultiplets,
+    roundLambda = FALSE
+) {
+  # Optionally round expected synthetic multiplet rates to match legacy behavior
+  # (`roundLambda = TRUE` in calculateCost / calculateCostBatch).
+  if (roundLambda) {
+    syntheticMultiplets <- round(syntheticMultiplets)
+  }
+  
+  # 1. Compute natural log Poisson probabilities: ln P(X = x_g | lambda_{g,k})
+  #    `oneMultiplet` (length nGenes) is recycled down each column of
+  #    `syntheticMultiplets` (nGenes x nSyntheticMultiplets).
+  #    Result `log_p` is an (nGenes x nSyntheticMultiplets) matrix of ln(p).
+  log_p <- dpois(round(oneMultiplet), lambda = syntheticMultiplets, log = TRUE)
+  
+  # 2. Find the largest (least negative) log-probability for each gene across
+  #    all synthetic multiplets. Subtracting `max_lp` before exponentiating
+  #    shifts the largest exponent to 0 (exp(0) = 1), preventing underflow.
+  max_lp <- matrixStats::rowMaxs(log_p)
+  
+  # 3. Compute the natural log of the mean probability across synthetic draws:
+  #      ln( (1/n) * sum_k(p_k) ) = max_lp + ln( (1/n) * sum_k(exp(log_p_k - max_lp)) )
+  #    Note that `rowMeans2()` divides the sum by `n` inside the log, which is
+  #    mathematically identical to `log(rowSums2(...)) - log(n)` in C++.
+  ln_mean <- max_lp + log(matrixStats::rowMeans2(exp(log_p - max_lp)))
+  
+  # 4. Convert from natural log (base e) to common log (base 10) to match the
+  #    log10 likelihood scale used throughout CIMseq.
+  log10_mean <- ln_mean / log(10)
+  
+  # 5. Edge-case floor: if a gene has observed counts > 0 while ALL synthetic
+  #    multiplets have expected rate lambda == 0, every entry in that row of
+  #    `log_p` is -Inf (making `max_lp` non-finite and `log_p - max_lp` NaN).
+  #    Replace those rows with -323.0052 (approx. log10(1e-323)), matching C++.
+  log10_mean[!is.finite(max_lp)] <- -323.0052
+  
+  # 6. Sum log10 mean probabilities across all genes and negate so that higher
+  #    likelihoods correspond to lower costs for PSO minimization.
+  -sum(log10_mean)
 }
+
+
+
 
 #' appropriateSinglets
 #'

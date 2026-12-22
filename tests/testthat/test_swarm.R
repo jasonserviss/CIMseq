@@ -569,3 +569,38 @@ test_that("CIMseqSwarm with method = 'analytical' returns a valid CIMseqSwarm ob
   expect_length(costs, nrow(fracs))
   expect_true(all(is.finite(costs)))
 })
+
+test_that(".costCalculationR matches calculateCostBatch for both roundLambda modes", {
+  idx <- getData(CIMseqSwarm_test, "singlet.idx")
+  sng_sub <- appropriateSinglets(CIMseqSinglets_test, idx, 1:17)
+  mul_vec <- round(getData(CIMseqMultiplets_test, "counts.cpm")[1:17, 1])
+  fractions <- c(0.5, 0.3, 0.2)
+  
+  # Unrounded synthetic multiplets (nGenes x nSyntheticMultiplets)
+  sm_unrounded <- adjustAccordingToFractions(fractions, sng_sub) |>
+    rowSums() |>
+    vecToMat(length(mul_vec), length(idx))
+  
+  # 1. Default unrounded lambda parity (roundLambda = FALSE)
+  cpp_cost <- as.numeric(
+    calculateCostBatch(mul_vec, t(sng_sub), fractions, length(idx), roundLambda = FALSE)
+  )
+  r_cost <- CIMseq:::.costCalculationR(mul_vec, sm_unrounded, roundLambda = FALSE)
+  expect_equal(r_cost, cpp_cost, tolerance = 1e-10)
+  
+  # 2. Legacy rounded lambda parity (roundLambda = TRUE)
+  cpp_cost_round <- as.numeric(
+    calculateCostBatch(mul_vec, t(sng_sub), fractions, length(idx), roundLambda = TRUE)
+  )
+  r_cost_round <- CIMseq:::.costCalculationR(mul_vec, sm_unrounded, roundLambda = TRUE)
+  expect_equal(r_cost_round, cpp_cost_round, tolerance = 1e-10)
+  
+  # 3. Extreme underflow case (dpois < 1e-308 in linear space, finite in log-sum-exp)
+  extreme_mul <- rep(5000, nrow(sm_unrounded))
+  sm_low <- matrix(1, nrow = nrow(sm_unrounded), ncol = ncol(sm_unrounded))
+  expect_equal(
+    CIMseq:::.costCalculationR(extreme_mul, sm_low),
+    -sum(dpois(extreme_mul, lambda = 1, log = TRUE) / log(10)),
+    tolerance = 1e-10
+  )
+})

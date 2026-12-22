@@ -40,7 +40,7 @@ You can install the development version of `CIMseq` from [GitHub](https://github
 
 ```r
 # install.packages("remotes")
-remotes::install_github("jasonserviss/CIMseq")
+remotes::install_github("jasonserviss/CIMseq", build_vignettes = TRUE)
 ```
 
 ---

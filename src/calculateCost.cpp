@@ -346,67 +346,6 @@ arma::vec calculateCostBatch(
   return costs;
 }
 
-
-//' calculateCostOld
-//'
-//' Wrapper for deconvolution cost function using the Armadillo C++ library.
-//'
-//' @param oneMultiplet Integer; a integer vector of rounded counts per million
-//' for one multiplet.
-//' @param singletSubset Matrix; Numeric matrix with the preallocated singlets.
-//' Each of the n synthetic multiplets should be stacked, i.e. rbind.
-//' @param fractions Numeric; a numeric vector with length equal to
-//' ncol(singlets) indicating the fractions that each column should be
-//' multiplied with.
-//' @param n Integer; length 1 integer indicating the number of synthetic
-//' multiplets to generate.
-//' @author Jason T. Serviss
-//' @export
-// [[Rcpp::export]]
-
-double calculateCostOld(
-  const arma::vec& oneMultiplet,
-  const arma::mat& singletSubset,
-  const arma::vec& fractions,
-  int n
-){
-  //check all 0 fractions
-  if(accu(fractions) == 0) {
-    return 999999999;
-  }
-  
-  //normalize fractions
-  arma::vec normFractions = fractions / accu(fractions);
-  
-  //optimize column-major
-  //arma::mat tSinglets = singletSubset.t();
-  
-  //loop over genes
-  double cost = 0;
-  int ci = 0;
-  // Loop over genes
-  for (int i = 0; i != (singletSubset.n_cols / n); i++){
-    // Loop over synthetic multiplets
-    double pSums = 0;
-    for(int k = 0; k != n; k++) {
-      double adjustedSums = 0;
-      //Loop over fractions
-      for (int j = 0; j != normFractions.n_elem; j++) {
-        adjustedSums += normFractions(j) * singletSubset(j, ci);
-      }
-      pSums += R::dpois(oneMultiplet(i), std::round(adjustedSums), false);
-      ++ci;
-    }
-    pSums /= double(n);
-    double lpSums = std::log10(pSums);
-    if(lpSums == -std::numeric_limits<double>::infinity()) {
-      lpSums = -323.0052;
-    }
-    cost += lpSums;
-  }
-  return -cost;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 //                        FUNCTIONS FOR TESTING ETC.                          //
 ////////////////////////////////////////////////////////////////////////////////
@@ -596,50 +535,5 @@ double costCalc(
   return costNegSum(noInfMeans);
 }
 
-//' cost
-//'
-//' Wrapper for deconvolution cost function using the Armadillo C++ library.
-//'
-//' @param oneMultiplet Integer; a integer vector of rounded counts per million
-//' for one multiplet.
-//' @param singletSubset Matrix; a counts matrix or pre-subsetted singlets.
-//' Typically from the .subsetSinglets function.
-//' @param fractions Numeric; a numeric vector with length equal to
-//' ncol(singlets) indicating the fractions that each column should be
-//' multiplied with.
-//' @param n Integer; length 1 integer indicating the number of synthetic
-//' multiplets to generate.
-//' @author Jason T. Serviss
-//' @export
-// [[Rcpp::export]]
 
-double cost(
-    const arma::vec& oneMultiplet,
-    const arma::mat& singletSubset,
-    const arma::vec& fractions,
-    const int n
-){
-  
-  //check all 0 fractions
-  if(accu(fractions) == 0) {
-    return 999999999;
-  }
-  
-  //normalize fractions
-  arma::vec f = normalizeFractions(fractions); //note: returns a matrix(?)
-  
-  //adjust according to fractions
-  arma::mat adjusted = adjustAccordingToFractions(f, singletSubset);
-  
-  //rowSums
-  arma::mat rs = multipletSums(adjusted);
-  
-  //reformat to wide
-  arma::mat sm = vecToMat(rs, oneMultiplet.n_elem, n);
-  
-  //calculate cost
-  double cost = costCalc(oneMultiplet, sm);
-  
-  return cost;
-}
 
