@@ -56,13 +56,13 @@ test_that("check that adjustFractions outputs the expected result", {
   #arg binary = TRUE
   fractions <- getData(CIMseqSwarm_test, "fractions")
   
-  cnc <- cellNumberPerClass(CIMseqSinglets_test, CIMseqMultiplets_test) %>%
-  {setNames(pull(., medianCellNumber), pull(., class))}
+  cnc_df <- cellNumberPerClass(CIMseqSinglets_test, CIMseqMultiplets_test)
+  cnc <- setNames(cnc_df$medianCellNumber, cnc_df$class)
   cnc <- cnc[match(colnames(fractions), names(cnc))]
   
-  cnm <- estimateCells(CIMseqSinglets_test, CIMseqMultiplets_test) %>%
-    filter(sampleType == "Multiplet") %>%
-    {setNames(pull(., estimatedCellNumber), pull(., sample))}
+  cnm_df <- estimateCells(CIMseqSinglets_test, CIMseqMultiplets_test) |>
+    filter(sampleType == "Multiplet")
+  cnm <- setNames(cnm_df$estimatedCellNumber, cnm_df$sample)
   cnm <- cnm[match(rownames(fractions), names(cnm))]
   
   frac.renorm <- t(t(fractions) / cnc)

@@ -61,33 +61,33 @@ setMethod("plotCountsData", c("CIMseqSinglets"), function(
         by = c("Sample" = "sample")
       )
   } else {
-      p.markers <- p.markers %>%
-      mutate(sampleType = "Singlet") %>%
-      mutate(estimatedCellNumber = 1) %>%
-      mutate(frac.ercc = NA_real_)
+      p.markers <- p.markers |>
+        mutate(sampleType = "Singlet") |>
+        mutate(estimatedCellNumber = 1) |>
+        mutate(frac.ercc = NA_real_)
   }
   
   #process data
-  p.markers %>%
-  mutate(sampleType = parse_factor(
-    .data$sampleType,
-    levels = c("Singlet", "Multiplet")
-  )) %>%
-  full_join(., tibble(
-    Sample = colnames(getData(singlets, "counts")),
-    Classification = getData(singlets, "classification")
-  ), by = "Sample") %>%
-  full_join(
-    ., matrix_to_tibble(getData(singlets, "dim.red"), "Sample"), 
-    by = "Sample"
-  ) %>%
-  rename(
-    `Estimated cell number` = "estimatedCellNumber",
-    `Sample type` = "sampleType",
-    `Fraction ERCC` = "frac.ercc",
-    `dim.red dim 1` = "V1",
-    `dim.red dim 2` = "V2"
-  )
+  p.markers |>
+    mutate(sampleType = parse_factor(
+      .data$sampleType,
+      levels = c("Singlet", "Multiplet")
+    )) |>
+    full_join(tibble(
+      Sample = colnames(getData(singlets, "counts")),
+      Classification = getData(singlets, "classification")
+    ), by = "Sample") |>
+    full_join(
+      matrix_to_tibble(getData(singlets, "dim.red"), "Sample"),
+      by = "Sample"
+    ) |>
+    rename(
+      `Estimated cell number` = "estimatedCellNumber",
+      `Sample type` = "sampleType",
+      `Fraction ERCC` = "frac.ercc",
+      `dim.red dim 1` = "V1",
+      `dim.red dim 2` = "V2"
+    )
 })
 
 #' plotCountsERCC
@@ -128,7 +128,7 @@ setMethod("plotCountsERCC", c("CIMseqSinglets", "CIMseqMultiplets"), function(
     stop("`counts.ercc` is empty. `plotCountsERCC()` requires ERCC spike-in counts.")
   }
   
-  plotCountsData(singlets, multiplets) %>%
+  plotCountsData(singlets, multiplets) |>
     ggplot(aes(x = .data[["Sample type"]], y = .data[["Estimated cell number"]])) +
     geom_jitter(height = 0, width = 0.25, shape = 16, alpha = 0.75) +
     scale_y_continuous(
@@ -182,7 +182,7 @@ setMethod("plotCountsMarkers", c("CIMseqSinglets", "CIMseqMultiplets"), function
     stop("Markers must be a character vector of length = 2.")
   }
   
-  plotCountsData(singlets, multiplets, markers, log, normalize) %>%
+  plotCountsData(singlets, multiplets, markers, log, normalize) |>
     ggplot(aes(
       .data[[markers[1]]], 
       .data[[markers[2]]], 
@@ -225,10 +225,6 @@ setGeneric("plotUnsupervisedClass", function(
 #' @rdname plotUnsupervisedClass
 #' @export
 
-#Note to self: This ideally would also work to some degree if users use their own
-# methods to perform DR and classification. POtentially it is sufficient in its
-# present form but this might need to be considered further...
-
 setMethod("plotUnsupervisedClass", "CIMseqSinglets", function(
   singlets, classColours = NULL, ...
 ){
@@ -239,8 +235,8 @@ setMethod("plotUnsupervisedClass", "CIMseqSinglets", function(
     classColours <- classColours[order(names(classColours))]
   }
   
-  plotCountsData(singlets) %>%
-    filter(`Sample type` == "Singlet") %>%
+  plotCountsData(singlets) |>
+    filter(`Sample type` == "Singlet") |>
     ggplot(aes(x = .data[['dim.red dim 1']], y = .data[['dim.red dim 2']])) +
     geom_point(aes(colour = .data[['Classification']]), alpha = 0.75, shape = 16) +
     scale_colour_manual(values = classColours) +

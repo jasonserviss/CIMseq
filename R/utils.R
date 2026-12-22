@@ -187,12 +187,12 @@ means.dim.red <- function(data, classes) {
   d <- data.frame(data[ ,1], data[ ,2], classes)
   colnames(d) <- c("x", "y", "classification")
   
-  d %>%
-  group_by(.data$classification) %>%
+  d |>
+  group_by(.data$classification) |>
   summarise(
     x = mean(.data$x),
     y = mean(.data$y)
-  ) %>%
+  ) |>
   as.data.frame()
 }
 
@@ -219,12 +219,12 @@ NULL
 erccPerClass <- function(
   singlets, multiplets
 ){
-  estimateCells(singlets, multiplets) %>%
+  estimateCells(singlets, multiplets) |>
     right_join(tibble(
       class = getData(singlets, "classification"),
       sample = colnames(getData(singlets, "counts"))
-    ), by = "sample") %>%
-    group_by(class) %>%
+    ), by = "sample") |>
+    group_by(class) |>
     summarise(
       medianFracErcc = median(.data$frac.ercc, na.rm = TRUE),
       meanFracErcc = mean(.data$frac.ercc, na.rm = TRUE)
@@ -255,12 +255,12 @@ cellNumberPerClass <- function(
   singlets, multiplets
 ){
   estimatedCellNumber <- NULL
-  estimateCells(singlets, multiplets) %>%
+  estimateCells(singlets, multiplets) |>
     right_join(tibble(
       class = getData(singlets, "classification"),
       sample = colnames(getData(singlets, "counts"))
-    ), by = "sample") %>%
-    group_by(class) %>%
+    ), by = "sample") |>
+    group_by(class) |>
     summarise(
       medianCellNumber = median(estimatedCellNumber),
       meanCellNumber = mean(estimatedCellNumber)
@@ -294,8 +294,8 @@ countsPerClass <- function(
   tibble(
     class = getData(singlets, "classification"),
     sampleName = colnames(getData(singlets, "counts"))
-  ) %>%
-  group_by(class) %>%
+  ) |>
+  group_by(class) |>
   summarize(
     medianCounts = median(colSums(counts[, colnames(counts) %in% sampleName]))
   )
@@ -321,9 +321,9 @@ NULL
 #' @export
 
 expectedInteractionFreq <- function(singlets) {
-  getData(singlets, "classification") %>%
-    table() %>% 
-    divide_by(sum(.))
+  getData(singlets, "classification") |>
+    table() |>
+    prop.table()
 }
 
 #' estimateTotalConnections
@@ -351,14 +351,14 @@ estimateTotalConnections <- function(singlets, multiplets) {
   sampleType <- cellNumberMedian <- cellNumber <- connections <- NULL
   estimatedCellNumber <- NULL
   
-  estimateCells(singlets, multiplets) %>%
-    filter(sampleType == "Multiplet") %>%
-    mutate(cellNumber = round(estimatedCellNumber)) %>%
-    filter(cellNumber > 1) %>%
+  estimateCells(singlets, multiplets) |>
+    filter(sampleType == "Multiplet") |>
+    mutate(cellNumber = round(estimatedCellNumber)) |>
+    filter(cellNumber > 1) |>
     mutate(connections = map_dbl(cellNumber, function(n) {
       ncol(combn(1:n, 2))
-    })) %>%
-    pull(connections) %>%
+    })) |>
+    pull(connections) |>
     sum()
 }
 

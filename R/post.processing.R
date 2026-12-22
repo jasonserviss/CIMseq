@@ -229,8 +229,8 @@ calculateEdgeStats <- function(
   expand.grid(
     from = colnames(adj), to = colnames(adj),
     stringsAsFactors = FALSE
-  ) %>%
-    filter(from != to) %>% #doesn't calculate self edges
+  ) |>
+    filter(from != to) |> #doesn't calculate self edges
     mutate(weight = map2_int(from, to, function(f, t) {
       sub <- adj[, colnames(adj) %in% c(f, t)]
       length(which(rowSums2(sub) == 2))
@@ -279,8 +279,8 @@ calculateEdgeStats <- function(
 .calculateP <- function(fractions, edges) {
   freq <- colSums2(fractions)
   names(freq) <- colnames(fractions)
-  edges <- edges %>%
-    dplyr::group_by(.data$from) %>%
+  edges <- edges |>
+    dplyr::group_by(.data$from) |>
     dplyr::mutate(
       n.from = sum(.data$weight),
       to.freq = freq[.data$to] / sum(freq[names(freq) != .data$from[1L]]),
@@ -293,9 +293,9 @@ calculateEdgeStats <- function(
         } else { 
           stats::binom.test(k, n, p, "greater")$p.value
         })
-    ) %>%
-    dplyr::ungroup() %>%
-    dplyr::mutate(pval = stats::p.adjust(.data$pval, method = "fdr")) %>%
+    ) |>
+    dplyr::ungroup() |>
+    dplyr::mutate(pval = stats::p.adjust(.data$pval, method = "fdr")) |>
     dplyr::select(-"n.from")
   edges
 }
@@ -303,14 +303,14 @@ calculateEdgeStats <- function(
 # .calculateP <- function(fractions, edges) {
 #   from <- to <- weight <- NULL
 #   # 1. Keep only unique undirected pairs (from < to) before testing & FDR
-#   weights_unique <- .calculateWeight(fractions) %>%
+#   weights_unique <- .calculateWeight(fractions) |>
 #     dplyr::filter(.data$from < .data$to)
 #   
 #   total_connections <- sum(fractions)
 #   
 #   # 2. Compute symmetric hypergeometric p-values & FDR once per unique pair
-#   stats_unique <- weights_unique %>%
-#     dplyr::rowwise() %>%
+#   stats_unique <- weights_unique |>
+#     dplyr::rowwise() |>
 #     dplyr::mutate(
 #       m = sum(fractions[, .data$from]),
 #       n = total_connections - .data$m,
@@ -324,14 +324,14 @@ calculateEdgeStats <- function(
 #       ),
 #       # Handle 0-weight edges cleanly (phyper(-1, ...) == 1)
 #       pval = dplyr::if_else(.data$weight == 0, 1, .data$pval)
-#     ) %>%
-#     dplyr::ungroup() %>%
-#     dplyr::select(-"m", -"n", -"k") %>%
+#     ) |>
+#     dplyr::ungroup() |>
+#     dplyr::select(-"m", -"n", -"k") |>
 #     dplyr::mutate(pval = stats::p.adjust(.data$pval, method = "fdr"))
 #     
 #   # 3. Mirror (to, from) rows so downstream joins expecting directed keys still work
-#   stats_mirrored <- stats_unique %>%
-#     dplyr::rename(from = "to", to = "from") %>%
+#   stats_mirrored <- stats_unique |>
+#     dplyr::rename(from = "to", to = "from") |>
 #     dplyr::select("from", "to", "weight", "pval")
 #   
 #   stats <- dplyr::bind_rows(stats_unique, stats_mirrored)
@@ -341,19 +341,19 @@ calculateEdgeStats <- function(
 #   class.freq <- colSums2(fractions) #multiplet estimated cell type frequency
 #   names(class.freq) <- colnames(fractions)
 #   
-#   edges <- edges %>%
-#   nest(data = -from) %>%
+#   edges <- edges |>
+#   nest(data = -from) |>
 #   mutate(to.freq = map2(.data$from, .data$data, function(f, d) {
 #       freq <- class.freq[names(class.freq) != f]
 #       rel <- freq / sum(freq)
 #       rel[pull(d, to)]
-#   })) %>%
-#   mutate(expected.edges = map2(.data$to.freq, .data$data, ~sum(pull(.y, weight)) * .x)) %>%
+#   })) |>
+#   mutate(expected.edges = map2(.data$to.freq, .data$data, ~sum(pull(.y, weight)) * .x)) |>
 #   unnest(cols = c("data", "to.freq", "expected.edges"))
 #   
 #   #calculate score = observed / expected
-#   edges <- edges %>%
-#   mutate(score = .data$weight / .data$expected.edges) %>%
+#   edges <- edges |>
+#   mutate(score = .data$weight / .data$expected.edges) |>
 #   select(!weight)
 #   
 #   full_join(stats, edges, by = c("from", "to"))
@@ -424,10 +424,10 @@ calcResiduals <- function(
       log10_mean[!is.finite(max_lp)] <- -323.0052
       
       matrix_to_tibble(matrix(-log10_mean, ncol = 1), drop = TRUE)
-  }) %>%
-    reduce(., bind_cols) %>%
-    set_names(colnames(multiplets)) %>%
-    add_column(gene = rownames(multiplets), .before = 1) %>%
+  }) |>
+    reduce(bind_cols) |>
+    set_names(colnames(multiplets)) |>
+    add_column(gene = rownames(multiplets), .before = 1) |>
     gather(sample, residual, -gene)
 }
 
@@ -559,13 +559,13 @@ setMethod("getEdgesForMultiplet", "CIMseqSwarm", function(
   edges <- expand.grid(
     from = colnames(mat), to = colnames(mat),
     stringsAsFactors = FALSE
-  ) %>%
+  ) |>
     as_tibble()
   
   if(drop) edges <- filter(edges, from != to)
   if(!drop) rs <- rowSums2(mat)
   
-  data <- edges %>%
+  data <- edges |>
     mutate(sample = map2(from, to, function(f, t) {
       if(f == t) {
         rownames(mat)[mat[, colnames(mat) == f] == 1 & rs == 1]
@@ -573,9 +573,9 @@ setMethod("getEdgesForMultiplet", "CIMseqSwarm", function(
         sub <- mat[, colnames(mat) %in% c(f, t)]
         rownames(mat)[which(rowSums2(sub) == 2)]
       }
-    })) %>%
-    unnest(cols = "sample") %>%
-    filter(sample %in% multipletName) %>%
+    })) |>
+    unnest(cols = "sample") |>
+    filter(sample %in% multipletName) |>
     select(sample, everything())
   
   if(nrow(data) == 0) return(tibble(sample = multipletName, from = NA, to = NA))
@@ -630,10 +630,10 @@ setMethod("getCellsForMultiplet", "CIMseqSwarm", function(
   
   getEdgesForMultiplet(
     swarm, singlets, multiplets, multipletName, drop = drop
-  ) %>%
-    mutate(cells = map2(from, to, \(x, y) c(x, y))) %>%
-    select(!all_of(c("from", "to"))) %>%
-    unnest(cols = "cells") %>%
+  ) |>
+    mutate(cells = map2(from, to, \(x, y) c(x, y))) |>
+    select(!all_of(c("from", "to"))) |>
+    unnest(cols = "cells") |>
     distinct()
 })
 
@@ -829,7 +829,7 @@ setMethod("calculateInteractionDE",
             padj < alpha & log2FC < 0 ~ "down",
             TRUE ~ "ns"
         )
-    ) %>%
+    ) |>
     dplyr::arrange(.data$padj, dplyr::desc(abs(.data$log2FC)))
 })
 

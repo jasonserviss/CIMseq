@@ -61,14 +61,14 @@ S7::method(plotData, S7::new_S3_class("ggraph")) <- function(
 #' @export
 
 convertToERCC <- function(ercc, singlets, multiplets) {
-  estimateCells(singlets, multiplets, warning = FALSE) %>%
-  select(all_of(c("sampleType", "frac.ercc"))) %>%
-  filter(.data$sampleType == "Singlet") %>%
-  pull("frac.ercc") %>%
-  median(na.rm = TRUE) %>%
-  multiply_by(100) %>%
-  divide_by(ercc)
+  med_ercc <- estimateCells(singlets, multiplets, warning = FALSE) |>
+    filter(.data$sampleType == "Singlet") |>
+    pull("frac.ercc") |>
+    median(na.rm = TRUE)
+    
+  (med_ercc * 100) / ercc
 }
+
 
 #' coloursFromTargets
 #'
@@ -104,19 +104,19 @@ coloursFromTargets <- function(
   markers <- sort(markers)
   pal <- pal[1:length(markers)]
   
-  counts[rownames(counts) %in% markers, , drop = FALSE] %>%
-    matrix_to_tibble("geneName") %>%
+  counts[rownames(counts) %in% markers, , drop = FALSE] |>
+    matrix_to_tibble("geneName") |>
     tidyr::pivot_longer(
       cols = -dplyr::all_of("geneName"),
       names_to = "Sample",
       values_to = "count"
-    ) %>%
+    ) |>
     # normalize
-    dplyr::group_by(.data$geneName) %>%
-    dplyr::mutate(normalized = normalizeVec(.data$count)) %>%
-    dplyr::ungroup() %>%
+    dplyr::group_by(.data$geneName) |>
+    dplyr::mutate(normalized = normalizeVec(.data$count)) |>
+    dplyr::ungroup() |>
     # calculate fraction
-    dplyr::group_by(.data$Sample) %>%
+    dplyr::group_by(.data$Sample) |>
     dplyr::mutate(
       fraction = .data$normalized / sum(.data$normalized),
       fraction = dplyr::if_else(
@@ -124,11 +124,11 @@ coloursFromTargets <- function(
         1 / dplyr::n(),
         .data$fraction
       )
-    ) %>%
+    ) |>
     # setup initial hex colors
-    dplyr::arrange(.data$geneName) %>%
-    dplyr::mutate(colint = pal) %>%
-    dplyr::ungroup() %>%
+    dplyr::arrange(.data$geneName) |>
+    dplyr::mutate(colint = pal) |>
+    dplyr::ungroup() |>
     # convert to rgb and calculate new colors
     dplyr::mutate(
       rgb = purrr::pmap(
@@ -138,16 +138,16 @@ coloursFromTargets <- function(
           tibble::tibble(col = c("r", "g", "b"), val = vals)
         }
       )
-    ) %>%
-    tidyr::unnest(cols = "rgb") %>%
-    dplyr::group_by(.data$Sample, .data$col) %>%
-    dplyr::summarize(sumRGB = sum(.data$val) / 256, .groups = "drop") %>%
-    tidyr::pivot_wider(names_from = "col", values_from = "sumRGB") %>%
+    ) |>
+    tidyr::unnest(cols = "rgb") |>
+    dplyr::group_by(.data$Sample, .data$col) |>
+    dplyr::summarize(sumRGB = sum(.data$val) / 256, .groups = "drop") |>
+    tidyr::pivot_wider(names_from = "col", values_from = "sumRGB") |>
     # convert back to hex
     dplyr::mutate(
       Colour = grDevices::rgb(red = .data$r, green = .data$g, blue = .data$b)
-    ) %>%
-    dplyr::select(-dplyr::all_of(c("b", "g", "r"))) %>%
+    ) |>
+    dplyr::select(-dplyr::all_of(c("b", "g", "r"))) |>
     # fix factor levels so ggplot legend will cooperate
     #https://community.rstudio.com/t/drop-false-with-scale-fill-identity/5163/2
     dplyr::mutate(
@@ -253,26 +253,28 @@ longFormConnections <- function(
   getEdgesForMultiplet(
     swarm, singlets, multiplets, rownames(fractions), 
     theoretical.max = theoretical.max
-  ) %>%
+  ) |>
     #add connectionID
     dplyr::mutate(
       tmp = paste0(
         sample, " ", pmin(from, to), "-",
         sample, " ", pmax(from, to)
       )
-    ) %>%
-    dplyr::mutate(sub = as.numeric(readr::parse_factor(tmp, levels = unique(tmp)))) %>%
-    dplyr::select(-tmp) %>%
-    dplyr::mutate(super = dplyr::row_number()) %>%
-    tidyr::unite(connectionID, super, sub, sep = ".") %>%
+    ) |>
+    dplyr::mutate(
+      sub = as.numeric(readr::parse_factor(tmp, levels = unique(tmp)))
+    ) |>
+    dplyr::select(-tmp) |>
+    dplyr::mutate(super = dplyr::row_number()) |>
+    tidyr::unite(connectionID, super, sub, sep = ".") |>
     #reformat
-    tidyr::gather(direction, class, -sample, -connectionID) %>%
-    dplyr::select(-direction) %>%
+    tidyr::gather(direction, class, -sample, -connectionID) |>
+    dplyr::select(-direction) |>
     #add classes
-    dplyr::group_by(connectionID) %>%
-    dplyr::mutate(from = class[1], to = class[2]) %>%
-    dplyr::ungroup() %>%
-    tidyr::unite(connectionName, from, to, remove = FALSE, sep = "--") %>%
+    dplyr::group_by(connectionID) |>
+    dplyr::mutate(from = class[1], to = class[2]) |>
+    dplyr::ungroup() |>
+    tidyr::unite(connectionName, from, to, remove = FALSE, sep = "--") |>
     #add fractions
     dplyr::mutate(frac = fractions[cbind(sample, class)])
 }

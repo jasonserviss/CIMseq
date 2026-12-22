@@ -208,8 +208,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
 }
 
 .processSwarm <- function(opt.out, cn, rn, norm) {
-  par <- map(opt.out, 1) %>%
-    do.call("rbind", .)
+  par <- do.call("rbind", map(opt.out, 1))
   
   if(norm) {par <- par * 1 / rowSums(par)}
   colnames(par) <- sort(cn)
@@ -232,7 +231,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   position <- NULL
   stats <- map(opt.out, 6)
 
-  tibble(
+  tibble::tibble(
     sample = rn,
     iteration = map(stats, function(x) x$it),
     error = map(stats, function(x) x$error),
@@ -240,14 +239,14 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
     position = map(stats, function(x) {
       map(x$x, function(y) t(y) * 1/colSums(y))
     })
-  ) %>%
-    tidyr::unnest(cols = c("iteration", "error", "fitness", "position")) %>%
-    mutate(position = map(position, function(x) {
-      x %>%
-      as.data.frame() %>%
-      setNames(cn) %>%
-      as_tibble() %>%
-      add_column(swarmMemberID = 1:nrow(.), .before = 1)
+  ) |>
+    tidyr::unnest(cols = c("iteration", "error", "fitness", "position")) |>
+    dplyr::mutate(position = map(position, function(x) {
+      df <- x |>
+        as.data.frame() |>
+        setNames(cn) |>
+        tibble::as_tibble()
+      add_column(df, swarmMemberID = seq_len(nrow(df)), .before = 1)
     }))
 }
 
@@ -491,21 +490,18 @@ adjustFractions <- function(
     }, numeric(1))
   } else {
     #calculate median cell number per singlet class
-    cnc <- cellNumberPerClass(singlets, multiplets) %>%
-      {setNames(pull(., medianCellNumber), pull(., class))}
-    
+    cnc_df <- cellNumberPerClass(singlets, multiplets)
+    cnc <- setNames(cnc_df$medianCellNumber, cnc_df$class)
     cnc <- cnc[match(colnames(fractions), names(cnc))]
-    if(!identical(names(cnc), colnames(fractions))) stop("cnc name mismatch")
+    if (!identical(names(cnc), colnames(fractions))) stop("cnc name mismatch")
   }
   
   #calculate cell number per multiplet
-  cnm <- estimateCells(
+  cnm_df <- estimateCells(
     singlets, multiplets, theoretical.max, cells.per.multiplet = cellspm
-  ) %>%
-    filter(sampleType == "Multiplet") %>%
-    {setNames(pull(., estimatedCellNumber), pull(., sample))}
+  ) |> filter(sampleType == "Multiplet")
   
-  cnm <- cnm[match(rownames(fractions), names(cnm))]
+  cnm <- setNames(cnm_df$estimatedCellNumber, cnm_df$sample)
   if(!identical(names(cnm), rownames(fractions))) stop("cnm name mismatch")
   
   # adjust fractions

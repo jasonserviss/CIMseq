@@ -82,7 +82,6 @@ plotUnsupervisedMarkers(
     names_to = "gene", 
     values_to = "value"
   ) |>
-  #gather(gene, value, -Sample, -(`Sample type`:Colour)) |>
   group_by(Sample) |>
   mutate(`Mean(markers)` = mean(value)) |>
   ungroup() |>

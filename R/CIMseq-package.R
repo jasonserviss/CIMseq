@@ -36,7 +36,7 @@
 #' @import ggplot2
 #' @import ggraph
 #' @import methods
-#' @importFrom dplyr "%>%" all_of arrange bind_cols bind_rows case_when desc
+#' @importFrom dplyr all_of arrange bind_cols bind_rows case_when desc
 #'   distinct enquo everything filter full_join group_by if_else inner_join
 #'   left_join mutate mutate_if n ntile pull quo_name rename right_join
 #'   row_number select slice_head summarise summarize ungroup
@@ -70,8 +70,6 @@
 
 "_PACKAGE"
 
-## quiets concerns of R CMD check re: the .'s that appear in pipelines
-if (getRversion() >= "2.15.1") utils::globalVariables(c("."))
 globalVariables("nodes") # tidygraph activate
 globalVariables("edges") # tidygraph activate
 

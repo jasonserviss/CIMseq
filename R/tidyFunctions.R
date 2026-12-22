@@ -60,10 +60,10 @@ matrix_to_tibble <- function(data, rowname = "rowname", drop = FALSE) {
   
   rownames(data) <- NULL
   
-  data %>%
-  as.data.frame(stringsAsFactors = FALSE) %>%
-  add_column(!! quo_name(rn.quo) := rn, .before = 1) %>%
-  as_tibble(.name_repair = "unique_quiet")
+  data |>
+    as.data.frame(stringsAsFactors = FALSE) |>
+    add_column(!! quo_name(rn.quo) := rn, .before = 1) |>
+    as_tibble(.name_repair = "unique_quiet")
 }
 
 #' normalizeVec
@@ -101,9 +101,9 @@ normalizeVec <- function(vec) {
 #' @export
 
 tidySinglets <- function(singlets) {
-  getData(singlets, "dim.red") %>%
-    matrix_to_tibble(., "sample") %>%
-    mutate('classification' = getData(singlets, "classification")) %>%
+  getData(singlets, "dim.red") |>
+    matrix_to_tibble("sample") |>
+    mutate('classification' = getData(singlets, "classification")) |>
     rename(
       all_of(c(`dim.red dim 1` = "V1", `dim.red dim 2` = "V2"))
     )
@@ -127,35 +127,9 @@ tidySinglets <- function(singlets) {
 tidySwarm <- function(swarm) {
   fractions <- getData(swarm, "fractions")
   names <- colnames(fractions)
-  fractions %>%
-    matrix_to_tibble("sample") %>%
-    mutate('costs' = getData(swarm, "costs")) %>%
-    mutate('convergence' = getData(swarm, "convergence")) %>%
+  fractions |>
+    matrix_to_tibble("sample") |>
+    mutate('costs' = getData(swarm, "costs")) |>
+    mutate('convergence' = getData(swarm, "convergence")) |>
     nest(fractions = all_of(names))
 }
-
-#' divide_by
-#'
-#' Facilitates division in pipes and "avoids wrong number of arguments to"
-#' complaint by check. Adopted from magrittr:
-#' \url{https://github.com/tidyverse/magrittr/blob/master/R/aliases.R#L93-L96}
-#'
-#' @name divide_by
-#' @rdname divide_by
-#' @author Jason T. Serviss
-#' @export
-
-divide_by <- `/`
-
-#' multiply_by
-#'
-#' Facilitates multiplication in pipes and "avoids wrong number of arguments to"
-#' complaint by check. Adopted from magrittr:
-#' \url{https://github.com/tidyverse/magrittr/blob/master/R/aliases.R#L82-L85}
-#'
-#' @name multiply_by
-#' @rdname multiply_by
-#' @author Jason T. Serviss
-#' @export
-
-multiply_by <- `*`

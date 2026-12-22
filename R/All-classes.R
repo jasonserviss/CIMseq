@@ -298,7 +298,7 @@ setMethod("c", c("CIMseqSwarm"), function(x, ...){
   cn <- lapply(objs, function(x) colnames(getData(x, "fractions")))
   if(length(unique(cn)) != 1) stop("Classes do not match. Cannot concatenate.")
   
-  frac <- lapply(objs, getData, "fractions") %>% do.call("rbind", .)
+  frac <- do.call("rbind", lapply(objs, getData, "fractions"))
   si <- lapply(objs, getData, "singlet.idx")
   if(length(unique(si)) == 1) {
     si <- si[[1]]
@@ -314,11 +314,11 @@ setMethod("c", c("CIMseqSwarm"), function(x, ...){
   
   new("CIMseqSwarm",
     fractions = frac,
-    costs = lapply(objs, getData, "costs") %>% do.call("c", .),
-    convergence = lapply(objs, getData, "convergence") %>% do.call("c", .),
-    stats = lapply(objs, getData, "stats") %>% do.call("bind_rows", .),
+    costs = do.call("c", lapply(objs, getData, "costs")),
+    convergence = do.call("c", lapply(objs, getData, "convergence")),
+    stats = do.call("bind_rows", lapply(objs, getData, "stats")),
     singlet.idx = si,
-    arguments = lapply(objs, getData, "arguments") %>% do.call("bind_rows", .),
+    arguments = do.call("bind_rows", lapply(objs, getData, "arguments")),
     cells.per.multiplet = cpm
   )
 })

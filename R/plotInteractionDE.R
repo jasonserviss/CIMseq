@@ -44,7 +44,7 @@ setMethod("plotInteractionDE", "data.frame", function(
     stop(paste0("Missing required columns in 'de': ", missing_cols))
   }
 
-  plot_df <- de %>%
+  plot_df <- de |>
     dplyr::mutate(
       status = dplyr::case_when(
         .data$padj < alpha & .data$log2FC >= log2fc.cut ~ "up",
@@ -55,9 +55,9 @@ setMethod("plotInteractionDE", "data.frame", function(
       neg_log10_padj = -log10(pmax(.data$padj, .Machine$double.xmin))
     )
 
-  label_df <- plot_df %>%
-    dplyr::filter(.data$status != "ns") %>%
-    dplyr::arrange(.data$padj, dplyr::desc(abs(.data$log2FC))) %>%
+  label_df <- plot_df |>
+    dplyr::filter(.data$status != "ns") |>
+    dplyr::arrange(.data$padj, dplyr::desc(abs(.data$log2FC))) |>
     dplyr::slice_head(n = n.label)
 
   pair_title <- paste0(unique(plot_df$from), " -- ", unique(plot_df$to))

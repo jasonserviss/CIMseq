@@ -17,7 +17,6 @@ export(cellNumberPerClass)
 export(col40)
 export(convertToERCC)
 export(countsPerClass)
-export(divide_by)
 export(erccPerClass)
 export(estimateCells)
 export(estimateTotalConnections)
@@ -29,7 +28,6 @@ export(getEdgesForMultiplet)
 export(getMultipletsForEdge)
 export(matrix_to_tibble)
 export(means.dim.red)
-export(multiply_by)
 export(namedListToTibble)
 export(normalizeVec)
 export(pearsonsDist)
@@ -94,7 +92,6 @@ importFrom(Seurat,
   Idents
 )
 importFrom(dplyr,
-  "%>%",
   all_of,
   arrange,
   bind_cols,
