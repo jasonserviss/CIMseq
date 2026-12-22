@@ -52,10 +52,10 @@ test_that("check that tidySwarm outputs the expected result", {
     HOS = c(0L, 0L, 0L)
   )
   
-  output <- tidySwarm(CIMseqSwarm_test) %>%
-    unnest(cols = "fractions") %>%
-    mutate_if(is.numeric, round) %>%
-    mutate(costs = unname(costs)) %>%
+  output <- tidySwarm(CIMseqSwarm_test) |>
+    unnest(cols = "fractions") |>
+    dplyr::mutate(dplyr::across(dplyr::where(is.numeric), round)) |>
+    mutate(costs = unname(costs)) |>
     mutate(convergence = unname(convergence))
   
   expect_equal(expected, output)

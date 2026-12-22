@@ -36,10 +36,10 @@
 #' @import ggplot2
 #' @import ggraph
 #' @import methods
-#' @importFrom dplyr all_of arrange bind_cols bind_rows case_when desc
-#'   distinct enquo everything filter full_join group_by if_else inner_join
-#'   left_join mutate mutate_if n ntile pull quo_name rename right_join
-#'   row_number select slice_head summarise summarize ungroup
+#' @importFrom dplyr across all_of arrange bind_cols bind_rows case_when desc
+#'   distinct everything filter full_join group_by if_else inner_join
+#'   left_join mutate n ntile pull rename right_join
+#'   row_number select slice_head summarise summarize ungroup where
 #' @importFrom future.apply future_lapply
 #' @importFrom ggthemes scale_colour_economist theme_few
 #' @importFrom graphics frame layout par
@@ -51,7 +51,7 @@
 #'   pmap_chr pmap_dbl reduce set_names
 #' @importFrom Rcpp evalCpp
 #' @importFrom readr parse_factor
-#' @importFrom rlang "!!" ":=" .data
+#' @importFrom rlang ":=" .data
 #' @importFrom Rtsne Rtsne
 #' @importFrom S4Vectors show
 #' @importFrom S7 "method<-" class_data.frame new_S3_class new_generic
@@ -62,8 +62,8 @@
 #' @importFrom tibble add_column as_tibble column_to_rownames is_tibble
 #'   rownames_to_column tibble
 #' @importFrom tidygraph activate as_tbl_graph
-#' @importFrom tidyr gather nest pivot_longer pivot_wider replace_na separate
-#'   spread unite unnest
+#' @importFrom tidyr nest pivot_longer pivot_wider replace_na separate
+#'   unite unnest
 #' @importFrom utils combn head
 #' @importFrom viridis scale_colour_viridis viridis
 #' @useDynLib CIMseq

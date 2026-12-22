@@ -268,7 +268,11 @@ longFormConnections <- function(
     dplyr::mutate(super = dplyr::row_number()) |>
     tidyr::unite(connectionID, super, sub, sep = ".") |>
     #reformat
-    tidyr::gather(direction, class, -sample, -connectionID) |>
+    tidyr::pivot_longer(
+      cols = -c("sample", "connectionID"),
+      names_to = "direction",
+      values_to = "class"
+    ) |>
     dplyr::select(-direction) |>
     #add classes
     dplyr::group_by(connectionID) |>

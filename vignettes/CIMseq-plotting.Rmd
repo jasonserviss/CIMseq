@@ -91,7 +91,7 @@ plotUnsupervisedMarkers(
   geom_point(aes(`dim.red dim 1`, `dim.red dim 2`, colour = `Mean(markers)`)) +
   viridis::scale_colour_viridis(option = "E") +
   theme_few() +
-  theme(legend.position = "top", legend.title.align = 0) +
+  theme(legend.position = "top", legend.title = element_text(hjust = 0)) +
   guides(colour = guide_colourbar(title.position = "top"))
 ```
 

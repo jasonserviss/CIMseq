@@ -55,7 +55,7 @@ setMethod(
     graph_from_data_frame(directed = FALSE) |>
     as_tbl_graph() |> #better if this could be done directly; avoids importing igraph
     activate(nodes) |>
-    rename('Class' = .data[["name"]]) |>
+    rename(Class = all_of("name")) |>
     #remove edges with 0 weight
     activate(edges) |>
     filter(.data[["weight"]] > 0) |>
@@ -83,7 +83,7 @@ setMethod(
     #change the color scale
     scale_colour_manual(name = "classification", values = col40()) +
     theme_few() +
-    theme(legend.position = "top", legend.title.align = 0.5) +
+    theme(legend.position = "top", legend.title = element_text(hjust = 0.5)) +
     guides(
       colour = guide_legend(title = "Classification", title.position = "top"),
       edge_width = guide_legend(title = "Weight", title.position = "top")
@@ -244,7 +244,7 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
     group_by(class) |> 
     summarize(start = min(position), end = max(position)) |> 
     arrange(match(class, colours$class)) |>
-    full_join(tibble(class = classOrder)) |>
+    full_join(tibble(class = classOrder), by = "class") |>
     replace_na(list(start = 1, end = 2)) |>
     as.data.frame() |>
     column_to_rownames("class")
@@ -475,13 +475,17 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
     matrix_to_tibble(drop = TRUE) |>
     add_column(gene = gNames, .before = 1) |>
     filter(gene %in% genes) |>
-    gather(syntheticMultipletID, syntheticValues, -gene) |>
+    tidyr::pivot_longer(
+      cols = -"gene",
+      names_to = "syntheticMultipletID",
+      values_to = "syntheticValues"
+    ) |>
     mutate(syntheticMultipletID = str_replace(
       syntheticMultipletID, "...(.*)", "\\1"
     )) |>
     add_column(sample = m)
   }) |>
-  reduce(bind_rows)
+  dplyr::bind_rows()
   
   #process real data and bind synthetic
   if(length(multipletsToPlot) == 1) {
@@ -490,13 +494,21 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
       setNames(multipletsToPlot) |>
       rownames_to_column("gene") |>
       as_tibble() |>
-      gather(sample, count, -gene) |>
+      tidyr::pivot_longer(
+        cols = -"gene",
+        names_to = "sample",
+        values_to = "count"
+      ) |>
       inner_join(synthetic, by = c("sample", "gene")) |>
       nest(syntheticData = c(syntheticMultipletID, syntheticValues))
   } else {
     data <- cpm[rownames(cpm) %in% genes, multipletsToPlot, drop = FALSE] |>
       matrix_to_tibble("gene") |>
-      gather(sample, count, -gene) |>
+      tidyr::pivot_longer(
+        cols = -"gene", 
+        names_to = "sample", 
+        values_to = "count"
+      ) |>
       inner_join(synthetic, by = c("sample", "gene")) |>
       nest(syntheticData = c(syntheticMultipletID, syntheticValues))
   }

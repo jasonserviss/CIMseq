@@ -133,13 +133,13 @@ test_that("check that estimateCells outputs the expected result", {
   
   #run function
   output <- estimateCells(CIMseqSinglets_test, CIMseqMultiplets_test)
-  firstRow <- output %>%
-    dplyr::slice(1) %>%
-    dplyr::select(frac.ercc:estimatedCellNumber) %>%
+  firstRow <- output |>
+    dplyr::slice(1) |>
+    dplyr::select(frac.ercc:estimatedCellNumber) |>
     round()
-  lastRow <- output %>%
-    dplyr::slice(nrow(output)) %>%
-    dplyr::select(frac.ercc:estimatedCellNumber) %>%
+  lastRow <- output |>
+    dplyr::slice(nrow(output)) |>
+    dplyr::select(frac.ercc:estimatedCellNumber) |>
     round()
   
   #test

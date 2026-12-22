@@ -425,10 +425,14 @@ calcResiduals <- function(
       
       matrix_to_tibble(matrix(-log10_mean, ncol = 1), drop = TRUE)
   }) |>
-    reduce(bind_cols) |>
+    dplyr::bind_cols() |>
     set_names(colnames(multiplets)) |>
     add_column(gene = rownames(multiplets), .before = 1) |>
-    gather(sample, residual, -gene)
+    tidyr::pivot_longer(
+      cols = -"gene",
+      names_to = "sample",
+      values_to = "residual"
+    )
 }
 
 # Reconstructs an (nGenes x nSyntheticMultiplets) matrix of synthetic multiplet
@@ -488,7 +492,10 @@ setMethod("getMultipletsForEdge", "CIMseqSwarm", function(
   swarm, singlets, multiplets, edges, theoretical.max = Inf, ...
 ){
   
-  edges <- mutate_if(edges, is.factor, as.character)
+  edges <- dplyr::mutate(
+    edges,
+    dplyr::across(dplyr::where(is.factor), as.character)
+  )
   fractions <- adjustFractions(
     singlets, multiplets, swarm, theoretical.max = theoretical.max
   )

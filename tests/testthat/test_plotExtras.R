@@ -66,7 +66,7 @@ test_that("check that longFormConnections outputs the expected result", {
     rep(sort(colnames(getData(CIMseqMultiplets_test, "counts"))), each = 4)
   )
   expect_equal(
-    output %>% group_by(sample, connectionID) %>% summarize(n = n()) %>% pull(n),
+    output |> group_by(sample, connectionID) |> summarize(n = n()) |> pull(n),
     rep(2, length(colnames(getData(CIMseqMultiplets_test, "counts"))) * 2)
   )
 })

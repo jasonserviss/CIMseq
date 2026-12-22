@@ -52,7 +52,11 @@ setMethod("plotSwarmPosition", "CIMseqSwarm", function(
   p <- getData(swarm, "stats") |>
     filter(sample %in% multiplet) |>
     tidyr::unnest(cols = "position") |>
-    gather(class, position, -(sample:swarmMemberID)) |>
+    tidyr::pivot_longer(
+      cols = -c(sample:swarmMemberID),
+      names_to = "class",
+      values_to = "position"
+    ) |>
     mutate(iteration = as.character(iteration)) |>
     mutate(
       iteration = parse_factor(
@@ -76,9 +80,7 @@ setMethod("plotSwarmPosition", "CIMseqSwarm", function(
       guides(
         fill = guide_legend(
           ncol = 8, title = "Class", title.position = "top", title.hjust = 0.5
-        ),
-        colour = FALSE
-      ) +
+        ), colour = "none") +
       labs(x = "Swarm position", y = "Density")
   p
   return(p)

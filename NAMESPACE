@@ -92,6 +92,7 @@ importFrom(Seurat,
   Idents
 )
 importFrom(dplyr,
+  across,
   all_of,
   arrange,
   bind_cols,
@@ -99,7 +100,6 @@ importFrom(dplyr,
   case_when,
   desc,
   distinct,
-  enquo,
   everything,
   filter,
   full_join,
@@ -108,11 +108,9 @@ importFrom(dplyr,
   inner_join,
   left_join,
   mutate,
-  mutate_if,
   n,
   ntile,
   pull,
-  quo_name,
   rename,
   right_join,
   row_number,
@@ -120,7 +118,8 @@ importFrom(dplyr,
   slice_head,
   summarise,
   summarize,
-  ungroup
+  ungroup,
+  where
 )
 importFrom(future.apply,future_lapply)
 importFrom(ggthemes,
@@ -162,7 +161,6 @@ importFrom(purrr,
 )
 importFrom(readr,parse_factor)
 importFrom(rlang,
-  "!!",
   ":=",
   .data
 )
@@ -193,13 +191,11 @@ importFrom(tidygraph,
   as_tbl_graph
 )
 importFrom(tidyr,
-  gather,
   nest,
   pivot_longer,
   pivot_wider,
   replace_na,
   separate,
-  spread,
   unite,
   unnest
 )

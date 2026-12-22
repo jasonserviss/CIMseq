@@ -27,7 +27,7 @@ test_that("check that .processSwarm returns the correct result", {
   cn <- paste0("c", 1:5)
   rn <- paste0("s", 1:3)
   opt.out <- list(list(1:5), list(2:6), list(3:7))
-  par <- map(opt.out, 1) %>% do.call("rbind", .)
+  par <- do.call("rbind", map(opt.out, 1))
   colnames(par) <- sort(cn)
   rownames(par) <- rn
   expect_identical(par, .processSwarm(opt.out, cn, rn, FALSE))
