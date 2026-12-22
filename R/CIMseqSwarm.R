@@ -48,7 +48,7 @@ NULL
 #' @param fractions matrix; The deconvolution results.
 #' @param costs numeric; The costs after optimization.
 #' @param convergence character; The convergence output from
-#' \code{\link{pso.2.0}}. One value per multiplet.
+#' \code{\link{.pso}}. One value per multiplet.
 #' @param stats tbl_df; The stats output from \code{\link{pso.2.0}}.
 #' @param arguments list; Arguments passed to the CIMseqSwarm function.
 #' @param x CIMseqSwarm; A CIMseqSwarm object.
@@ -132,7 +132,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   )
   
   #setup args for optimization
-  control <- list(maxit = maxiter, s = swarmsize, vectorize = TRUE)
+  control <- list(maxit = maxiter, s = swarmsize)
   control <- c(control, psoControl)
   if(report) {
     control <- c(control, list(
@@ -256,7 +256,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   n, control, swarm.init, ...
 ){
   oneMultiplet <- round(multiplets[, i])
-  pso.2.0(
+  .pso(
     par = fractions, fn = calculateCostBatch, oneMultiplet = oneMultiplet,
     singletSubset = singletSubset, n = n, lower = 0, upper = 1,
     control = control, swarmInit = swarm.init, ...

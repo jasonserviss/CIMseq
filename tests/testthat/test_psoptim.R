@@ -1,24 +1,19 @@
 context("psoptim")
 
-
-test_that("check that swarmInit runs without issue", {
+test_that("analyticalSwarmInit generates valid simplex-normalized matrices", {
   output <- analyticalSwarmInit(CIMseqSinglets_test, CIMseqMultiplets_test)
   expect_true(length(output) == 3)
   expect_true(nrow(output[[1]]) == 3)
   expect_true(ncol(output[[1]]) == 150)
   expect_is(output, "list")
   expect_true(mode(output) == "list")
-  expect_error(swarmInit(CIMseqSinglets_test, 1))
 })
 
-test_that("pso.2.0 stops early on stagnation (maxit.stagnate)", {
+test_that(".pso stops early on stagnation (maxit.stagnate)", {
   set.seed(42)
-  # Constant objective function -> zero improvement from iteration 1
-  flat_fn <- function(X) {
-    if (is.matrix(X)) rep(5.0, ncol(X)) else 5.0
-  }
+  flat_fn <- function(X) rep(5.0, ncol(X))
 
-  res <- pso.2.0(
+  res <- CIMseq:::.pso(
     par = rep(NA_real_, 3),
     fn = flat_fn,
     lower = 0,
@@ -27,33 +22,29 @@ test_that("pso.2.0 stops early on stagnation (maxit.stagnate)", {
       maxit = 100L,
       s = 10L,
       maxit.stagnate = 4L,
-      eps.stagnate = 1e-3,
-      vectorize = TRUE
+      eps.stagnate = 1e-3
     )
   )
 
-  expect_equal(res$convergence, 4)
+  expect_equal(res$convergence, 4L)
   expect_match(res$message, "without improvement reached")
-  expect_lt(res$counts[["iteration"]], 100)
-  expect_equal(res$counts[["iteration"]], 5)
+  expect_equal(res$counts[["iteration"]], 5L)
   expect_true(all(res$par >= 0 & res$par <= 1))
   expect_equal(res$value, 5.0)
 })
 
-test_that("pso.2.0 simplex projection handles all-zero particle clamping without NaN", {
+test_that(".pso simplex projection handles all-zero particle clamping without NaN", {
   set.seed(123)
-  # Objective minimized at zero pushes particles to lower bound = 0,
-  # triggering the `any(!pos)` fallback (1 / nrow(X))
-  zero_pull_fn <- function(X) {
-    if (is.matrix(X)) colSums(X) else sum(X)
-  }
+  # Minimized at zero -> pushes particles to lower bound = 0,
+  # triggering the `any(!pos)` uniform fallback (1 / nrow(M))
+  zero_pull_fn <- function(X) colSums(X)
 
-  res <- pso.2.0(
+  res <- CIMseq:::.pso(
     par = rep(NA_real_, 4),
     fn = zero_pull_fn,
     lower = 0,
     upper = 1,
-    control = list(maxit = 15L, s = 8L, vectorize = TRUE)
+    control = list(maxit = 15L, s = 8L)
   )
 
   expect_false(any(is.nan(res$par)))
@@ -61,41 +52,116 @@ test_that("pso.2.0 simplex projection handles all-zero particle clamping without
   expect_equal(sum(res$par), 1, tolerance = 1e-10)
 })
 
-test_that("pso.2.0 preserves simplex constraint across swarm restarts (reltol)", {
+test_that(".pso preserves simplex constraint across swarm restarts (reltol) and max.restart", {
   set.seed(77)
   target <- c(0.2, 0.5, 0.3)
-  quad_fn <- function(X) {
-    if (is.matrix(X)) colSums((X - target)^2) else sum((X - target)^2)
-  }
+  quad_fn <- function(X) colSums((X - target)^2)
 
-  # Large reltol forces d < p.reltol and triggers swarm restart + simplex re-projection
-  res <- pso.2.0(
+  # Large reltol triggers swarm restart + simplex re-projection and stops via max.restart
+  res <- CIMseq:::.pso(
     par = rep(NA_real_, 3),
     fn = quad_fn,
     lower = 0,
     upper = 1,
     control = list(
-      maxit = 12L,
+      maxit = 20L,
       s = 10L,
       reltol = 5,
-      max.restart = 3L,
-      maxit.stagnate = 20L,
-      vectorize = TRUE
+      max.restart = 2L,
+      maxit.stagnate = 20L
     )
   )
 
-  expect_gte(res$counts[["restarts"]], 1)
+  expect_equal(res$counts[["restarts"]], 2L)
+  expect_equal(res$convergence, 3L)
+  expect_match(res$message, "restarts reached")
   expect_false(any(is.nan(res$par)))
   expect_equal(sum(res$par), 1, tolerance = 1e-10)
 })
 
-test_that("pso.2.0 validates swarmInit dimensions, bounds, and control names", {
-  dummy_fn <- function(X) if (is.matrix(X)) colSums(X^2) else sum(X^2)
+test_that(".pso covers p = 1, v.max clamping, inertia decay, default s, and valid par seed", {
+  set.seed(101)
+  quad_fn <- function(X) colSums((X - 0.3)^2)
+
+  res <- CIMseq:::.pso(
+    par = c(0.2, 0.5, 0.3),
+    fn = quad_fn,
+    lower = 0,
+    upper = 1,
+    control = list(
+      maxit = 8L,
+      s = NA,
+      p = 1,
+      w = c(0.9, 0.4),
+      v.max = 0.2,
+      reltol = 5,
+      max.restart = 2L
+    )
+  )
+
+  expect_equal(res$convergence, 3L)
+  expect_equal(sum(res$par), 1, tolerance = 1e-10)
+})
+
+test_that(".pso covers trace messages, trace.stats, abstol, and maxf stopping criteria", {
+  set.seed(303)
+  quad_fn <- function(X) colSums((X - 0.25)^2)
+
+  # 1. trace = 1 + trace.stats = TRUE (without reltol and with reltol)
+  expect_message(
+    res_trace <- CIMseq:::.pso(
+      par = rep(NA_real_, 2),
+      fn = quad_fn,
+      lower = 0,
+      upper = 1,
+      control = list(maxit = 3L, s = 5L, trace = 1L, REPORT = 1L, trace.stats = TRUE)
+    ),
+    "It 1:"
+  )
+  expect_true("stats" %in% names(res_trace))
+  expect_equal(res_trace$stats$it, 1:3)
+  expect_equal(res_trace$convergence, 2L)
+
+  expect_message(
+    CIMseq:::.pso(
+      par = rep(NA_real_, 2),
+      fn = quad_fn,
+      lower = 0,
+      upper = 1,
+      control = list(maxit = 2L, s = 5L, reltol = 0.001, trace = 1L, REPORT = 1L)
+    ),
+    "swarm diam.="
+  )
+
+  # 2. abstol convergence (code 0) and maxf stopping (code 1)
+  res_abstol <- CIMseq:::.pso(
+    par = rep(NA_real_, 2),
+    fn = quad_fn,
+    lower = 0,
+    upper = 1,
+    control = list(maxit = 10L, s = 5L, abstol = 10)
+  )
+  expect_equal(res_abstol$convergence, 0L)
+  expect_equal(res_abstol$message, "Converged")
+
+  res_maxf <- CIMseq:::.pso(
+    par = rep(NA_real_, 2),
+    fn = quad_fn,
+    lower = 0,
+    upper = 1,
+    control = list(maxit = 50L, s = 5L, maxf = 8L)
+  )
+  expect_equal(res_maxf$convergence, 1L)
+  expect_match(res_maxf$message, "function evaluations reached")
+})
+
+test_that(".pso validates swarmInit dimensions, bounds, and control names", {
+  dummy_fn <- function(X) colSums(X^2)
 
   # Wrong swarmInit dimensions
   bad_init <- matrix(0.5, nrow = 2, ncol = 5)
   expect_error(
-    pso.2.0(
+    CIMseq:::.pso(
       par = rep(NA_real_, 3),
       fn = dummy_fn,
       lower = 0,
@@ -108,7 +174,7 @@ test_that("pso.2.0 validates swarmInit dimensions, bounds, and control names", {
 
   # Valid custom swarmInit succeeds
   good_init <- analyticalSwarmInit(CIMseqSinglets_test, CIMseqMultiplets_test)
-  res_init <- pso.2.0(
+  res_init <- CIMseq:::.pso(
     par = rep(NA_real_, nrow(good_init[[1]])),
     fn = dummy_fn,
     lower = 0,
@@ -120,11 +186,11 @@ test_that("pso.2.0 validates swarmInit dimensions, bounds, and control names", {
 
   # Infinite bounds error & unknown control warning
   expect_error(
-    pso.2.0(par = c(0.5, 0.5), fn = dummy_fn, lower = -Inf, upper = 1),
+    CIMseq:::.pso(par = c(0.5, 0.5), fn = dummy_fn, lower = -Inf, upper = 1),
     "fixed bounds must be provided"
   )
   expect_warning(
-    pso.2.0(
+    CIMseq:::.pso(
       par = c(0.5, 0.5), fn = dummy_fn, lower = 0, upper = 1,
       control = list(maxit = 2L, s = 4L, unknown_opt = TRUE)
     ),

@@ -124,7 +124,7 @@ which a report should be generated.}
 \item{costs}{numeric; The costs after optimization.}
 
 \item{convergence}{character; The convergence output from
-\code{\link{pso.2.0}}. One value per multiplet.}
+\code{\link{.pso}}. One value per multiplet.}
 
 \item{stats}{tbl_df; The stats output from \code{\link{pso.2.0}}.}
 
