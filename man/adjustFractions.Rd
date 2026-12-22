@@ -2,7 +2,7 @@
 % Please edit documentation in R/CIMseqSwarm.R
 \name{adjustFractions}
 \alias{adjustFractions}
-\title{adjustFractions}
+\title{Estimate Discrete Cell Counts and Presence/Absence from Deconvolution Fractions}
 \usage{
 adjustFractions(
   singlets,
@@ -15,38 +15,75 @@ adjustFractions(
 )
 }
 \arguments{
-\item{singlets}{CIMseqSinglets; A CIMseqSinglets object.}
+\item{singlets}{CIMseqSinglets; A \code{\link{CIMseqSinglets}} object.}
 
-\item{multiplets}{CIMseqMultiplets; A CIMseqMultiplets object.}
+\item{multiplets}{CIMseqMultiplets; A \code{\link{CIMseqMultiplets}} object.}
 
-\item{swarm}{CIMseqSwarm or matrix; A CIMseqSwarm object or a matrix of 
-fractions.}
+\item{swarm}{CIMseqSwarm or matrix; A \code{\link{CIMseqSwarm}} object or a
+numeric matrix of deconvolution fractions (multiplets \eqn{\times} cell types).}
 
-\item{binary}{logical; Indicates if adjusted fractions should be returned as
-binary values.}
+\item{binary}{logical; If \code{TRUE} (default), returns an integer binary
+incidence matrix (\code{0L}/\code{1L}) indicating cell-type presence above
+\code{min.cells}. If \code{FALSE}, returns rounded estimated cell counts per
+class.}
 
-\item{theoretical.max}{integer; See \code{\link{estimateCells}}.}
+\item{theoretical.max}{numeric; Upper bound on estimated cells per multiplet
+passed to \code{\link{estimateCells}} (default \code{Inf}).}
 
-\item{min.cells}{numeric; threshold specifying the minimum estimated cell
+\item{min.cells}{numeric; Threshold specifying the minimum estimated cell
 count required to call a cell type present when \code{binary = TRUE}
 (default \code{0.5}, equivalent to standard rounding). Lowering this
 value (e.g., \code{0.35}) can recover minor partner cell types in noisy
 or UMI-based datasets without ERCC spike-in controls.}
 
-\item{...}{additional arguments to pass on}
+\item{...}{Additional arguments (currently unused).}
 }
 \value{
-Adjusted fractions matrix.
+A numeric or integer matrix with dimensions matching the deconvolution
+  fractions matrix (multiplets as rows, cell types as columns), containing
+  either binary presence indicators (\code{binary = TRUE}) or rounded
+  estimated cell counts (\code{binary = FALSE}).
 }
 \description{
-Transforms continious fractions into a binary martix where 1 indicates a
-connection between classes.
+Rescales continuous deconvolution fractions by cell-type-specific RNA content
+and total estimated cells per multiplet to infer integer cell counts or a
+binary cell-type presence/absence matrix.
+}
+\details{
+Because different cell types vary in total mRNA content, raw deconvolution
+fractions reflect transcript proportions rather than cell proportions.
+\code{adjustFractions} converts transcript fractions into cell counts in
+three steps:
+\enumerate{
+  \item \strong{Cell-size normalization:} Each cell type's fraction is
+    divided by its relative cellular RNA content (estimated from median ERCC
+    spike-in fractions via \code{\link{cellNumberPerClass}}, or from median
+    total UMI counts relative to the global singlet median when
+    \code{counts.ercc} is empty) and renormalized to sum to 1 per multiplet.
+  \item \strong{Multiplet scaling:} Renormalized cell fractions are
+    multiplied by the estimated total number of cells in each multiplet
+    obtained from \code{\link{estimateCells}}.
+  \item \strong{Discretization:} When \code{binary = TRUE}, entries
+    greater than or equal to \code{min.cells} are coded as \code{1L}
+    (present) and \code{0L} otherwise. When \code{binary = FALSE},
+    estimated cell counts are rounded to the nearest integer.
+}
 }
 \examples{
+# Binary presence/absence matrix (default)
+adj_bin <- adjustFractions(
+  CIMseqSinglets_test, CIMseqMultiplets_test, CIMseqSwarm_test
+)
 
-#use demo data
-
-
+# Estimated integer cell counts per class
+adj_counts <- adjustFractions(
+  CIMseqSinglets_test, CIMseqMultiplets_test, CIMseqSwarm_test,
+  binary = FALSE
+)
+}
+\seealso{
+\code{\link{estimateCells}}, \code{\link{cellNumberPerClass}},
+  \code{\link{calculateEdgeStats}}
 }
 \author{
 Jason T. Serviss

@@ -80,7 +80,7 @@ fractions on the probability simplex directly from class mean profiles.}
 
 \item{maxiter}{integer; The maximum optimization iterations.}
 
-\item{swarmsize}{integer; The number of swarm particals.}
+\item{swarmsize}{integer; The number of swarm particles.}
 
 \item{nSyntheticMultiplets}{Numeric; Value indicating the number of synthetic
 multiplets to generate during deconvolution.}
@@ -91,9 +91,9 @@ multiplets to generate during deconvolution.}
 
 \item{cells.per.multiplet}{integer; See \code{\link{estimateCells}}.}
 
-\item{singlet.idx}{list; Indexes indicating singlets that were subset to
-synthesize synthetic multiplets. Facilitates recreation of the synthetic
-multiplets downstream.}
+\item{singlet.idx}{list; Singlet indexes to be used to choose singlets and
+synthesize synthetic multiplets. Facilitates using the same synthetic set
+e.g. with repeated runs or permutation.}
 
 \item{swarm.init}{Optional list of numeric initialization matrices (one per
 multiplet, each of dimension \eqn{K \times S} where \eqn{K} is the number

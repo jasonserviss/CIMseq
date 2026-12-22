@@ -9,10 +9,10 @@ matrix_to_tibble(data, rowname = "rowname", drop = FALSE)
 \arguments{
 \item{data}{matrix; The matrix to be converted.}
 
-\item{rowname}{character; Length 1 vector indicating the colname that
-rownames should have upon tibble conversion.}
+\item{rowname}{character; Length 1 vector indicating the column name that
+row names should have upon tibble conversion.}
 
-\item{drop}{logical; indicated if rownames should be dropped.
+\item{drop}{logical; indicates if rownames should be dropped.
 Default = FALSE.}
 }
 \description{

@@ -12,4 +12,6 @@
 # Aider files
 ^\.aider.*
 ^CONVENTIONS\.md$
+^CODEBASE_DIGEST\.md$
+
 ^\.github$

@@ -26,7 +26,7 @@ calculateCosts(singlets, multiplets, swarm, ...)
 Costs
 }
 \description{
-Calculates cost outside of pso using R instead of C++. Convience function.
+Calculates cost outside of PSO using R instead of C++. Convenience function.
 }
 \examples{
 

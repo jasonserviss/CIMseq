@@ -19,7 +19,7 @@ NULL
 #'   expectation-maximization updates are used to solve for cell-type
 #'   fractions on the probability simplex directly from class mean profiles.
 #' @param maxiter integer; The maximum optimization iterations.
-#' @param swarmsize integer; The number of swarm particals.
+#' @param swarmsize integer; The number of swarm particles.
 #' @param nSyntheticMultiplets Numeric; Value indicating the number of synthetic
 #'  multiplets to generate during deconvolution.
 #' @param seed integer; Seed to set before running.
@@ -353,33 +353,68 @@ appropriateSinglets <- function(
   out
 }
 
-#' adjustFractions
+#' Estimate Discrete Cell Counts and Presence/Absence from Deconvolution Fractions
 #'
-#' Transforms continious fractions into a binary martix where 1 indicates a
-#' connection between classes.
+#' Rescales continuous deconvolution fractions by cell-type-specific RNA content
+#' and total estimated cells per multiplet to infer integer cell counts or a
+#' binary cell-type presence/absence matrix.
+#'
+#' @details
+#' Because different cell types vary in total mRNA content, raw deconvolution
+#' fractions reflect transcript proportions rather than cell proportions.
+#' \code{adjustFractions} converts transcript fractions into cell counts in
+#' three steps:
+#' \enumerate{
+#'   \item \strong{Cell-size normalization:} Each cell type's fraction is
+#'     divided by its relative cellular RNA content (estimated from median ERCC
+#'     spike-in fractions via \code{\link{cellNumberPerClass}}, or from median
+#'     total UMI counts relative to the global singlet median when
+#'     \code{counts.ercc} is empty) and renormalized to sum to 1 per multiplet.
+#'   \item \strong{Multiplet scaling:} Renormalized cell fractions are
+#'     multiplied by the estimated total number of cells in each multiplet
+#'     obtained from \code{\link{estimateCells}}.
+#'   \item \strong{Discretization:} When \code{binary = TRUE}, entries
+#'     greater than or equal to \code{min.cells} are coded as \code{1L}
+#'     (present) and \code{0L} otherwise. When \code{binary = FALSE},
+#'     estimated cell counts are rounded to the nearest integer.
+#' }
 #'
 #' @name adjustFractions
 #' @rdname adjustFractions
-#' @param singlets CIMseqSinglets; A CIMseqSinglets object.
-#' @param multiplets CIMseqMultiplets; A CIMseqMultiplets object.
-#' @param swarm CIMseqSwarm or matrix; A CIMseqSwarm object or a matrix of 
-#' fractions.
-#' @param binary logical; Indicates if adjusted fractions should be returned as
-#' binary values.
-#' @param theoretical.max integer; See \code{\link{estimateCells}}.
-#' @param min.cells numeric; threshold specifying the minimum estimated cell
+#' @param singlets CIMseqSinglets; A \code{\link{CIMseqSinglets}} object.
+#' @param multiplets CIMseqMultiplets; A \code{\link{CIMseqMultiplets}} object.
+#' @param swarm CIMseqSwarm or matrix; A \code{\link{CIMseqSwarm}} object or a
+#'   numeric matrix of deconvolution fractions (multiplets \eqn{\times} cell types).
+#' @param binary logical; If \code{TRUE} (default), returns an integer binary
+#'   incidence matrix (\code{0L}/\code{1L}) indicating cell-type presence above
+#'   \code{min.cells}. If \code{FALSE}, returns rounded estimated cell counts per
+#'   class.
+#' @param theoretical.max numeric; Upper bound on estimated cells per multiplet
+#'   passed to \code{\link{estimateCells}} (default \code{Inf}).
+#' @param min.cells numeric; Threshold specifying the minimum estimated cell
 #'   count required to call a cell type present when \code{binary = TRUE}
 #'   (default \code{0.5}, equivalent to standard rounding). Lowering this
 #'   value (e.g., \code{0.35}) can recover minor partner cell types in noisy
 #'   or UMI-based datasets without ERCC spike-in controls.
-#' @param ... additional arguments to pass on
-#' @return Adjusted fractions matrix.
+#' @param ... Additional arguments (currently unused).
+#' @return A numeric or integer matrix with dimensions matching the deconvolution
+#'   fractions matrix (multiplets as rows, cell types as columns), containing
+#'   either binary presence indicators (\code{binary = TRUE}) or rounded
+#'   estimated cell counts (\code{binary = FALSE}).
 #' @author Jason T. Serviss
+#' @seealso \code{\link{estimateCells}}, \code{\link{cellNumberPerClass}},
+#'   \code{\link{calculateEdgeStats}}
 #' @examples
+#' # Binary presence/absence matrix (default)
+#' adj_bin <- adjustFractions(
+#'   CIMseqSinglets_test, CIMseqMultiplets_test, CIMseqSwarm_test
+#' )
 #'
-#' #use demo data
-#'
-#'
+#' # Estimated integer cell counts per class
+#' adj_counts <- adjustFractions(
+#'   CIMseqSinglets_test, CIMseqMultiplets_test, CIMseqSwarm_test,
+#'   binary = FALSE
+#' )
 NULL
 
 #' @rdname adjustFractions
@@ -447,7 +482,7 @@ adjustFractions <- function(
 
 #' calculateCosts
 #'
-#' Calculates cost outside of pso using R instead of C++. Convience function.
+#' Calculates cost outside of PSO using R instead of C++. Convenience function.
 #'
 #' @name calculateCosts
 #' @rdname calculateCosts

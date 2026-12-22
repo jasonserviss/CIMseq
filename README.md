@@ -1,20 +1,11 @@
 CIM-seq
 ================
 
-<!-- badges: start -->
+[![R-CMD-check
+(master)](https://github.com/jasonserviss/CIMseq/actions/workflows/R-CMD-check.yaml/badge.svg?branch=master)](https://github.com/jasonserviss/CIMseq/actions/workflows/R-CMD-check.yaml?query=branch%3Amaster)
 
-[![Codecov test
-coverage](https://codecov.io/gh/jasonserviss/CIMseq/graph/badge.svg)](https://app.codecov.io/gh/jasonserviss/CIMseq)
-<!-- badges: end -->
-
-[![Codecov test
-coverage](https://codecov.io%3COWNER%3E/%3CREPO%3E/branch/master/graph/badge.svg)](https://codecov.io%3COWNER%3E/%3CREPO%3E?branch=master)
-
-Release build:
-<a href="https://travis-ci.com/jasonserviss/CIMseq"><img src="https://travis-ci.com/jasonserviss/CIMseq.svg?branch=master"></a>
-
-Devel build:
-<a href="https://travis-ci.com/jasonserviss/CIMseq"><img src="https://travis-ci.com/jasonserviss/CIMseq.svg?branch=devel"></a>
+[![R-CMD-check
+(devel)](https://github.com/jasonserviss/CIMseq/actions/workflows/R-CMD-check.yaml/badge.svg?branch=devel)](https://github.com/jasonserviss/CIMseq/actions/workflows/R-CMD-check.yaml?query=branch%3Adevel)
 
 Test coverage: [![Coverage
 status](https://codecov.io/gh/jasonserviss/CIMseq/branch/master/graph/badge.svg)](https://codecov.io/github/jasonserviss/CIMseq?branch=master)

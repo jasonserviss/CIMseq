@@ -219,7 +219,7 @@ calculateEdgeStats <- function(
     theoretical.max = theoretical.max
   )
 
-  #calcluate weight
+  #calculate weight
   edges <- .calculateWeight(adj)
 
   #calculate p-value
@@ -403,41 +403,41 @@ calculateEdgeStats <- function(
 #     mutate(pval = p.adjust(pval, 'fdr'))
 # }
 
-.calculateP.poisson <- function(
-  edges, mat, ...
-){
-  from <- to <- jp <- weight <- expected.edges <- NULL
-  #calculate total number of edges
-  total.edges <- sum(edges[, "weight"])
-  
-  #calculate expected edges
-  class.freq <- colSums2(mat) #multiplet estimated cell type frequency
-  names(class.freq) <- colnames(mat)
-  
-  allProbs <- expand.grid(
-    from = names(class.freq), to = names(class.freq),
-    stringsAsFactors = FALSE
-  ) %>%
-    filter(from != to) %>%
-    mutate(edges = map2_dbl(from, to, function(f, t) {
-      abs <- class.freq[names(class.freq) != t]
-      rel <- abs / sum(abs)
-      as.numeric(rel[f]) * class.freq[t]
-    }))
-  
-  edges <- mutate(edges, expected.edges = map2_dbl(from, to, function(f, t){
-    allProbs[allProbs$from == f & allProbs$to == t, "expected"]
-  }))
-  
-  #calculate p-value based on observed (weight) vs. expected (expected.edges)
-  edges <- mutate(edges, pval = ppois(
-    q = weight, lambda = expected.edges, lower.tail = FALSE
-  ))
-  
-  #calculate score = observed / expected
-  edges <- mutate(edges, score = weight / expected.edges)
-  edges
-}
+# .calculateP.poisson <- function(
+#   edges, mat, ...
+# ){
+#   from <- to <- jp <- weight <- expected.edges <- NULL
+#   #calculate total number of edges
+#   total.edges <- sum(edges[, "weight"])
+#   
+#   #calculate expected edges
+#   class.freq <- colSums2(mat) #multiplet estimated cell type frequency
+#   names(class.freq) <- colnames(mat)
+#   
+#   allProbs <- expand.grid(
+#     from = names(class.freq), to = names(class.freq),
+#     stringsAsFactors = FALSE
+#   ) %>%
+#     filter(from != to) %>%
+#     mutate(edges = map2_dbl(from, to, function(f, t) {
+#       abs <- class.freq[names(class.freq) != t]
+#       rel <- abs / sum(abs)
+#       as.numeric(rel[f]) * class.freq[t]
+#     }))
+#   
+#   edges <- mutate(edges, expected.edges = map2_dbl(from, to, function(f, t){
+#     allProbs[allProbs$from == f & allProbs$to == t, "expected"]
+#   }))
+#   
+#   #calculate p-value based on observed (weight) vs. expected (expected.edges)
+#   edges <- mutate(edges, pval = ppois(
+#     q = weight, lambda = expected.edges, lower.tail = FALSE
+#   ))
+#   
+#   #calculate score = observed / expected
+#   edges <- mutate(edges, score = weight / expected.edges)
+#   edges
+# }
 
 #' calcResiduals
 #'
@@ -531,7 +531,7 @@ calcResiduals <- function(
 #' @param theoretical.max integer; See \code{\link{estimateCells}}.
 #' @param ... additional arguments to pass on
 #' @return If the edges argument only includes one row, a vector of multiplet
-#'    names is returned. If several edges are interogated a list is returned
+#'    names is returned. If several edges are interrogated a list is returned
 #'    with one element per edge containing the names of the multiplets.
 #' @author Jason T. Serviss
 #' @examples

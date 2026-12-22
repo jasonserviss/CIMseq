@@ -40,9 +40,9 @@ namedListToTibble <- function(l) {
 #' @rdname matrix_to_tibble
 #' @author Jason T. Serviss
 #' @param data matrix; The matrix to be converted.
-#' @param rowname character; Length 1 vector indicating the colname that
-#'  rownames should have upon tibble conversion.
-#' @param drop logical; indicated if rownames should be dropped.
+#' @param rowname character; Length 1 vector indicating the column name that
+#'  row names should have upon tibble conversion.
+#' @param drop logical; indicates if rownames should be dropped.
 #'  Default = FALSE.
 #' @keywords matrix_to_tibble
 #' @examples

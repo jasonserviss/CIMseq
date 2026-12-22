@@ -8,7 +8,16 @@ Authors@R: c(
 Author: Jason T. Serviss [aut, cre],
   Martin Enge [aut]
 Maintainer: Jason T Serviss <jason.serviss@ki.se>
-Description: What the package does (one paragraph).
+Description: Provides a computational framework for Cell Interaction by
+    Multiplet Sequencing (CIM-seq) to infer direct physical cell-cell
+    interactions from single-cell RNA-seq data of partially dissociated
+    tissues. Deconvolves sequenced multiplets into constituent cell-type
+    proportions using either fast analytical Poisson Expectation-Maximization
+    or warm-started Monte Carlo particle swarm optimization, supporting both
+    full-length ERCC spike-in protocols and ERCC-free UMI droplet workflows.
+    Includes statistical enrichment testing via directional binomial and
+    degree-preserving permutation models, contact-induced differential
+    expression analysis, and visualization tools for tissue connectomes.
 LinkingTo: Rcpp, RcppArmadillo
 Depends: R (>= 4.1.0)
 Imports:
@@ -67,5 +76,5 @@ Collate:
     'show-methods.R'
     'testData.R'
     'tidyFunctions.R'
-    'utlis.R'
+    'utils.R'
     'zzz.R'

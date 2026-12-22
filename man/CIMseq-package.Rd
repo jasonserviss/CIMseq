@@ -2,20 +2,52 @@
 % Please edit documentation in R/CIMseq-package.R
 \docType{package}
 \name{CIMseq-package}
-\alias{CIMseq-package}
 \alias{CIMseq}
-\title{A package for analyzing tissue spatiality in scRNAseq data.}
+\alias{CIMseq-package}
+\title{CIMseq: CIMseq is a software suite for analysis of scRNAseq data that has been produced using the cellular interactions by multiplet sequencing method}
 \description{
-Description
+Provides a computational framework for Cell Interaction by Multiplet Sequencing (CIM-seq) to infer direct physical cell-cell interactions from single-cell RNA-seq data of partially dissociated tissues. Deconvolves sequenced multiplets into constituent cell-type proportions using either fast analytical Poisson Expectation-Maximization or warm-started Monte Carlo particle swarm optimization, supporting both full-length ERCC spike-in protocols and ERCC-free UMI droplet workflows. Includes statistical enrichment testing via directional binomial and degree-preserving permutation models, contact-induced differential expression analysis, and visualization tools for tissue connectomes.
 }
 \details{
-\tabular{ll}{ Package: \tab CIMseq\cr Type: \tab Package\cr
-Version: \tab 1.0\cr Date: \tab 2016-02-28\cr License: \tab GPL-3\cr }
+\strong{Core Workflow:}
+\enumerate{
+  \item \strong{Data Container Setup:} Construct \code{\link{CIMseqSinglets}}
+    and \code{\link{CIMseqMultiplets}} objects from raw count matrices,
+    dimensionality reductions, cell-type classifications, and optional ERCC
+    spike-in controls (or convert directly from Seurat via
+    \code{\link{seuratToCIMseq}}).
+  \item \strong{Multiplet Deconvolution:} Infer constituent cell-type
+    proportions per multiplet via \code{\link{CIMseqSwarm}} using either
+    warm-started Monte Carlo particle swarm optimization
+    (\code{\link{analyticalSwarmInit}}) or deterministic Poisson
+    Expectation-Maximization (\code{method = "analytical"}).
+  \item \strong{Interaction Enrichment & Differential Expression:} Test for
+    statistically enriched cell-cell contacts with
+    \code{\link{calculateEdgeStats}} (directional binomial) or
+    \code{\link{calculateEdgeStatsPerm}} (degree-preserving Curveball
+    permutation), and identify contact-induced transcriptional shifts with
+    \code{\link{calculateInteractionDE}}.
+  \item \strong{Visualization:} Explore marker expression, ERCC scaling,
+    differential expression, and tissue connectomes using
+    \code{\link{plotCountsERCC}}, \code{\link{plotUnsupervisedClass}},
+    \code{\link{plotInteractionDE}}, \code{\link{plotSwarmCircos}}, and
+    \code{\link{plotSwarmGraph}}.
+}
 }
 \references{
-Reference to published application note (work in progress)
+Andrews, N., Serviss, J. T., Geyer, N., Andersson, A. B., Dzwonkowska, E.,
+Šutevski, I., He, X., Sandberg, R., & Enge, M. (2021). An unsupervised method
+for physical cell interaction profiling of complex tissues.
+\emph{Nature Methods}, 18(8), 912–920. \doi{10.1038/s41592-021-01196-2}
 }
 \author{
-Author: Jason T. Serviss
+\strong{Maintainer}: Jason T. Serviss \email{Jason.serviss@ki.se} (\href{https://orcid.org/0000-0002-5778-7014}{ORCID})
+
+Authors:
+\itemize{
+  \item Jason T. Serviss \email{Jason.serviss@ki.se} (\href{https://orcid.org/0000-0002-5778-7014}{ORCID})
+  \item Martin Enge \email{Martin.Enge@ki.se}
 }
-\keyword{package}
+
+}
+\keyword{internal}

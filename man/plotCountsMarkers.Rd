@@ -36,7 +36,7 @@ A ggplot2 object containing the plot. See examples or the plotting
 }
 \description{
 Plot method for CIMseqSinglets objects to display "markers", typically genes
-thought to be discreetly expressed in one cell type, in all samples.
+thought to be discretely expressed in one cell type, in all samples.
 }
 \examples{
 markers <- c("ACTB", "GAPDH")

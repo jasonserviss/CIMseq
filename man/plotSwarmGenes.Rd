@@ -26,7 +26,7 @@ plotSwarmGenes(swarm, ...)
 
 \item{multiplets}{CIMseqMultiplets; A CIMseqMultiplets object.}
 
-\item{genes}{Character; Genes to be plotted. Can not exceed 20.}
+\item{genes}{Character; Genes to be plotted. Cannot exceed 10.}
 
 \item{multipletsToPlot}{Character; Multiplets to be plotted.}
 

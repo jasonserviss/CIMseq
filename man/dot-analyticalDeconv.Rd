@@ -18,7 +18,7 @@
 \item{multiplets}{A \code{CIMseqMultiplets} object.}
 
 \item{features}{Optional character or integer vector of gene indices/names
-to use (defaults to \code{getData(singlets, "features")}).}
+to use (defaults to \code{getData(multiplets, "features")}).}
 
 \item{maxit}{Integer; maximum EM iterations for \code{"poisson"} (default 200).}
 

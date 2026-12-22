@@ -32,7 +32,7 @@ they connect with one node in column one and the other node in column 2.}
 }
 \value{
 If the edges argument only includes one row, a vector of multiplet
-   names is returned. If several edges are interogated a list is returned
+   names is returned. If several edges are interrogated a list is returned
    with one element per edge containing the names of the multiplets.
 }
 \description{

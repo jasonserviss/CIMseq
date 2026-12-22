@@ -80,8 +80,8 @@ CIMseqMultiplets object.
 Subtitle
 }
 \details{
-Imports count, count.ercc, and feature data
-to a CIMseqSinglets object for sequenced multiplets.
+Imports count, count.ercc, and feature data to a CIMseqMultiplets object for 
+sequenced multiplets.
 }
 \examples{
 

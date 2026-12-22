@@ -41,7 +41,7 @@ plotSwarmCircos(swarm, ...)
 \item{connectionClass}{character; Vector of length 1 specifying the class /
 cell type to plot or NULL to plot all classes / cell types.}
 
-\item{alpha}{numeric; Vector of length 1 specifying the which p-values are 
+\item{alpha}{numeric; Vector of length 1 specifying which p-values are
 considered significant.}
 
 \item{weightCut}{integer; Vector of length 1 specifying weights below which 
@@ -56,7 +56,7 @@ size of the cell type labels.}
 
 \item{h.ratio}{numeric; See \code{\link[circlize]{circos.link}}.}
 
-\item{pal}{character; A vector including the colour pallete for the score 
+\item{pal}{character; A vector including the colour palette for the score
 colours.}
 
 \item{nonSigCol}{character; Vector of length 1 indicating the colours for 

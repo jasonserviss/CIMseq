@@ -382,7 +382,7 @@ estimateTotalConnections <- function(singlets, multiplets) {
 
 #' seuratToCIMseq
 #'
-#' Exttracts info from Seurat object and returns CIMseqSinglets and
+#' Extracts info from Seurat object and returns CIMseqSinglets and
 #' CIMseqMultiplets objects.
 #'
 #' @name seuratToCIMseq
@@ -391,7 +391,7 @@ estimateTotalConnections <- function(singlets, multiplets) {
 #' @param singlets matrix; A matrix with singlet counts.
 #' @param singlet.ercc matrix; A matrix with singlet ERCC counts.
 #' @param multiplets matrix; A matrix with multiplet counts.
-#' @param multiplets matrix; A matrix with multiplet ERCC counts.
+#' @param multiplets.ercc matrix; A matrix with multiplet ERCC counts.
 #' @param markers data.frame; Output from \code{\link[Seurat]{FindAllMarkers}}
 #'  function.
 #' @return A list with CIMseqSinglets object as the first element and

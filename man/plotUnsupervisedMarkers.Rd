@@ -39,7 +39,7 @@ for further help.
 }
 \description{
 Plot method for spUnsupervised objects to highlight "markers", typically
-genes thought to be discreetly expressed in one cell type, in the context of
+genes thought to be discretely expressed in one cell type, in the context of
 the dimensionality reduction and classification results.
 }
 \examples{

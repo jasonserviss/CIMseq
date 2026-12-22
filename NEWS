@@ -1,4 +1,40 @@
-v.0.5.0.0 updating and fixing all checks November 2026
+v.0.5.0.0 (November 2026)
+
+## New features
+* **Contact-induced differential expression analysis**:
+  * Added `calculateInteractionDE()` to detect genes whose expression in interacting multiplets deviates significantly from the expected additive baseline of constituent singlet cell types, supporting `"other"`, `"homotypic"`, and `"none"` background contrasts via moderated t-tests.
+  * Added `plotInteractionDE()` to visualize differential interaction results as volcano (`type = "volcano"`) or observed-vs-expected scatter (`type = "scatter"`) plots.
+* **Degree-preserving permutation testing**:
+  * Added `calculateEdgeStatsPerm()` (powered by the Curveball algorithm in `.curveball_step()`) to evaluate cell-type interaction enrichment while holding multiplet sizes and cell-type connection degrees constant.
+* **Analytical deconvolution & warm-started PSO**:
+  * Added `method = c("monte.carlo", "analytical")` to `CIMseqSwarm()`, allowing fast deterministic Poisson EM deconvolution (`.analyticalDeconv()`) directly from singlet class mean profiles.
+  * Added `analyticalSwarmInit()` and the `swarm.init` (plus `local.prop`, `sd.local`, and `sd.global`) arguments to warm-start Monte Carlo PSO runs on the probability simplex.
+* **ERCC-free / UMI droplet workflow support**:
+  * Added `norm.to` slot and argument (default `1e6`, e.g. `1e4` for UMI datasets) to `CIMseqSinglets()` and `CIMseqMultiplets()` for customizable count scaling.
+  * Updated `estimateCells()`, `adjustFractions()`, and `CIMseqSwarm()` with `cells.per.multiplet` fallback estimation when `counts.ercc` is empty.
+  * Added `min.cells` threshold argument (default `0.5`) to `adjustFractions()` to improve sensitivity for minor partner cell types.
+* **Seurat integration & flexible feature inputs**:
+  * Added `seuratToCIMseq()` helper to convert `Seurat` objects (v6+) directly into `CIMseqSinglets` and `CIMseqMultiplets` objects.
+  * `CIMseqMultiplets()` now accepts character gene names in `features` in addition to integer row indices, automatically matching against `rownames(counts)` and reporting dropped unmatched features.
+
+## Performance & algorithmic improvements
+* **Vectorized C++ / BLAS cost evaluation**:
+  * Added `calculateCostBatch()` in C++ (`src/calculateCost.cpp`) using cache-tiled BLAS matrix multiplication (`dgemm`), precomputed log-factorials, and log-sum-exp numerical stabilization to evaluate all swarm particles simultaneously.
+  * Optimized `calculateCost()` to skip zero-weight classes and added `roundLambda = FALSE` by default for a smoother optimization surface while preserving legacy parity.
+* **Simplex projection in PSO**:
+  * Updated `pso.2.0()` to project swarm particle positions onto the probability simplex during vectorized iterations and restarts, and added stagnation-based early stopping (`maxit.stagnate`, `eps.stagnate`).
+* **Directional edge statistics**:
+  * Updated `calculateEdgeStats()` and `.calculateP()` to use an asymmetric one-sided exact binomial test (`stats::binom.test`) conditioned on each source cell type's outgoing heterotypic edges with Benjamini–Hochberg FDR adjustment.
+
+## Infrastructure, compatibility & bug fixes
+* **Modern R & package compatibility**:
+  * Updated `plotData()` to use S7 generic/method dispatch for `ggplot2::class_ggplot`, `data.frame`, and `ggraph` objects (`ggplot2 >= 4.0.0`, `S7 >= 1.0.0`).
+  * Migrated CI/CD from Travis CI to GitHub Actions (`R-CMD-check.yaml` across macOS, Windows, and Ubuntu, plus `test-coverage.yaml` for Codecov).
+* **Bug fixes & validation**:
+  * Added slot dimension validation when replacing slots via `getData<-` on `CIMseqSinglets` and `CIMseqMultiplets`, plus `norm.to` and `cells.per.multiplet` consistency checks during `c()` concatenation.
+  * Fixed edge cases in `plotSwarmGenes()` (handling zero-density distributions and single vs. multiple multiplet plotting), `plotSwarmCircos()` (dynamic `length(classOrder)` in `.closestCircle()`), `g_legend()`, and `coloursFromTargets()`.
+  * Expanded unit and stress test suites (`test_calculateInteractionDE-stress.R`, `test_plotInteractionDE.R`, `test_psoptim.R`, and ERCC-free / batch parity tests) and updated vignettes (`CIMseq-vignette.Rmd`, `CIMseq-plotting.Rmd`).
+
 v.0.3.0.3
 * * adding "log" and "normalise" args to plotUnsupervisedMarkers.
 

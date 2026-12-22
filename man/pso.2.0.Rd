@@ -27,7 +27,7 @@ BFGS. For more information see \code{\link[pso]{psoptim}}.}
 
 \item{lower}{numeric; Lower bounds on the variables.}
 
-\item{upper}{numeric; Lower bounds on the variables.}
+\item{upper}{numeric; Upper bounds on the variables.}
 
 \item{swarmInit}{matrix; Initial swarm positions. Optional to enhance speed.}
 
@@ -41,7 +41,7 @@ returned by specifying return.swarm = TRUE.}
 See \code{\link[pso]{psoptim}}.
 }
 \description{
-Particle swarm optimization acceepting a start state and early stopping 
+Particle swarm optimization accepting a start state and early stopping
 criteria.
 }
 \author{

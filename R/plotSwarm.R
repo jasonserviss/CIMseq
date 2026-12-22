@@ -115,7 +115,7 @@ setMethod(
 #' @param classOrder character; Order of the cell types / classes on the circos.
 #' @param connectionClass character; Vector of length 1 specifying the class /
 #' cell type to plot or NULL to plot all classes / cell types.
-#' @param alpha numeric; Vector of length 1 specifying the which p-values are 
+#' @param alpha numeric; Vector of length 1 specifying which p-values are
 #' considered significant.
 #' @param weightCut integer; Vector of length 1 specifying weights below which 
 #' the p-value should not be calculated.
@@ -124,7 +124,7 @@ setMethod(
 #' @param legend logical; indicates if the legends should be plotted.
 #' @param theoretical.max integer; See \code{\link{estimateCells}}.
 #' @param h.ratio numeric; See \code{\link[circlize]{circos.link}}.
-#' @param pal character; A vector including the colour pallete for the score 
+#' @param pal character; A vector including the colour palette for the score
 #' colours.
 #' @param nonSigCol character; Vector of length 1 indicating the colours for 
 #' non-significant connections.
@@ -438,7 +438,7 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
 #' @param swarm CIMseqSwarm; A CIMseqSwarm object.
 #' @param singlets CIMseqSinglets; A CIMseqSinglets object.
 #' @param multiplets CIMseqMultiplets; A CIMseqMultiplets object.
-#' @param genes Character; Genes to be plotted. Can not exceed 20.
+#' @param genes Character; Genes to be plotted. Cannot exceed 10.
 #' @param multipletsToPlot Character; Multiplets to be plotted.
 #' @param freq Numeric, Length 1 vector indicating the frequency the cost should
 #'  be calculated along x.

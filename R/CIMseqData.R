@@ -25,7 +25,7 @@ NULL
 #'   normalized counts reflect typical cellular UMI depths.
 #' @param x CIMseqSinglets; CIMseqSinglets object.
 #' @param object CIMseqSinglets; A CIMseqSinglets to show.
-#' @param value Replacment value.
+#' @param value Replacement value.
 #' @param n Data to extract from CIMseqSinglets object.
 #' @param .Object Internal object.
 #' @param ... additional arguments to pass on
@@ -130,8 +130,8 @@ setMethod("CIMseqSinglets", "matrix", function(
 #'
 #' Subtitle
 #'
-#' Imports count, count.ercc, and feature data
-#' to a CIMseqSinglets object for sequenced multiplets.
+#' Imports count, count.ercc, and feature data to a CIMseqMultiplets object for 
+#' sequenced multiplets.
 #'
 #' @name CIMseqMultiplets
 #' @rdname CIMseqMultiplets

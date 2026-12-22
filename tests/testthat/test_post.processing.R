@@ -179,46 +179,37 @@ test_that("check that calculateEdgeStats outputs the expected result", {
   ))
 })
 
-test_that(".calculateP computes symmetric p-values and deduplicates FDR tests", {
-  # Construct a synthetic binary adjacency matrix (6 multiplets x 3 cell types)
-  # A and B co-occur in 4 multiplets; C never co-occurs with A or B
-  adj <- matrix(
-    c(
+test_that(".calculateP computes directional binomial enrichment and FDR adjustment work", {
+  mat <- matrix(
+    c(1, 1, 0,
       1, 1, 0,
-      1, 1, 0,
-      1, 1, 0,
-      1, 1, 0,
-      1, 0, 0,
-      0, 0, 1
-    ),
-    nrow = 6, byrow = TRUE,
-    dimnames = list(paste0("m", 1:6), c("TypeA", "TypeB", "TypeC"))
+      0, 1, 1,
+      1, 0, 1,
+      1, 0, 0),
+    nrow = 5, byrow = TRUE,
+    dimnames = list(paste0("r", 1:5), c("C1", "C2", "C3"))
   )
-
-  res <- CIMseq:::.calculateP(adj, CIMseq:::.calculateWeight(adj))
-
-  # 1. Both directions exist for backward compatibility, with identical weights & p-values
-  ab <- dplyr::filter(res, from == "TypeA", to == "TypeB")
-  ba <- dplyr::filter(res, from == "TypeB", to == "TypeA")
-  expect_equal(nrow(ab), 1)
-  expect_equal(nrow(ba), 1)
-  expect_identical(ab$weight, 4L)
-  expect_identical(ab$weight, ba$weight)
-  expect_identical(ab$pval, ba$pval)
-
-  # 2. FDR is adjusted across choose(3, 2) = 3 unique pairs (not 6 directed pairs)
-  # Raw hypergeometric p-value for TypeA-TypeB:
-  # weight = 4, m = 5, n = 5, k = 4 -> phyper(3, 5, 5, 4, lower.tail = FALSE)
-  raw_p_ab <- stats::phyper(3, m = 5, n = 5, k = 4, lower.tail = FALSE)
-  expected_fdr_ab <- stats::p.adjust(c(raw_p_ab, 1, 1), method = "fdr")[1]
-  expect_equal(ab$pval, expected_fdr_ab)
-
-  # 3. Zero-weight pairs receive pval == 1
-  ac <- dplyr::filter(res, from == "TypeA", to == "TypeC")
-  expect_identical(ac$weight, 0L)
-  expect_equal(ac$pval, 1)
+  out <- CIMseq:::.calculateP(mat, CIMseq:::.calculateWeight(mat))
+  expect_equal(nrow(out), 6L)
+  
+  # C1 totals: C1=4, C2=3, C3=2; weights from C1: C2=2, C3=1 (n=3)
+  p12 <- stats::binom.test(2, 3, 3 / 5, "greater")$p.value
+  p13 <- stats::binom.test(1, 3, 2 / 5, "greater")$p.value
+  # C2 weights: C1=2, C3=1 (n=3); C3 weights: C1=1, C2=1 (n=2)
+  p21 <- stats::binom.test(2, 3, 4 / 6, "greater")$p.value
+  p23 <- stats::binom.test(1, 3, 2 / 6, "greater")$p.value
+  p31 <- stats::binom.test(1, 2, 4 / 7, "greater")$p.value
+  p32 <- stats::binom.test(1, 2, 3 / 7, "greater")$p.value
+  
+  raw_p <- c(p21, p31, p12, p32, p13, p23)
+  expect_equal(out$pval, stats::p.adjust(raw_p, method = "fdr"))
+  
+  # Zero-weight fallback returns p = 1 before FDR
+  mat_zero <- cbind(mat, C4 = c(0, 0, 0, 0, 1))
+  out_zero <- CIMseq:::.calculateP(mat_zero, CIMseq:::.calculateWeight(mat_zero))
+  expect_equal(out_zero$pval[out_zero$from == "C4"], rep(1, 3))
 })
-
+  
 #run test getCellsForMultiplet
 test_that("check that getCellsForMultiplet outputs the expected result", {
   

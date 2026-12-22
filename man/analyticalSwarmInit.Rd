@@ -11,7 +11,8 @@ analyticalSwarmInit(
   local.prop = 0.35,
   sd.local = 0.1,
   sd.global = 0.25,
-  seed = 11L
+  seed = 11L,
+  features = NULL
 )
 }
 \arguments{
@@ -33,6 +34,9 @@ globally exploratory particles before simplex normalization
 (default \code{0.25}).}
 
 \item{seed}{integer; Random seed set prior to generating jittered particles.}
+
+\item{features}{Optional character or integer vector of feature indices/names
+used for analytical estimation (defaults to \code{getData(multiplets, "features")}).}
 }
 \value{
 A named list of numeric matrices (one per multiplet), each of

@@ -63,7 +63,7 @@ CIMseqSinglets(counts, ...)
 
 \item{n}{Data to extract from CIMseqSinglets object.}
 
-\item{value}{Replacment value.}
+\item{value}{Replacement value.}
 
 \item{counts}{matrix; Counts matrix with samples as columns and genes as rows.}
 

@@ -151,7 +151,7 @@ setMethod("plotCountsERCC", c("CIMseqSinglets", "CIMseqMultiplets"), function(
 #' plotCountsMarkers
 #'
 #' Plot method for CIMseqSinglets objects to display "markers", typically genes
-#' thought to be discreetly expressed in one cell type, in all samples.
+#' thought to be discretely expressed in one cell type, in all samples.
 #'
 #' @name plotCountsMarkers
 #' @rdname plotCountsMarkers
@@ -266,7 +266,7 @@ setMethod("plotUnsupervisedClass", "CIMseqSinglets", function(
 #' plotUnsupervisedMarkers
 #'
 #' Plot method for spUnsupervised objects to highlight "markers", typically
-#' genes thought to be discreetly expressed in one cell type, in the context of
+#' genes thought to be discretely expressed in one cell type, in the context of
 #' the dimensionality reduction and classification results.
 #'
 #' @name plotUnsupervisedMarkers

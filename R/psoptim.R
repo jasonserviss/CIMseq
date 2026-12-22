@@ -3,7 +3,7 @@ NULL
 
 #' pso.2.0
 #'
-#' Particle swarm optimization acceepting a start state and early stopping 
+#' Particle swarm optimization accepting a start state and early stopping
 #' criteria.
 #'
 #' @name pso.2.0
@@ -15,7 +15,7 @@ NULL
 #' @param gr function; A function to return the gradient if local search is 
 #'  BFGS. For more information see \code{\link[pso]{psoptim}}.
 #' @param lower numeric; Lower bounds on the variables.
-#' @param upper numeric; Lower bounds on the variables.
+#' @param upper numeric; Upper bounds on the variables.
 #' @param swarmInit matrix; Initial swarm positions. Optional to enhance speed.
 #' @param control list; A list of control parameters. For more information 
 #'  see \code{\link[pso]{psoptim}}. In addition, final swarm positions can be
