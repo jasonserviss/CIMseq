@@ -32,39 +32,42 @@
 #'
 #' @keywords internal
 #'
-#' @useDynLib CIMseq
-#' @import methods
+#' @import circlize
 #' @import ggplot2
 #' @import ggraph
-#' @import circlize
-#' @importFrom Rcpp evalCpp
-#' @importFrom tibble as_tibble tibble add_column column_to_rownames
-#'   rownames_to_column
-#' @importFrom dplyr bind_rows bind_cols filter "%>%" mutate
-#'   group_by ungroup summarize pull rename select arrange if_else n row_number
-#'   slice_head ntile desc case_when mutate_if everything distinct
-#'   all_of enquo quo_name full_join left_join inner_join right_join
-#' @importFrom purrr flatten reduce map map_dbl map_dfr pmap pmap_chr pmap_dbl
-#'   map2 map2_dbl map2_int set_names
-#' @importFrom tidyr unnest gather spread unite separate replace_na nest
-#' @importFrom stringr str_replace
-#' @importFrom readr parse_factor
-#' @importFrom ggthemes theme_few scale_colour_economist
-#' @importFrom stats median setNames rnorm dpois binom.test p.adjust pt optim
-#'   runif cor as.dist
-#' @importFrom rlang .data ":=" "!!"
+#' @import methods
+#' @importFrom dplyr "%>%" all_of arrange bind_cols bind_rows case_when desc
+#'   distinct enquo everything filter full_join group_by if_else inner_join
+#'   left_join mutate mutate_if n ntile pull quo_name rename right_join
+#'   row_number select slice_head summarise summarize ungroup
 #' @importFrom future.apply future_lapply
-#' @importFrom matrixStats rowSums2 rowMeans2 colSums2 rowVars rowMaxs
-#' @importFrom viridis scale_colour_viridis viridis
-#' @importFrom grDevices col2rgb rgb colorRampPalette
+#' @importFrom ggthemes scale_colour_economist theme_few
+#' @importFrom graphics frame layout par
+#' @importFrom grDevices col2rgb colorRampPalette rgb
 #' @importFrom gridBase baseViewports
-#' @importFrom graphics frame par layout
 #' @importFrom igraph graph_from_data_frame
-#' @importFrom tidygraph as_tbl_graph activate
-#' @importFrom S4Vectors show
-#' @importFrom utils head combn
+#' @importFrom matrixStats colSums2 rowMaxs rowMeans2 rowSums2 rowVars
+#' @importFrom purrr flatten map map_dbl map_dfr map2 map2_dbl map2_int pmap
+#'   pmap_chr pmap_dbl reduce set_names
+#' @importFrom Rcpp evalCpp
+#' @importFrom readr parse_factor
+#' @importFrom rlang "!!" ":=" .data
 #' @importFrom Rtsne Rtsne
-#' @importFrom Seurat Idents Cells Embeddings
+#' @importFrom S4Vectors show
+#' @importFrom S7 "method<-" class_data.frame new_S3_class new_generic
+#' @importFrom Seurat Cells Embeddings Idents
+#' @importFrom stats as.dist binom.test cor dpois median optim p.adjust pt
+#'   rnorm runif setNames
+#' @importFrom stringr str_replace
+#' @importFrom tibble add_column as_tibble column_to_rownames is_tibble
+#'   rownames_to_column tibble
+#' @importFrom tidygraph activate as_tbl_graph
+#' @importFrom tidyr gather nest pivot_longer pivot_wider replace_na separate
+#'   spread unite unnest
+#' @importFrom utils combn head
+#' @importFrom viridis scale_colour_viridis viridis
+#' @useDynLib CIMseq
+
 "_PACKAGE"
 
 ## quiets concerns of R CMD check re: the .'s that appear in pipelines

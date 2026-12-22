@@ -9,9 +9,8 @@ appropriateSinglets(singlets, idx, features = NULL, ...)
 \arguments{
 \item{singlets}{A CIMseqSinglets object.}
 
-\item{idx}{numeric; Singlet indices to subset. Generated with the 
-\code{\link{sampleSinglets}} function. THIS IS ZERO BASED since upstream 
-calculations are done in C++.}
+\item{idx}{list; List of 1-based integer vectors of singlet column indices
+(one index per sorted cell class) used to synthesize synthetic multiplets.}
 
 \item{features}{numeric; Indices of selected features used for deconvolution.
 If null, all genes are used.}
@@ -25,10 +24,13 @@ Appropriated singlets.
 Sets up the singlets in long form for C++ calculation.
 }
 \examples{
+# Extract the pre-sampled 1-based singlet indices stored in CIMseqSwarm_test
+idx <- getData(CIMseqSwarm_test, "singlet.idx")
 
-classes <- getData(CIMseqSinglets_test, "classification")
-idx <- purrr::map(1:10, ~sampleSinglets(classes))
-out <- singletSubset <- appropriateSinglets(CIMseqSinglets_test, idx, 1:20)
+# Build the long-form singlet reference matrix for the first 20 features
+singletSubset <- appropriateSinglets(CIMseqSinglets_test, idx, features = 1:20)
+dim(singletSubset)
+head(singletSubset)
 
 }
 \author{

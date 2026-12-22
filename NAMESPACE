@@ -5,7 +5,6 @@ export(.analyticalDeconv)
 export(CIMseqMultiplets)
 export(CIMseqSinglets)
 export(CIMseqSwarm)
-export(adjustAccordingToFractions)
 export(adjustFractions)
 export(analyticalSwarmInit)
 export(appropriateSinglets)
@@ -30,7 +29,6 @@ export(getEdgesForMultiplet)
 export(getMultipletsForEdge)
 export(matrix_to_tibble)
 export(means.dim.red)
-export(multipletSums)
 export(multiply_by)
 export(namedListToTibble)
 export(normalizeVec)
@@ -45,14 +43,11 @@ export(plotSwarmPosition)
 export(plotUnsupervisedClass)
 export(plotUnsupervisedMarkers)
 export(runTsne)
-export(sampleSinglets)
 export(selectTopMax)
 export(selectTopVar)
 export(seuratToCIMseq)
-export(subsetSinglets)
 export(tidySinglets)
 export(tidySwarm)
-export(vecToMat)
 exportClasses(CIMseqMultiplets)
 exportClasses(CIMseqSinglets)
 exportClasses(CIMseqSwarm)
@@ -87,6 +82,12 @@ import(methods)
 importFrom(Rcpp,evalCpp)
 importFrom(Rtsne,Rtsne)
 importFrom(S4Vectors,show)
+importFrom(S7,
+  "method<-",
+  class_data.frame,
+  new_S3_class,
+  new_generic
+)
 importFrom(Seurat,
   Cells,
   Embeddings,
@@ -120,6 +121,7 @@ importFrom(dplyr,
   row_number,
   select,
   slice_head,
+  summarise,
   summarize,
   ungroup
 )
@@ -185,6 +187,7 @@ importFrom(tibble,
   add_column,
   as_tibble,
   column_to_rownames,
+  is_tibble,
   rownames_to_column,
   tibble
 )
@@ -195,6 +198,8 @@ importFrom(tidygraph,
 importFrom(tidyr,
   gather,
   nest,
+  pivot_longer,
+  pivot_wider,
   replace_na,
   separate,
   spread,

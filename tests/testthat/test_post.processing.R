@@ -257,12 +257,8 @@ test_that("batch cost parity and untested swarm helpers work as expected", {
 
   batch_costs <- as.numeric(calculateCostBatch(mul_vec, t(sng_sub), w_mat, length(idx), roundLambda = TRUE))
 
-  sm1 <- adjustAccordingToFractions(w_mat[, 1], sng_sub) |>
-    multipletSums() |>
-    vecToMat(length(mul_vec), length(idx))
-  sm2 <- adjustAccordingToFractions(w_mat[, 2], sng_sub) |>
-    multipletSums() |>
-    vecToMat(length(mul_vec), length(idx))
+  sm1 <- CIMseq:::.buildSyntheticMultiplets(w_mat[, 1], sng_sub, length(mul_vec), length(idx), round_sums = TRUE)
+  sm2 <- CIMseq:::.buildSyntheticMultiplets(w_mat[, 2], sng_sub, length(mul_vec), length(idx), round_sums = TRUE)
 
   expect_equal(batch_costs[1], CIMseq:::.costCalculationR(mul_vec, sm1, roundLambda = TRUE))
   expect_equal(batch_costs[2], CIMseq:::.costCalculationR(mul_vec, sm2, roundLambda = TRUE))
@@ -275,6 +271,7 @@ test_that("batch cost parity and untested swarm helpers work as expected", {
     length(getData(CIMseqMultiplets_test, "features"))
   )
 })
+
 
 test_that("calculateInteractionDE detects contact-induced and repressed genes",{
     set.seed(42)

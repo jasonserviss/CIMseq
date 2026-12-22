@@ -415,20 +415,32 @@ calcResiduals <- function(
   
   future_lapply(
     X = 1:ncol(multiplets), future.seed = seed, FUN = function(i) {
-      as.numeric(frac[rownames(frac) == colnames(multiplets)[i], ]) %>%
-        adjustAccordingToFractions(., sm) %>%
-        multipletSums() %>%
-        vecToMat(nrow(multiplets), n) %>% #double check that this is happening as expected
-        calculateCostDensity(round(multiplets[, i]), .) %>%
-        calculateLogRowMeans() %>%
-        fixNegInf() %>%
-        `*`(-1) %>%
-        matrix_to_tibble(drop = TRUE)
+      f <- as.numeric(frac[rownames(frac) == colnames(multiplets)[i], ])
+      syn_mat <- .buildSyntheticMultiplets(f, sm, nrow(multiplets), n)
+      
+      log_p <- dpois(round(multiplets[, i]), lambda = syn_mat, log = TRUE)
+      max_lp <- matrixStats::rowMaxs(log_p)
+      log10_mean <- (max_lp + log(matrixStats::rowMeans2(exp(log_p - max_lp)))) / log(10)
+      log10_mean[!is.finite(max_lp)] <- -323.0052
+      
+      matrix_to_tibble(matrix(-log10_mean, ncol = 1), drop = TRUE)
   }) %>%
     reduce(., bind_cols) %>%
     set_names(colnames(multiplets)) %>%
     add_column(gene = rownames(multiplets), .before = 1) %>%
     gather(sample, residual, -gene)
+}
+
+# Reconstructs an (nGenes x nSyntheticMultiplets) matrix of synthetic multiplet
+# expression values from long-form appropriated singlets `sm` and fraction
+# vector `f`.
+
+.buildSyntheticMultiplets <- function(
+  f, sm, n_genes, n_synth, round_sums = TRUE
+){
+  vals <- as.vector(sm %*% f)
+  if (round_sums) vals <- round(vals)
+  matrix(vals, nrow = n_genes, ncol = n_synth, byrow = TRUE)
 }
 
 #' getMultipletsForEdge

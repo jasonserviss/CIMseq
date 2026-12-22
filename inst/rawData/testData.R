@@ -9,10 +9,10 @@ Counts <- read_tsv('inst/rawData/testCounts.tsv', show_col_types = FALSE) |>
   column_to_rownames("rownames") |>
   as.matrix()
 
-s <- grepl("^s", colnames(testCounts))
-ercc <- grepl("^ERCC\\-[0-9]*$", rownames(testCounts))
-singlets <- testCounts[!ercc, s]
-singletsERCC <- testCounts[ercc, s]
+s <- grepl("^s", colnames(Counts))
+ercc <- grepl("^ERCC\\-[0-9]*$", rownames(Counts))
+singlets <- Counts[!ercc, s]
+singletsERCC <- Counts[ercc, s]
 
 #feature selection and dim red.
 select <- selectTopMax(singlets, 2000)
@@ -22,7 +22,7 @@ cObjSng <- CIMseqSinglets(
   singlets, singletsERCC, tsne, 
   testMeta$cellTypes[match(colnames(singlets), testMeta$sample)]
 )
-cObjMul <- CIMseqMultiplets(testCounts[!ercc, !s], testCounts[ercc, !s], select)
+cObjMul <- CIMseqMultiplets(Counts[!ercc, !s], Counts[ercc, !s], select)
 
 ##spSwarm
 future::plan(multisession)

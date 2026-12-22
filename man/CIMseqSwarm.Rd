@@ -115,7 +115,7 @@ optimization should be included.}
 \item{reportRate}{integer; If report is TRUE, the iteration interval for 
 which a report should be generated.}
 
-\item{psoControl}{list; Additional arguments to \code{\link{pso.2.0}} function.}
+\item{psoControl}{list; Additional arguments to \code{\link{.pso}} function.}
 
 \item{.Object}{Internal object.}
 
@@ -126,7 +126,7 @@ which a report should be generated.}
 \item{convergence}{character; The convergence output from
 \code{\link{.pso}}. One value per multiplet.}
 
-\item{stats}{tbl_df; The stats output from \code{\link{pso.2.0}}.}
+\item{stats}{tbl_df; The stats output from \code{\link{.pso}}.}
 
 \item{arguments}{list; Arguments passed to the CIMseqSwarm function.}
 

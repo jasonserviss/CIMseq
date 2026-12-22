@@ -136,222 +136,6 @@ test_that("check that adjustFractions outputs the expected result", {
   expect_true(all(adj_cont >= 0))
 })
 
-
-
-################################################################################
-#                                                                              #
-#                                C++ functions                                 #
-#                                                                              #
-################################################################################
-
-
-################################################################################
-##          ARMADILLO FUNCTIONS TO GENERATE SYNTHETIC MULTIPLETS              ##
-################################################################################
-
-##run test sampleSinglets
-test_that("check that sampleSinglets outputs the expected result", {
-  
-  ###TEST1####
-  #prepare normal input data
-  classes <- rep(LETTERS[1:3], each = 2)
-  
-  #setup expected data
-  a <- c(0, 1)
-  b <- c(2, 3)
-  c <- c(4, 5)
-  
-  #run function
-  output <- sampleSinglets(classes) #returns a matrix
-  
-  #test
-  expect_true(length(output) == 3)
-  expect_true(output[1] %in% a)
-  expect_true(output[2] %in% b)
-  expect_true(output[3] %in% c)
-})
-
-##run test subsetSinglets
-test_that("check that subsetSinglets outputs the expected result", {
-  
-  ###TEST1####
-  #prepare normal input data
-  singlets <- matrix(rep(1:10, each = 10), ncol = 10)
-  idx <- c(0, 7)
-  
-  #setup expected data
-  a <- 1
-  b <- 8
-  
-  #run function
-  output <- lapply(1:10, function(x) {
-    set.seed(30932 + x)
-    subsetSinglets(singlets, idx)
-  }) %>%
-    do.call("rbind", .)
-  
-  #test
-  expect_true(all(output[, 1] == a))
-  expect_true(all(output[, 2] == b))
-  
-  ###TEST2####
-  #prepare normal input data
-  classes <- rep(letters[1:4], each = 5)
-  a <- rep(1, 10)
-  b <- rep(2, 10)
-  c <- rep(3, 10)
-  d <- rep(4, 10)
-  singlets <- cbind(
-    a, a, a, a, a, b, b, b, b, b, c, c, c, c, c, d, d, d, d, d
-  )
-  rownames(singlets) <- LETTERS[1:nrow(singlets)]
-  n <- 10
-  
-  #setup expected data
-  expected <- matrix(rep(1:4, each = 10), nrow = 10)
-  storage.mode(expected) <- "numeric"
-  
-  #run function
-  set.seed(82390)
-  idx <- purrr::map(1:n, ~sampleSinglets(classes))
-  
-  #check the indexes first
-  idxCheck <- purrr::map_dfc(idx, function(i) tibble::tibble(classes[i + 1]))
-  expect_true(all("a" == unname(unlist(idxCheck[1, ]))))
-  expect_true(all("b" == unname(unlist(idxCheck[2, ]))))
-  expect_true(all("c" == unname(unlist(idxCheck[3, ]))))
-  expect_true(all("d" == unname(unlist(idxCheck[4, ]))))
-  
-  #run subsetSinglets
-  output <- purrr::map(idx, ~subsetSinglets(singlets, .x))
-  
-  #test
-  expect_true(all(purrr::map_lgl(output, ~identical(.x, expected))))
-})
-
-##run test adjustAccordingToFractions
-test_that("check that adjustAccordingToFractions outputs the expected result", {
-  
-  ###TEST1####
-  #prepare normal input data
-  singlets <- matrix(rep(1:10, each = 10), ncol = 10) * 0.5
-  fractions <- rep(c(0.1, 0.9), each = 5)
-  
-  #setup expected data
-  expected <- t(t(singlets) * fractions)
-  
-  #run function
-  output <- adjustAccordingToFractions(fractions, singlets)
-  
-  #test
-  expect_identical(output, expected)
-})
-
-##run test multipletSums
-test_that("check that multipletSums outputs the expected result", {
-  
-  ###TEST1####
-  #prepare normal input data
-  singlets <- matrix(c(rep(0.5, 10), rep(2:10, each = 10)), ncol = 10)
-  
-  #setup expected data
-  ##note that R rounds down with 0.5 i.e. round(54.5) gives 54 whereas Armadillo
-  ##gives 55. Due to this, ceiling is used when generating expected.
-  expected <- matrix(ceiling(rowSums(singlets)))
-  
-  #run function
-  output <- multipletSums(singlets)
-  
-  #test
-  expect_identical(output, expected)
-})
-
-##run test vecToMat
-test_that("check that vecToMat outputs the expected result", {
-  
-  ###TEST1####
-  #prepare normal input data
-  vec <- c(
-    rep(1, 10),
-    rep(2, 10),
-    rep(3, 10)
-  )
-  names(vec) <- c(
-    rep("a", 10),
-    rep("b", 10),
-    rep("c", 10)
-  )
-  #setup expected data
-  expected <- matrix(vec, nrow = 3, byrow = TRUE)
-  
-  #run function
-  output <- vecToMat(vec, 3, 10)
-  
-  #test
-  expect_identical(output, expected)
-})
-
-
-################################################################################
-##                        FUNCTIONS TO CALCULATE COST ARMA                    ##
-################################################################################
-
-##run test calculateCostDensity
-test_that("check that calculateCostDensity outputs the expected result", {
-  
-  ###TEST1####
-  #prepare normal input data
-  set.seed(3289)
-  oneMultiplet <- as.integer(runif(10, 1, 10))
-  syntheticMultiplets <- matrix(runif(20, 1, 10) + 0.1, ncol = 2)
-  
-  #setup expected data
-  expected <- dpois(oneMultiplet, syntheticMultiplets)
-  
-  #run function
-  storage.mode(oneMultiplet) <- "numeric"
-  output <- calculateCostDensity(oneMultiplet, syntheticMultiplets)
-  
-  #test
-  expect_identical(output, expected)
-})
-
-##run test calculateLogRowMeans
-test_that("check that calculateLogRowMeans outputs the expected result", {
-  
-  ###TEST1####
-  #prepare normal input data
-  densities <- matrix(sample(seq(0.001, 0.1, 0.0001), 20), ncol = 2)
-  
-  #setup expected data
-  expected <- matrix(log10(rowMeans(densities)))
-  
-  #run function
-  output <- calculateLogRowMeans(densities)
-  
-  #test
-  expect_identical(output, expected)
-})
-
-##run test fixNegInf
-test_that("check that fixNegInf outputs the expected result", {
-  
-  ###TEST1####
-  #prepare normal input data
-  values <- c(-Inf, rnorm(20), -Inf)
-  
-  #setup expected data
-  tmp <- values
-  tmp[is.infinite(tmp)] <- -323.0052
-  expected <- matrix(tmp)
-  
-  #run function
-  output <- fixNegInf(values)
-  
-  #test
-  expect_identical(output, expected)
-})
-
 ##run test appropriateSinglets
 test_that("check that appropriateSinglets outputs the expected result", {
   
@@ -368,10 +152,10 @@ test_that("check that appropriateSinglets outputs the expected result", {
   rn <- paste(rep(rownames(singlets)[selectInd], each = n), 1:n, sep = ".")
   singlets <- singlets[selectInd, ]
   
-  col.first.first.gene <- singlets[1, idx[[1]] + 1]
-  col.last.first.gene <- singlets[1, idx[[length(idx)]] + 1]
-  col.first.last.gene <- singlets[nrow(singlets), idx[[1]] + 1]
-  col.last.last.gene <- singlets[nrow(singlets), idx[[length(idx)]] + 1]
+  col.first.first.gene <- singlets[1, idx[[1]]]
+  col.last.first.gene <- singlets[1, idx[[length(idx)]]]
+  col.first.last.gene <- singlets[nrow(singlets), idx[[1]]]
+  col.last.last.gene <- singlets[nrow(singlets), idx[[length(idx)]]]
   
   #run function
   set.seed(82390)
@@ -382,13 +166,16 @@ test_that("check that appropriateSinglets outputs the expected result", {
   expect_equal(nc, ncol(output))
   expect_identical(rn, rownames(output))
   expect_identical(unname(col.first.first.gene), unname(output[1, ]))
-  expect_identical(unname(col.last.first.gene), unname(output[400, ]))
-  expect_identical(unname(col.first.last.gene), unname(output[nrow(output) - 399, ]))
+  expect_identical(unname(col.last.first.gene), unname(output[n, ]))
+  expect_identical(unname(col.first.last.gene), unname(output[nrow(output) - n + 1, ]))
   expect_identical(unname(col.last.last.gene), unname(output[nrow(output), ]))
   expect_true(all(colnames(output) == sort(colnames(output))))
   expect_identical(
     appropriateSinglets(CIMseqSinglets_test, idx), 
-    appropriateSinglets(CIMseqSinglets_test, idx, 1:nrow(singlets))
+    appropriateSinglets(
+      CIMseqSinglets_test, idx, 
+      1:nrow(getData(CIMseqSinglets_test, "counts.cpm"))
+    )
   )
 })
 
@@ -535,26 +322,26 @@ test_that(".costCalculationR matches calculateCostBatch for both roundLambda mod
   sng_sub <- appropriateSinglets(CIMseqSinglets_test, idx, 1:17)
   mul_vec <- round(getData(CIMseqMultiplets_test, "counts.cpm")[1:17, 1])
   fractions <- c(0.5, 0.3, 0.2)
-  
+
   # Unrounded synthetic multiplets (nGenes x nSyntheticMultiplets)
-  sm_unrounded <- adjustAccordingToFractions(fractions, sng_sub) |>
-    rowSums() |>
-    vecToMat(length(mul_vec), length(idx))
-  
+  sm_unrounded <- CIMseq:::.buildSyntheticMultiplets(
+    fractions, sng_sub, length(mul_vec), length(idx), round_sums = FALSE
+  )
+
   # 1. Default unrounded lambda parity (roundLambda = FALSE)
   cpp_cost <- as.numeric(
     calculateCostBatch(mul_vec, t(sng_sub), fractions, length(idx), roundLambda = FALSE)
   )
   r_cost <- CIMseq:::.costCalculationR(mul_vec, sm_unrounded, roundLambda = FALSE)
   expect_equal(r_cost, cpp_cost, tolerance = 1e-10)
-  
+
   # 2. Legacy rounded lambda parity (roundLambda = TRUE)
   cpp_cost_round <- as.numeric(
     calculateCostBatch(mul_vec, t(sng_sub), fractions, length(idx), roundLambda = TRUE)
   )
   r_cost_round <- CIMseq:::.costCalculationR(mul_vec, sm_unrounded, roundLambda = TRUE)
   expect_equal(r_cost_round, cpp_cost_round, tolerance = 1e-10)
-  
+
   # 3. Extreme underflow case (dpois < 1e-308 in linear space, finite in log-sum-exp)
   extreme_mul <- rep(5000, nrow(sm_unrounded))
   sm_low <- matrix(1, nrow = nrow(sm_unrounded), ncol = ncol(sm_unrounded))

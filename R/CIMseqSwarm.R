@@ -39,7 +39,7 @@ NULL
 #'   automatically generates a warm-started swarm via
 #'   \code{\link{analyticalSwarmInit}}. Ignored when \code{method = "analytical"}.
 #'
-#' @param psoControl list; Additional arguments to \code{\link{pso.2.0}} function.
+#' @param psoControl list; Additional arguments to \code{\link{.pso}} function.
 #' @param cells.per.multiplet integer; See \code{\link{estimateCells}}.
 #' @param local.prop numeric; default 0.35. see \code{\link{analyticalSwarmInit}}.
 #' @param sd.local numeric; default 0.1. see \code{\link{analyticalSwarmInit}}.
@@ -49,7 +49,7 @@ NULL
 #' @param costs numeric; The costs after optimization.
 #' @param convergence character; The convergence output from
 #' \code{\link{.pso}}. One value per multiplet.
-#' @param stats tbl_df; The stats output from \code{\link{pso.2.0}}.
+#' @param stats tbl_df; The stats output from \code{\link{.pso}}.
 #' @param arguments list; Arguments passed to the CIMseqSwarm function.
 #' @param x CIMseqSwarm; A CIMseqSwarm object.
 #' @param object CIMseqSwarm; A CIMseqSwarm to show.
@@ -149,8 +149,8 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   
   #setup singlets for synthetic multiplets synthesis
   set.seed(seed)
-  if(is.null(singlet.idx)) {
-    singlet.idx <- purrr::map(1:nSyntheticMultiplets, ~sampleSinglets(classes))
+  if (is.null(singlet.idx)) {
+    singlet.idx <- .sampleSingletsR(classes, nSyntheticMultiplets)
   }
   
   singletSubset <- appropriateSinglets(singlets, singlet.idx, select.ind)
@@ -241,7 +241,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
       map(x$x, function(y) t(y) * 1/colSums(y))
     })
   ) %>%
-    unnest() %>%
+    tidyr::unnest(cols = c("iteration", "error", "fitness", "position")) %>%
     mutate(position = map(position, function(x) {
       x %>%
       as.data.frame() %>%
@@ -261,6 +261,22 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
     singletSubset = singletSubset, n = n, lower = 0, upper = 1,
     control = control, swarmInit = swarm.init, ...
   )
+}
+
+# Samples 1-based singlet column indices (one per sorted class) for `n` synthetic multiplets.
+.sampleSingletsR <- function(classes, n) {
+  idx_by_class <- split(seq_along(classes), classes)
+  idx_by_class <- idx_by_class[sort(names(idx_by_class))]
+  
+  draws <- vapply(idx_by_class, function(idxs) {
+    idxs[sample.int(length(idxs), size = n, replace = TRUE)]
+  }, integer(n))
+  
+  if (n == 1L) {
+    draws <- matrix(draws, nrow = 1L)
+  }
+  
+  lapply(seq_len(n), function(i) unname(draws[i, ]))
 }
 
 # Reference R implementation mirroring calculateCost() and calculateCostBatch()
@@ -333,19 +349,21 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
 #' @name appropriateSinglets
 #' @rdname appropriateSinglets
 #' @param singlets A CIMseqSinglets object.
-#' @param idx numeric; Singlet indices to subset. Generated with the 
-#' \code{\link{sampleSinglets}} function. THIS IS ZERO BASED since upstream 
-#' calculations are done in C++.
+#' @param idx list; List of 1-based integer vectors of singlet column indices
+#'   (one index per sorted cell class) used to synthesize synthetic multiplets.
 #' @param features numeric; Indices of selected features used for deconvolution.
 #'  If null, all genes are used.
 #' @param ... additional arguments to pass on
 #' @return Appropriated singlets.
 #' @author Jason T. Serviss
 #' @examples
+#' # Extract the pre-sampled 1-based singlet indices stored in CIMseqSwarm_test
+#' idx <- getData(CIMseqSwarm_test, "singlet.idx")
 #'
-#' classes <- getData(CIMseqSinglets_test, "classification")
-#' idx <- purrr::map(1:10, ~sampleSinglets(classes))
-#' out <- singletSubset <- appropriateSinglets(CIMseqSinglets_test, idx, 1:20)
+#' # Build the long-form singlet reference matrix for the first 20 features
+#' singletSubset <- appropriateSinglets(CIMseqSinglets_test, idx, features = 1:20)
+#' dim(singletSubset)
+#' head(singletSubset)
 #'
 NULL
 
@@ -357,24 +375,28 @@ appropriateSinglets <- function(
 ){
   classes <- getData(singlets, "classification")
   sngCPM <- getData(singlets, "counts.cpm")
-  if(is.null(features)) features <- 1:nrow(sngCPM)
-  singlets <- matrix(
-    sngCPM[features, ],
-    ncol = ncol(sngCPM),
-    dimnames = list(rownames(sngCPM)[features], colnames(sngCPM))
-  )
-  
-  sub <- idx %>%
-    purrr::map(., ~subsetSinglets(singlets, .x)) %>%
-    purrr::map(., function(x) {rownames(x) <- 1:nrow(x); x}) %>%
-    do.call("rbind", .) %>%
-    .[order(as.numeric(rownames(.))), ]
-  
+  if (is.null(features)) features <- seq_len(nrow(sngCPM))
+
+  sub_mat <- sngCPM[features, , drop = FALSE]
+  n_genes <- nrow(sub_mat)
+  n_synth <- length(idx)
+  class_levels <- sort(unique(classes))
+  n_classes <- length(class_levels)
+
+  # (n_synth x n_classes) matrix of 1-based column indices
+  idx_mat <- do.call(rbind, idx)
+
+  # For each class column, stack draws 1..n_synth for gene 1, then gene 2, etc.
+  sub <- vapply(seq_len(n_classes), function(c_idx) {
+    as.vector(t(sub_mat[, idx_mat[, c_idx], drop = FALSE]))
+  }, numeric(n_genes * n_synth))
+
   rownames(sub) <- paste(
-    rep(rownames(singlets), each = length(idx)), 
-    1:length(idx), sep = "."
+    rep(rownames(sub_mat), each = n_synth),
+    seq_len(n_synth),
+    sep = "."
   )
-  colnames(sub) <- sort(unique(classes))
+  colnames(sub) <- class_levels
   sub
 }
 

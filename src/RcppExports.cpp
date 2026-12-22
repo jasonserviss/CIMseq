@@ -12,29 +12,6 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
-// sampleSinglets
-arma::uvec sampleSinglets(CharacterVector classes);
-RcppExport SEXP _CIMseq_sampleSinglets(SEXP classesSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< CharacterVector >::type classes(classesSEXP);
-    rcpp_result_gen = Rcpp::wrap(sampleSinglets(classes));
-    return rcpp_result_gen;
-END_RCPP
-}
-// subsetSinglets
-arma::mat subsetSinglets(const arma::mat& singlets, const arma::uvec& idxToSubset);
-RcppExport SEXP _CIMseq_subsetSinglets(SEXP singletsSEXP, SEXP idxToSubsetSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::mat& >::type singlets(singletsSEXP);
-    Rcpp::traits::input_parameter< const arma::uvec& >::type idxToSubset(idxToSubsetSEXP);
-    rcpp_result_gen = Rcpp::wrap(subsetSinglets(singlets, idxToSubset));
-    return rcpp_result_gen;
-END_RCPP
-}
 // calculateCostBatch
 arma::vec calculateCostBatch(const arma::vec& oneMultiplet, const arma::mat& singletSubset, SEXP fractionsSEXP, int n, bool roundLambda);
 RcppExport SEXP _CIMseq_calculateCostBatch(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsSEXPSEXP, SEXP nSEXP, SEXP roundLambdaSEXP) {
@@ -50,87 +27,9 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// adjustAccordingToFractions
-arma::mat adjustAccordingToFractions(const arma::vec& fractions, const arma::mat& singlets);
-RcppExport SEXP _CIMseq_adjustAccordingToFractions(SEXP fractionsSEXP, SEXP singletsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::vec& >::type fractions(fractionsSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type singlets(singletsSEXP);
-    rcpp_result_gen = Rcpp::wrap(adjustAccordingToFractions(fractions, singlets));
-    return rcpp_result_gen;
-END_RCPP
-}
-// multipletSums
-arma::mat multipletSums(const arma::mat& adjusted);
-RcppExport SEXP _CIMseq_multipletSums(SEXP adjustedSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::mat& >::type adjusted(adjustedSEXP);
-    rcpp_result_gen = Rcpp::wrap(multipletSums(adjusted));
-    return rcpp_result_gen;
-END_RCPP
-}
-// vecToMat
-arma::mat vecToMat(arma::vec vec, int nr, int nc);
-RcppExport SEXP _CIMseq_vecToMat(SEXP vecSEXP, SEXP nrSEXP, SEXP ncSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< arma::vec >::type vec(vecSEXP);
-    Rcpp::traits::input_parameter< int >::type nr(nrSEXP);
-    Rcpp::traits::input_parameter< int >::type nc(ncSEXP);
-    rcpp_result_gen = Rcpp::wrap(vecToMat(vec, nr, nc));
-    return rcpp_result_gen;
-END_RCPP
-}
-// calculateCostDensity
-arma::mat calculateCostDensity(arma::vec oneMultiplet, arma::mat syntheticMultiplets);
-RcppExport SEXP _CIMseq_calculateCostDensity(SEXP oneMultipletSEXP, SEXP syntheticMultipletsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< arma::vec >::type oneMultiplet(oneMultipletSEXP);
-    Rcpp::traits::input_parameter< arma::mat >::type syntheticMultiplets(syntheticMultipletsSEXP);
-    rcpp_result_gen = Rcpp::wrap(calculateCostDensity(oneMultiplet, syntheticMultiplets));
-    return rcpp_result_gen;
-END_RCPP
-}
-// calculateLogRowMeans
-arma::vec calculateLogRowMeans(const arma::mat& densities);
-RcppExport SEXP _CIMseq_calculateLogRowMeans(SEXP densitiesSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::mat& >::type densities(densitiesSEXP);
-    rcpp_result_gen = Rcpp::wrap(calculateLogRowMeans(densities));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fixNegInf
-arma::vec fixNegInf(arma::vec& means);
-RcppExport SEXP _CIMseq_fixNegInf(SEXP meansSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< arma::vec& >::type means(meansSEXP);
-    rcpp_result_gen = Rcpp::wrap(fixNegInf(means));
-    return rcpp_result_gen;
-END_RCPP
-}
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_CIMseq_sampleSinglets", (DL_FUNC) &_CIMseq_sampleSinglets, 1},
-    {"_CIMseq_subsetSinglets", (DL_FUNC) &_CIMseq_subsetSinglets, 2},
     {"_CIMseq_calculateCostBatch", (DL_FUNC) &_CIMseq_calculateCostBatch, 5},
-    {"_CIMseq_adjustAccordingToFractions", (DL_FUNC) &_CIMseq_adjustAccordingToFractions, 2},
-    {"_CIMseq_multipletSums", (DL_FUNC) &_CIMseq_multipletSums, 1},
-    {"_CIMseq_vecToMat", (DL_FUNC) &_CIMseq_vecToMat, 3},
-    {"_CIMseq_calculateCostDensity", (DL_FUNC) &_CIMseq_calculateCostDensity, 2},
-    {"_CIMseq_calculateLogRowMeans", (DL_FUNC) &_CIMseq_calculateLogRowMeans, 1},
-    {"_CIMseq_fixNegInf", (DL_FUNC) &_CIMseq_fixNegInf, 1},
     {NULL, NULL, 0}
 };
 

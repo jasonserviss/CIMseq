@@ -470,9 +470,8 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
     f <- as.numeric(fractions[m, ])
     gNames <- unique(rownames(sm))
     
-    adjustAccordingToFractions(f, sm) %>%
-    multipletSums() %>%
-    vecToMat(length(geneIdx), nSyntheticMultiplets) %>%
+    #.buildSyntheticMultiplets is in post.processing.R
+    .buildSyntheticMultiplets(f, sm, length(geneIdx), nSyntheticMultiplets) %>%
     matrix_to_tibble(drop = TRUE) %>%
     add_column(gene = gNames, .before = 1) %>%
     filter(gene %in% genes) %>%
@@ -628,7 +627,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
 
 #calculate the entire cost space (blue line)
 .ec <- function(data, freq) {
-  dpois.x <- syntheticValues <- gene <- dpois <- mean.log <- NULL
+  dpois.x <- syntheticValues <- gene <- dpois <- mean.log <- cost <- NULL
   m <- max(map_dbl(data$syntheticData, function(x) max(x$syntheticValues)))
   
   data %>%
@@ -643,12 +642,3 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
     ungroup() %>%
     mutate(cost.norm = normalizeVec(cost))
 }
-
-#check
-#entireCost %>%
-#  ggplot() +
-#  geom_line(aes(dpois.x, cost.norm), size = 0.5) +
-#  facet_grid(gene ~ sample) +
-#  geom_segment(data = realMultiplet, aes(
-#      x = count, xend = count, y = 0, yend = 1.05
-#  ), size = 0.5, colour = "red")
