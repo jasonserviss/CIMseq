@@ -139,44 +139,96 @@ coloursFromTargets <- function(
   markers <- sort(markers)
   pal <- pal[1:length(markers)]
   
-  counts[rownames(counts) %in% markers, ] %>%
-  matrix_to_tibble(., 'geneName') %>%
-  gather("Sample", "count", -"geneName") %>%
-  # normalize
-  group_by(.data$geneName) %>%
-  mutate('normalized' = normalizeVec(.data$count)) %>%
-  ungroup() %>%
-  #calculate fraction
-  group_by(.data$Sample) %>%
-  mutate('fraction' = .data$normalized / sum(.data$normalized)) %>%
-  mutate('fraction' = if_else(is.nan(.data$fraction), 1 / n(), .data$fraction)) %>%
-  #setup initial hex colors
-  arrange(.data$geneName) %>%
-  mutate('colint' = pal) %>%
-  ungroup() %>%
-  #convert to rgb and calculate new colors
-  mutate('rgb' = pmap(
-    list(.data$colint, .data$normalized, .data$fraction), 
-    function(x, y, z)  (255 - ((255 - col2rgb(x)) * y)) * z
-  )) %>%
-  unnest(cols = "rgb") %>%
-  add_column('col' = rep(c("r", "g", "b"), nrow(.) / 3)) %>%
-  group_by(.data$Sample, .data$col) %>%
-  summarize('sumRGB' = sum(.data$rgb) / 256) %>%
-  ungroup() %>%
-  spread('col', 'sumRGB') %>%
-  #convert back to hex
-  mutate('Colour' = pmap_chr(
-    list(.data$r, .data$g, .data$b),
-    function(x, y, z) rgb(red = x, green = y, blue = z)
-  )) %>%
-  select(-(.data$b:.data$r)) %>%
-  #fix factor levels so ggplot legend will cooperate
-  #https://community.rstudio.com/t/drop-false-with-scale-fill-identity/5163/2
-  mutate('Colour' = parse_factor(
-    .data$Colour,
-    levels = unique(c(.data$Colour, pal[!pal %in% .data$Colour]))
-  ))
+  # counts[rownames(counts) %in% markers, ] %>%
+  # matrix_to_tibble(., 'geneName') %>%
+  # gather("Sample", "count", -"geneName") %>%
+  # # normalize
+  # group_by(.data$geneName) %>%
+  # mutate('normalized' = normalizeVec(.data$count)) %>%
+  # ungroup() %>%
+  # #calculate fraction
+  # group_by(.data$Sample) %>%
+  # mutate('fraction' = .data$normalized / sum(.data$normalized)) %>%
+  # mutate('fraction' = if_else(is.nan(.data$fraction), 1 / n(), .data$fraction)) %>%
+  # #setup initial hex colors
+  # arrange(.data$geneName) %>%
+  # mutate('colint' = pal) %>%
+  # ungroup() %>%
+  # #convert to rgb and calculate new colors
+  # mutate('rgb' = pmap(
+  #   list(.data$colint, .data$normalized, .data$fraction), 
+  #   function(x, y, z)  (255 - ((255 - col2rgb(x)) * y)) * z
+  # )) %>%
+  # unnest(cols = "rgb") %>%
+  # add_column('col' = rep(c("r", "g", "b"), nrow(.) / 3)) %>%
+  # group_by(.data$Sample, .data$col) %>%
+  # summarize('sumRGB' = sum(.data$rgb) / 256) %>%
+  # ungroup() %>%
+  # spread('col', 'sumRGB') %>%
+  # #convert back to hex
+  # #mutate('Colour' = pmap_chr(
+  # #  list(.data$r, .data$g, .data$b),
+  # #  function(x, y, z) rgb(red = x, green = y, blue = z)
+  # #)) %>%
+  # dplyr::mutate(
+  #   Colour = grDevices::rgb(red = .data$r, green = .data$g, blue = .data$b)
+  # ) %>%
+  # select(-(.data$b:.data$r)) %>%
+  # #fix factor levels so ggplot legend will cooperate
+  # #https://community.rstudio.com/t/drop-false-with-scale-fill-identity/5163/2
+  # mutate('Colour' = parse_factor(
+  #   .data$Colour,
+  #   levels = unique(c(.data$Colour, pal[!pal %in% .data$Colour]))
+  # ))
+  
+  counts[rownames(counts) %in% markers, , drop = FALSE] %>%
+    matrix_to_tibble("geneName") %>%
+    tidyr::pivot_longer(
+      cols = -dplyr::all_of("geneName"),
+      names_to = "Sample",
+      values_to = "count"
+    ) %>%
+    # normalize
+    dplyr::group_by(.data$geneName) %>%
+    dplyr::mutate(normalized = normalizeVec(.data$count)) %>%
+    dplyr::ungroup() %>%
+    # calculate fraction
+    dplyr::group_by(.data$Sample) %>%
+    dplyr::mutate(
+      fraction = .data$normalized / sum(.data$normalized),
+      fraction = dplyr::if_else(is.nan(.data$fraction), 1 / dplyr::n(), .data$fraction)
+    ) %>%
+    # setup initial hex colors
+    dplyr::arrange(.data$geneName) %>%
+    dplyr::mutate(colint = pal) %>%
+    dplyr::ungroup() %>%
+    # convert to rgb and calculate new colors
+    dplyr::mutate(
+      rgb = purrr::pmap(
+        list(.data$colint, .data$normalized, .data$fraction),
+        function(x, y, z) {
+          vals <- (255 - ((255 - grDevices::col2rgb(x)[, 1]) * y)) * z
+          tibble::tibble(col = c("r", "g", "b"), val = vals)
+        }
+      )
+    ) %>%
+    tidyr::unnest(cols = "rgb") %>%
+    dplyr::group_by(.data$Sample, .data$col) %>%
+    dplyr::summarize(sumRGB = sum(.data$val) / 256, .groups = "drop") %>%
+    tidyr::pivot_wider(names_from = "col", values_from = "sumRGB") %>%
+    # convert back to hex
+    dplyr::mutate(
+      Colour = grDevices::rgb(red = .data$r, green = .data$g, blue = .data$b)
+    ) %>%
+    dplyr::select(-dplyr::all_of(c("b", "g", "r"))) %>%
+    # fix factor levels so ggplot legend will cooperate
+    dplyr::mutate(
+      Colour = readr::parse_factor(
+        .data$Colour,
+        levels = unique(c(.data$Colour, pal[!pal %in% .data$Colour]))
+      )
+    )
+  
 }
 
 #' col40

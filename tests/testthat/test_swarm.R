@@ -63,13 +63,16 @@ test_that("check that adjustFractions outputs the expected result", {
   cnm <- estimateCells(CIMseqSinglets_test, CIMseqMultiplets_test) %>%
     filter(sampleType == "Multiplet") %>%
     {setNames(pull(., estimatedCellNumber), pull(., sample))}
-  cnm <- cnm[match(names(cnm), rownames(fractions))]
+  cnm <- cnm[match(rownames(fractions), names(cnm))]
   
   frac.renorm <- t(t(fractions) / cnc)
   rs <- rowSums(frac.renorm)
   rs[rs == 0] <- 1
   frac.renorm <- frac.renorm / rs
-  expected1 <- expected2 <- expected3 <- round(frac.renorm * cnm)
+  est_cells <- frac.renorm * cnm
+  expected1 <- expected3 <- (est_cells >= 0.5) * 1L
+  expected2 <- round(est_cells)
+  
   storage.mode(expected1) <- "integer"
   storage.mode(expected2) <- "numeric"
   storage.mode(expected3) <- "integer"

@@ -56,13 +56,10 @@ setMethod(
   )
   p <- calculateEdgeStats(swarm, singlets, multiplets) %>%
     filter(.data$from < .data$to) %>%
-    unite(
-      'connection', .data[["from"]], .data[["to"]], sep = "-", remove = FALSE
+    tidyr::unite(
+      "connection", dplyr::all_of(c("from", "to")), sep = "-", remove = FALSE
     ) %>%
-    select(
-      .data[["from"]], .data[["to"]], .data[["connection"]], 
-      .data[["weight"]], .data[["pval"]]
-    ) %>%
+    dplyr::select(dplyr::all_of(c("from", "to", "connection", "weight", "pval"))) %>%
     graph_from_data_frame(directed = FALSE) %>%
     as_tbl_graph() %>% #better if this could be done directly; avoids importing igraph
     activate(nodes) %>%
