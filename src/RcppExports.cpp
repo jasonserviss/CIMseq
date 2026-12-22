@@ -35,21 +35,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// calculateCost
-double calculateCost(const arma::vec& oneMultiplet, const arma::mat& singletSubset, const arma::vec& fractions, int n, bool roundLambda);
-RcppExport SEXP _CIMseq_calculateCost(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsSEXP, SEXP nSEXP, SEXP roundLambdaSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::vec& >::type oneMultiplet(oneMultipletSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type singletSubset(singletSubsetSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type fractions(fractionsSEXP);
-    Rcpp::traits::input_parameter< int >::type n(nSEXP);
-    Rcpp::traits::input_parameter< bool >::type roundLambda(roundLambdaSEXP);
-    rcpp_result_gen = Rcpp::wrap(calculateCost(oneMultiplet, singletSubset, fractions, n, roundLambda));
-    return rcpp_result_gen;
-END_RCPP
-}
 // calculateCostBatch
 arma::vec calculateCostBatch(const arma::vec& oneMultiplet, const arma::mat& singletSubset, SEXP fractionsSEXP, int n, bool roundLambda);
 RcppExport SEXP _CIMseq_calculateCostBatch(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsSEXPSEXP, SEXP nSEXP, SEXP roundLambdaSEXP) {
@@ -62,31 +47,6 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type n(nSEXP);
     Rcpp::traits::input_parameter< bool >::type roundLambda(roundLambdaSEXP);
     rcpp_result_gen = Rcpp::wrap(calculateCostBatch(oneMultiplet, singletSubset, fractionsSEXP, n, roundLambda));
-    return rcpp_result_gen;
-END_RCPP
-}
-// calculateCostOld
-double calculateCostOld(const arma::vec& oneMultiplet, const arma::mat& singletSubset, const arma::vec& fractions, int n);
-RcppExport SEXP _CIMseq_calculateCostOld(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsSEXP, SEXP nSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::vec& >::type oneMultiplet(oneMultipletSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type singletSubset(singletSubsetSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type fractions(fractionsSEXP);
-    Rcpp::traits::input_parameter< int >::type n(nSEXP);
-    rcpp_result_gen = Rcpp::wrap(calculateCostOld(oneMultiplet, singletSubset, fractions, n));
-    return rcpp_result_gen;
-END_RCPP
-}
-// normalizeFractions
-arma::vec normalizeFractions(const arma::vec& fractions);
-RcppExport SEXP _CIMseq_normalizeFractions(SEXP fractionsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::vec& >::type fractions(fractionsSEXP);
-    rcpp_result_gen = Rcpp::wrap(normalizeFractions(fractions));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -160,60 +120,17 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// costNegSum
-double costNegSum(arma::vec means);
-RcppExport SEXP _CIMseq_costNegSum(SEXP meansSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< arma::vec >::type means(meansSEXP);
-    rcpp_result_gen = Rcpp::wrap(costNegSum(means));
-    return rcpp_result_gen;
-END_RCPP
-}
-// costCalc
-double costCalc(const arma::vec oneMultiplet, const arma::mat& syntheticMultiplets);
-RcppExport SEXP _CIMseq_costCalc(SEXP oneMultipletSEXP, SEXP syntheticMultipletsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::vec >::type oneMultiplet(oneMultipletSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type syntheticMultiplets(syntheticMultipletsSEXP);
-    rcpp_result_gen = Rcpp::wrap(costCalc(oneMultiplet, syntheticMultiplets));
-    return rcpp_result_gen;
-END_RCPP
-}
-// cost
-double cost(const arma::vec& oneMultiplet, const arma::mat& singletSubset, const arma::vec& fractions, const int n);
-RcppExport SEXP _CIMseq_cost(SEXP oneMultipletSEXP, SEXP singletSubsetSEXP, SEXP fractionsSEXP, SEXP nSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::vec& >::type oneMultiplet(oneMultipletSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type singletSubset(singletSubsetSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type fractions(fractionsSEXP);
-    Rcpp::traits::input_parameter< const int >::type n(nSEXP);
-    rcpp_result_gen = Rcpp::wrap(cost(oneMultiplet, singletSubset, fractions, n));
-    return rcpp_result_gen;
-END_RCPP
-}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_CIMseq_sampleSinglets", (DL_FUNC) &_CIMseq_sampleSinglets, 1},
     {"_CIMseq_subsetSinglets", (DL_FUNC) &_CIMseq_subsetSinglets, 2},
-    {"_CIMseq_calculateCost", (DL_FUNC) &_CIMseq_calculateCost, 5},
     {"_CIMseq_calculateCostBatch", (DL_FUNC) &_CIMseq_calculateCostBatch, 5},
-    {"_CIMseq_calculateCostOld", (DL_FUNC) &_CIMseq_calculateCostOld, 4},
-    {"_CIMseq_normalizeFractions", (DL_FUNC) &_CIMseq_normalizeFractions, 1},
     {"_CIMseq_adjustAccordingToFractions", (DL_FUNC) &_CIMseq_adjustAccordingToFractions, 2},
     {"_CIMseq_multipletSums", (DL_FUNC) &_CIMseq_multipletSums, 1},
     {"_CIMseq_vecToMat", (DL_FUNC) &_CIMseq_vecToMat, 3},
     {"_CIMseq_calculateCostDensity", (DL_FUNC) &_CIMseq_calculateCostDensity, 2},
     {"_CIMseq_calculateLogRowMeans", (DL_FUNC) &_CIMseq_calculateLogRowMeans, 1},
     {"_CIMseq_fixNegInf", (DL_FUNC) &_CIMseq_fixNegInf, 1},
-    {"_CIMseq_costNegSum", (DL_FUNC) &_CIMseq_costNegSum, 1},
-    {"_CIMseq_costCalc", (DL_FUNC) &_CIMseq_costCalc, 2},
-    {"_CIMseq_cost", (DL_FUNC) &_CIMseq_cost, 4},
     {NULL, NULL, 0}
 };
 

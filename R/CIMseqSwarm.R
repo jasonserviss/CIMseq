@@ -378,22 +378,6 @@ appropriateSinglets <- function(
   sub
 }
 
-.backTransform <- function(singletSubset, n) {
-  cn <- paste(rep(colnames(singletSubset), each = n), 1:n, sep = "_")
-  genes <- str_replace(rownames(singletSubset), "(.*)\\..*", "\\1")
-  rn <- parse_factor(
-    genes,
-    levels = unique(genes)
-  )
-  
-  out <- split(singletSubset, rn) %>%
-    map(~matrix(.x, nrow = 1, dimnames = list(NULL, cn))) %>%
-    do.call("rbind", .)
-    
-  rownames(out) <- unique(genes)
-  out
-}
-
 #' Estimate Discrete Cell Counts and Presence/Absence from Deconvolution Fractions
 #'
 #' Rescales continuous deconvolution fractions by cell-type-specific RNA content
@@ -516,74 +500,6 @@ adjustFractions <- function(
   }
   return(adjusted)
 }
-
-#' calculateCosts
-#'
-#' Calculates cost outside of PSO using R instead of C++. Convenience function.
-#'
-#' @name calculateCosts
-#' @rdname calculateCosts
-#' @aliases calculateCosts
-#' @param singlets A CIMseqSinglets object.
-#' @param multiplets A CIMseqMultiplets object.
-#' @param swarm A CIMseqSwarm object.
-#' @param fractions matrix; containing fractions
-#' @param seed integer; seed to set
-#' @param ... additional arguments to pass on
-#' @return Costs
-#' @author Jason T. Serviss
-#' @keywords calculateCosts
-#' @examples
-#'
-#' #
-#'
-NULL
-
-#' @rdname calculateCosts
-#' @export
-
-setGeneric("calculateCosts", function(
-  singlets, multiplets, swarm, ...
-){
-  standardGeneric("calculateCosts")
-})
-
-#' @rdname calculateCosts
-#' @export
-
-setMethod(
-  "calculateCosts", c("CIMseqSinglets", "CIMseqMultiplets", "CIMseqSwarm"), 
-  function(
-    singlets, multiplets, swarm, fractions = NULL, seed = 11, ...
-){
-  if(is.null(fractions)) fractions <- getData(swarm, "fractions")
-  if(is.null(dim(fractions))) fractions <- matrix(fractions, ncol = length(fractions))
-  mulCPM <- getData(multiplets, "counts.cpm")
-  selectInd <- getData(swarm, "arguments")$features[[1]]
-  
-  multiplets <- matrix(
-    mulCPM[selectInd, ],
-    ncol = ncol(mulCPM),
-    dimnames = list(NULL, colnames(mulCPM))
-  )
-  
-  #run optimization
-  to <- ncol(multiplets)
-  
-  #setup synthetic multiplets
-  sngIdx <- getData(swarm, "singlet.idx")
-  sngSubset <- t(appropriateSinglets(singlets, sngIdx, selectInd))
-  nSynthMul <- getData(swarm, "arguments")$nSyntheticMultiplets[[1]]
-  
-  #calculate costs
-  opt.out <- future_lapply(
-    X = 1:to, future.seed = seed, FUN = function(i) {
-      oneMultiplet <- round(multiplets[, i])
-      calculateCost(oneMultiplet, sngSubset, as.numeric(fractions[i, ]), nSynthMul)
-  })
-  names(opt.out) <- colnames(multiplets)
-  opt.out
-})
 
 #' Fast Analytical Deconvolution Using Singlet Class Means
 #'

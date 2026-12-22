@@ -33,16 +33,6 @@
 #' @keywords internal
 #'
 #' @useDynLib CIMseq
-
-
-"_PACKAGE"
-
-## quiets concerns of R CMD check re: the .'s that appear in pipelines
-if (getRversion() >= "2.15.1") utils::globalVariables(c("."))
-globalVariables("nodes") # tidygraph activate
-globalVariables("edges") # tidygraph activate
-
-## usethis namespace: start
 #' @import methods
 #' @import ggplot2
 #' @import ggraph
@@ -75,5 +65,11 @@ globalVariables("edges") # tidygraph activate
 #' @importFrom utils head combn
 #' @importFrom Rtsne Rtsne
 #' @importFrom Seurat Idents Cells Embeddings
-## usethis namespace: end
+"_PACKAGE"
+
+## quiets concerns of R CMD check re: the .'s that appear in pipelines
+if (getRversion() >= "2.15.1") utils::globalVariables(c("."))
+globalVariables("nodes") # tidygraph activate
+globalVariables("edges") # tidygraph activate
+
 NULL

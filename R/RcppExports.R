@@ -29,26 +29,6 @@ subsetSinglets <- function(singlets, idxToSubset) {
     .Call('_CIMseq_subsetSinglets', PACKAGE = 'CIMseq', singlets, idxToSubset)
 }
 
-#' calculateCost
-#'
-#' Wrapper for deconvolution cost function using the Armadillo C++ library.
-#'
-#' @param oneMultiplet Integer; a integer vector of rounded counts per million
-#' for one multiplet.
-#' @param singletSubset Matrix; Numeric matrix with the preallocated singlets.
-#' Each of the n synthetic multiplets should be stacked, i.e. rbind.
-#' @param fractions Numeric; a numeric vector with length equal to
-#' ncol(singlets) indicating the fractions that each column should be
-#' multiplied with.
-#' @param n Integer; length 1 integer indicating the number of synthetic
-#' multiplets to generate.
-#' @param roundLambda Logical; Facilitates backwards compatability with previous versions.
-#' @author Jason T. Serviss
-#' @export
-calculateCost <- function(oneMultiplet, singletSubset, fractions, n, roundLambda = FALSE) {
-    .Call('_CIMseq_calculateCost', PACKAGE = 'CIMseq', oneMultiplet, singletSubset, fractions, n, roundLambda)
-}
-
 #' calculateCostBatch
 #'
 #' Vectorized wrapper for the deconvolution cost function using the Armadillo
@@ -73,36 +53,6 @@ calculateCost <- function(oneMultiplet, singletSubset, fractions, n, roundLambda
 #' @export
 calculateCostBatch <- function(oneMultiplet, singletSubset, fractionsSEXP, n, roundLambda = FALSE) {
     .Call('_CIMseq_calculateCostBatch', PACKAGE = 'CIMseq', oneMultiplet, singletSubset, fractionsSEXP, n, roundLambda)
-}
-
-#' calculateCostOld
-#'
-#' Wrapper for deconvolution cost function using the Armadillo C++ library.
-#'
-#' @param oneMultiplet Integer; a integer vector of rounded counts per million
-#' for one multiplet.
-#' @param singletSubset Matrix; Numeric matrix with the preallocated singlets.
-#' Each of the n synthetic multiplets should be stacked, i.e. rbind.
-#' @param fractions Numeric; a numeric vector with length equal to
-#' ncol(singlets) indicating the fractions that each column should be
-#' multiplied with.
-#' @param n Integer; length 1 integer indicating the number of synthetic
-#' multiplets to generate.
-#' @author Jason T. Serviss
-#' @export
-calculateCostOld <- function(oneMultiplet, singletSubset, fractions, n) {
-    .Call('_CIMseq_calculateCostOld', PACKAGE = 'CIMseq', oneMultiplet, singletSubset, fractions, n)
-}
-
-#' normalizeFractions
-#'
-#' Takes a numeric vector and scales to [0, 1] by dividing with its sum.
-#'
-#' @param fractions Numeric; a numeric vector.
-#' @author Jason T. Serviss
-#' @export
-normalizeFractions <- function(fractions) {
-    .Call('_CIMseq_normalizeFractions', PACKAGE = 'CIMseq', fractions)
 }
 
 #' adjustAccordingToFractions
@@ -186,51 +136,5 @@ calculateLogRowMeans <- function(densities) {
 #' @author Jason T. Serviss
 fixNegInf <- function(means) {
     .Call('_CIMseq_fixNegInf', PACKAGE = 'CIMseq', means)
-}
-
-#' costNegSum
-#'
-#' This function takes a numeric vector and calculates the negative sum.
-#'
-#' @param means Numeric; a numeric vector of log10 row means.
-#' @author Jason T. Serviss
-costNegSum <- function(means) {
-    .Call('_CIMseq_costNegSum', PACKAGE = 'CIMseq', means)
-}
-
-#' costCalc
-#'
-#' This function takes a vector of gene counts per million for one multiplet
-#' that is being deconvoluted and a matrix of synthetic multiplets and
-#' calculates the cost which is returned to the optimization algorithm during
-#' deconvolution.
-#'
-#' @param oneMultiplet Numeric; a numeric vector of counts per million for one
-#' multiplet.
-#' @param syntheticMultiplets Matrix; a numeric matrix of synthetic multiplets
-#' with samples as columns and genes as rows.
-#' @author Jason T. Serviss
-#' @export
-costCalc <- function(oneMultiplet, syntheticMultiplets) {
-    .Call('_CIMseq_costCalc', PACKAGE = 'CIMseq', oneMultiplet, syntheticMultiplets)
-}
-
-#' cost
-#'
-#' Wrapper for deconvolution cost function using the Armadillo C++ library.
-#'
-#' @param oneMultiplet Integer; a integer vector of rounded counts per million
-#' for one multiplet.
-#' @param singletSubset Matrix; a counts matrix or pre-subsetted singlets.
-#' Typically from the .subsetSinglets function.
-#' @param fractions Numeric; a numeric vector with length equal to
-#' ncol(singlets) indicating the fractions that each column should be
-#' multiplied with.
-#' @param n Integer; length 1 integer indicating the number of synthetic
-#' multiplets to generate.
-#' @author Jason T. Serviss
-#' @export
-cost <- function(oneMultiplet, singletSubset, fractions, n) {
-    .Call('_CIMseq_cost', PACKAGE = 'CIMseq', oneMultiplet, singletSubset, fractions, n)
 }
 

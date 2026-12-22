@@ -611,12 +611,6 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
     ungroup()
 }
 
-#check 
-#poissonDistSM %>% 
-#  ggplot() +
-#  geom_line(aes(pos, ind.dpois.norm, group = syntheticMultipletID)) +
-#  facet_grid(gene~sample)
-
 #calculate dpois only for the real synthetic multiplet values to be able to
 #show the real mean cost per gene.
 
@@ -624,7 +618,11 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   syntheticData <- count <- NULL
   data %>%
     mutate(cost.real = map2_dbl(count, syntheticData,
-      ~costCalc(round(.x), matrix(unlist(.y$syntheticValues), nrow = 1))
+      ~.costCalculationR(
+        round(.x),
+        matrix(unlist(.y$syntheticValues), nrow = 1),
+        roundLambda = TRUE
+      )
     ))
 }
 

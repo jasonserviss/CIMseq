@@ -149,23 +149,6 @@ test_that("check that adjustFractions outputs the expected result", {
 ##          ARMADILLO FUNCTIONS TO GENERATE SYNTHETIC MULTIPLETS              ##
 ################################################################################
 
-##run test normalizeFractions
-test_that("check that normalizeFractions outputs the expected result", {
-  
-  ###TEST1####
-  #prepare normal input data
-  fractions <- c(0.1, 0.2)
-  
-  #setup expected data
-  expected <- matrix(fractions / sum(fractions))
-  
-  #run function
-  output <- normalizeFractions(fractions)
-  
-  #test
-  expect_equal(output, expected)
-})
-
 ##run test sampleSinglets
 test_that("check that sampleSinglets outputs the expected result", {
   
@@ -369,23 +352,6 @@ test_that("check that fixNegInf outputs the expected result", {
   expect_identical(output, expected)
 })
 
-##run test costNegSum
-test_that("check that costNegSum outputs the expected result", {
-  
-  ###TEST1####
-  #prepare normal input data
-  values <- rnorm(20)
-  
-  #setup expected data
-  expected <- -sum(values)
-  
-  #run function
-  output <- costNegSum(values)
-  
-  #test
-  expect_true(all.equal(output, expected))
-})
-
 ##run test appropriateSinglets
 test_that("check that appropriateSinglets outputs the expected result", {
   
@@ -424,12 +390,6 @@ test_that("check that appropriateSinglets outputs the expected result", {
     appropriateSinglets(CIMseqSinglets_test, idx), 
     appropriateSinglets(CIMseqSinglets_test, idx, 1:nrow(singlets))
   )
-})
-
-test_that("calculateCosts returns expected costs per multiplet", {
-  out <- calculateCosts(CIMseqSinglets_test, CIMseqMultiplets_test, CIMseqSwarm_test)
-  expect_equal(unlist(out), getData(CIMseqSwarm_test, "costs"), tolerance = 1e-6)
-  expect_named(out, colnames(getData(CIMseqMultiplets_test, "counts")))
 })
 
 test_that("analyticalSwarmInit generates valid simplex-normalized per-multiplet matrices", {

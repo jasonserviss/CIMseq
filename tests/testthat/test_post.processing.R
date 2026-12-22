@@ -251,13 +251,21 @@ test_that("check that getCellsForMultiplet outputs the expected result", {
 
 test_that("batch cost parity and untested swarm helpers work as expected", {
   idx <- getData(CIMseqSwarm_test, "singlet.idx")
-  sng_sub <- t(appropriateSinglets(CIMseqSinglets_test, idx, 1:17))
+  sng_sub <- appropriateSinglets(CIMseqSinglets_test, idx, 1:17)
   mul_vec <- round(getData(CIMseqMultiplets_test, "counts.cpm")[1:17, 1])
   w_mat <- cbind(c(0.5, 0.3, 0.2), c(0.1, 0.8, 0.1))
 
-  batch_costs <- as.numeric(calculateCostBatch(mul_vec, sng_sub, w_mat, length(idx)))
-  expect_equal(batch_costs[1], calculateCost(mul_vec, sng_sub, w_mat[, 1], length(idx)))
-  expect_equal(batch_costs[2], calculateCost(mul_vec, sng_sub, w_mat[, 2], length(idx)))
+  batch_costs <- as.numeric(calculateCostBatch(mul_vec, t(sng_sub), w_mat, length(idx), roundLambda = TRUE))
+
+  sm1 <- adjustAccordingToFractions(w_mat[, 1], sng_sub) |>
+    multipletSums() |>
+    vecToMat(length(mul_vec), length(idx))
+  sm2 <- adjustAccordingToFractions(w_mat[, 2], sng_sub) |>
+    multipletSums() |>
+    vecToMat(length(mul_vec), length(idx))
+
+  expect_equal(batch_costs[1], CIMseq:::.costCalculationR(mul_vec, sm1, roundLambda = TRUE))
+  expect_equal(batch_costs[2], CIMseq:::.costCalculationR(mul_vec, sm2, roundLambda = TRUE))
 
   expect_equal(
     nrow(calcResiduals(
@@ -449,15 +457,15 @@ test_that("calcResiduals computes per-gene residuals and handles include/fractio
   # matches calculateCosts().
   cost_sum <- sum(res_one$residual)
   set.seed(123)
-  total_cost <- calculateCosts(sng, mul, swm)[[1]]
+  total_cost <- as.numeric(
+    calculateCostBatch(round(getData(mul, "counts.cpm")[getData(mul, "features"), 1]),
+      t(appropriateSinglets(sng, getData(swm, "singlet.idx"), getData(mul, "features"))),
+      as.numeric(getData(swm, "fractions")[1, ]),
+      getData(swm, "arguments")$nSyntheticMultiplets[[1]],
+      roundLambda = TRUE
+    )
+  )
   expect_equal(cost_sum, total_cost, tolerance = 1e-3)
-})
-
-test_that(".backTransform reshapes long singlet subsets to wide gene-by-draw matrices", {
-  mat <- matrix(1:12, nrow = 6, ncol = 2, dimnames = list(paste0("G", rep(1:2, each = 3), ".", 1:3), c("C1", "C2")))
-  wide <- CIMseq:::.backTransform(mat, n = 3)
-  expect_equal(dim(wide), c(2L, 6L))
-  expect_identical(rownames(wide), c("G1", "G2"))
 })
 
 test_that("getEdgesForMultiplet handles drop = FALSE, default multipletName, and empty edges", {
