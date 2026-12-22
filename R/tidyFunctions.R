@@ -16,7 +16,6 @@ NULL
 #' output <- namedListToTibble(l)
 #'
 #' @export
-#' @importFrom tibble tibble
 
 namedListToTibble <- function(l) {
     if (length(names(l)) != length(l)) {
@@ -51,9 +50,6 @@ namedListToTibble <- function(l) {
 #' output <- matrix_to_tibble(m)
 #'
 #' @export
-#' @importFrom tibble as_tibble rownames_to_column
-#' @importFrom rlang ":=" "!!"
-#' @importFrom dplyr enquo quo_name
 
 matrix_to_tibble <- function(data, rowname = "rowname", drop = FALSE) {
   if(!is.matrix(data)) stop("The 'data' argument is not a matrix")
@@ -103,8 +99,6 @@ normalizeVec <- function(vec) {
 #' tidySinglets(CIMseqSinglets_test)
 #'
 #' @export
-#' @importFrom dplyr mutate rename "%>%"
-#' @importFrom rlang .data
 
 tidySinglets <- function(singlets) {
   getData(singlets, "dim.red") %>%
@@ -129,8 +123,6 @@ tidySinglets <- function(singlets) {
 #' tidySwarm(CIMseqSwarm_test)
 #'
 #' @export
-#' @importFrom dplyr "%>%" full_join left_join
-#' @importFrom tibble tibble
 
 tidySwarm <- function(swarm) {
   fractions <- getData(swarm, "fractions")

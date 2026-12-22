@@ -290,8 +290,6 @@ setMethod("getData", "CIMseqSwarm", function(x, n = NULL){
 #################
 
 #' @rdname CIMseqSwarm
-#' @importFrom dplyr bind_rows
-#' @importFrom purrr flatten
 #' @export
 
 setMethod("c", c("CIMseqSwarm"), function(x, ...){
@@ -341,7 +339,6 @@ setGeneric("filterSwarm", function(
 })
 
 #' @rdname CIMseqSwarm
-#' @importFrom dplyr filter
 #' @param subset Indicates samples to be retained. Can be a character vector of 
 #' sample names, a logical vector, or integer vector indicating sample indices.
 #' @export

@@ -20,57 +20,31 @@ NULL
 
 #' @rdname plotData
 #' @export
-#' @importFrom S7 new_generic
-
-plotData <-  new_generic("plotData", "plot")
+plotData <- S7::new_generic("plotData", "plot")
 
 #' @rdname plotData
-#' @export
-#' @importFrom tibble as_tibble
-#' @importFrom S7 method<-
-
-method(plotData, ggplot2::class_ggplot) <- function(
-plot,
-...
-){
-  as_tibble(plot@data)
+S7::method(plotData, ggplot2::class_ggplot) <- function(
+    plot,
+    ...
+) {
+  tibble::as_tibble(plot@data)
 }
 
 #' @rdname plotData
-#' @export
-#' @importFrom tibble as_tibble
-#' @importFrom S7 class_data.frame
-
-method(plotData, class_data.frame) <- function(
-  plot,
-  ...
-){
-    as_tibble(plot)
+S7::method(plotData, S7::class_data.frame) <- function(
+    plot,
+    ...
+) {
+  tibble::as_tibble(plot)
 }
-
-#setMethod("plotData", "data.frame", function(
-#  plot, ...
-#){
-#  as_tibble(plot)
-#})
 
 #' @rdname plotData
-#' @export
-#' @importFrom S7 new_S3_class
-
-method(plotData,  new_S3_class("ggraph")) <- function(
-  plot,
-  ...
-){
-    as_tibble(plot$data)
+S7::method(plotData, S7::new_S3_class("ggraph")) <- function(
+    plot,
+    ...
+) {
+  as_tibble(plot$data)
 }
-
-#setMethod("plotData", "ggraph", function(
-#  plot, ...
-#){
-#  #attr(plot[[1]], "graph")
-#  plot$data
-#})
 
 #' convertToERCC
 #'
@@ -85,8 +59,6 @@ method(plotData,  new_S3_class("ggraph")) <- function(
 #' @param multiplets CIMseqMultiplets; An CIMseqMultiplets object.
 #' @keywords convertToERCC
 #' @export
-#' @importFrom dplyr select filter pull "%>%"
-#' @importFrom stats median
 
 convertToERCC <- function(ercc, singlets, multiplets) {
   estimateCells(singlets, multiplets, warning = FALSE) %>%
@@ -114,13 +86,6 @@ convertToERCC <- function(ercc, singlets, multiplets) {
 NULL
 
 #' @rdname coloursFromTargets
-#' @importFrom dplyr "%>%" group_by ungroup mutate arrange summarize select if_else n
-#' @importFrom rlang .data
-#' @importFrom tibble tibble add_column
-#' @importFrom tidyr gather unnest spread
-#' @importFrom purrr pmap pmap_chr
-#' @importFrom grDevices col2rgb rgb
-#' @importFrom readr parse_factor
 
 coloursFromTargets <- function(
   pal, counts, markers, ...
@@ -274,8 +239,6 @@ col40 <- function() {
 NULL
 
 #' @rdname processMarkers
-#' @importFrom dplyr "%>%"
-#' @importFrom tibble tibble
 
 processMarkers <- function(counts.log, markers, normalize = TRUE) {
   
@@ -315,10 +278,6 @@ processMarkers <- function(counts.log, markers, normalize = TRUE) {
 NULL
 
 #' @rdname longFormConnections
-#' @importFrom dplyr "%>%" mutate select group_by ungroup row_number
-#' @importFrom purrr pmap_chr
-#' @importFrom readr parse_factor
-#' @importFrom tidyr unite gather
 
 longFormConnections <- function(
   swarm, singlets, multiplets, theoretical.max = NULL
@@ -333,26 +292,26 @@ longFormConnections <- function(
     theoretical.max = theoretical.max
   ) %>%
     #add connectionID
-    mutate(
+    dplyr::mutate(
       tmp = paste0(
         sample, " ", pmin(from, to), "-",
         sample, " ", pmax(from, to)
       )
     ) %>%
-    mutate(sub = as.numeric(parse_factor(tmp, levels = unique(tmp)))) %>%
-    select(-tmp) %>%
-    mutate(super = row_number()) %>%
-    unite(connectionID, super, sub, sep = ".") %>%
+    dplyr::mutate(sub = as.numeric(readr::parse_factor(tmp, levels = unique(tmp)))) %>%
+    dplyr::select(-tmp) %>%
+    dplyr::mutate(super = dplyr::row_number()) %>%
+    tidyr::unite(connectionID, super, sub, sep = ".") %>%
     #reformat
-    gather(direction, class, -sample, -connectionID) %>%
-    select(-direction) %>%
+    tidyr::gather(direction, class, -sample, -connectionID) %>%
+    dplyr::select(-direction) %>%
     #add classes
-    group_by(connectionID) %>%
-    mutate(from = class[1], to = class[2]) %>%
-    ungroup() %>%
-    unite(connectionName, from, to, remove = FALSE, sep = "--") %>%
+    dplyr::group_by(connectionID) %>%
+    dplyr::mutate(from = class[1], to = class[2]) %>%
+    dplyr::ungroup() %>%
+    tidyr::unite(connectionName, from, to, remove = FALSE, sep = "--") %>%
     #add fractions
-    mutate(frac = fractions[cbind(sample, class)])
+    dplyr::mutate(frac = fractions[cbind(sample, class)])
 }
 
 #' draw_legend
@@ -366,8 +325,6 @@ longFormConnections <- function(
 NULL
 
 #' @rdname draw_legend
-#' @importFrom gridBase baseViewports
-#' @importFrom graphics frame
 
 draw_legend <- function(l){
   ##https://stackoverflow.com/questions/25192838/arrange-base-plots-and-grid-tables-on-the-same-page
@@ -390,7 +347,6 @@ draw_legend <- function(l){
 NULL
 
 #' @rdname g_legend
-#' @importFrom ggplot2 ggplot_gtable ggplot_build
 
 g_legend <- function(a.gplot) {
   tmp <- ggplot2::ggplot_gtable(ggplot2::ggplot_build(a.gplot))
@@ -399,11 +355,4 @@ g_legend <- function(a.gplot) {
   if (length(leg) == 0) return(grid::nullGrob())
   tmp$grobs[[leg[1]]]
 }
-
-#g_legend <- function(a.gplot){
-#  tmp <- ggplot_gtable(ggplot_build(a.gplot))
-#  leg <- which(sapply(tmp$grobs, function(x) x$name) == "guide-box")
-#  legend <- tmp$grobs[[leg]]
-#  return(legend)
-#}
 

@@ -36,14 +36,6 @@ setGeneric("plotSwarmGraph", function(
 
 #' @rdname plotSwarmGraph
 #' @export
-#' @import ggraph
-#' @import ggplot2
-#' @importFrom ggthemes theme_few scale_colour_economist
-#' @importFrom igraph graph_from_data_frame
-#' @importFrom tidygraph as_tbl_graph activate
-#' @importFrom dplyr "%>%" select rename
-#' @importFrom rlang .data
-#' @importFrom tidyr unite
 
 setMethod(
   "plotSwarmGraph", c("CIMseqSwarm", "CIMseqSinglets", "CIMseqMultiplets"), 
@@ -146,15 +138,6 @@ setGeneric("plotSwarmCircos", function(
 
 #' @rdname plotSwarmCircos
 #' @export
-#' @import ggplot2
-#' @importFrom dplyr mutate if_else group_by ntile ungroup arrange select filter inner_join desc n "%>%" pull
-#' @importFrom viridis viridis
-#' @importFrom tibble tibble column_to_rownames
-#' @importFrom tidyr separate replace_na
-#' @importFrom graphics par layout
-#' @importFrom grDevices colorRampPalette
-#' @import ggplot2
-#' @import circlize
 
 setMethod("plotSwarmCircos", "CIMseqSwarm", function(
   swarm, singlets, multiplets, classOrder = NULL, connectionClass = NULL, 
@@ -455,13 +438,6 @@ setGeneric("plotSwarmGenes", function(
 
 #' @rdname plotSwarmGenes
 #' @export
-#' @import ggplot2
-#' @importFrom dplyr desc
-#' @importFrom purrr reduce map2 map2_dbl
-#' @importFrom tidyr nest
-#' @importFrom stats dpois
-#' @importFrom dplyr case_when
-#' @importFrom stringr str_replace
 
 setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   swarm, singlets, multiplets, genes, multipletsToPlot, freq = 10, ...

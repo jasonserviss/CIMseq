@@ -73,13 +73,6 @@ setGeneric("CIMseqSwarm", function(
   standardGeneric("CIMseqSwarm")
 })
 
-#' @importFrom future.apply future_lapply
-#' @importFrom pso psoptim
-#' @importFrom matrixStats rowSums2 rowMeans2
-#' @importFrom dplyr "%>%" bind_rows mutate
-#' @importFrom purrr map map_dbl
-#' @importFrom tibble tibble as_tibble add_column
-#' @importFrom tidyr unnest
 #' @rdname CIMseqSwarm
 #' @export
 
@@ -305,10 +298,6 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
 NULL
 
 #' @rdname appropriateSinglets
-#' @importFrom purrr map
-#' @importFrom dplyr "%>%"
-#' @importFrom stringr str_replace
-#' @importFrom readr parse_factor
 #' @export
 
 appropriateSinglets <- function(
@@ -418,10 +407,6 @@ appropriateSinglets <- function(
 NULL
 
 #' @rdname adjustFractions
-#' @importFrom tibble tibble
-#' @importFrom dplyr "%>%" filter full_join group_by summarize pull
-#' @importFrom stats median setNames
-#' @importFrom rlang .data
 #' @export
 
 adjustFractions <- function(
@@ -762,7 +747,6 @@ setMethod(
 #'   dimension \code{n_classes x swarmsize} with columns summing to 1, suitable
 #'   for passing to the \code{swarm.init} argument of \code{\link{CIMseqSwarm}}.
 #' @seealso \code{\link{.analyticalDeconv}}, \code{\link{CIMseqSwarm}}
-#' @importFrom stats rnorm
 #' @examples
 #' init_list <- analyticalSwarmInit(
 #'   CIMseqSinglets_test, CIMseqMultiplets_test, swarmsize = 20

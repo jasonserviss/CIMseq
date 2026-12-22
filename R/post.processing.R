@@ -199,11 +199,6 @@ calculateEdgeStatsPerm <- function(
 #'   \code{to.freq} (conditional partner frequency), \code{expected.edges},
 #'   and \code{score} (\code{weight / expected.edges}).
 #'
-#' @importFrom dplyr group_by mutate ungroup select
-#' @importFrom matrixStats rowSums2 colSums2
-#' @importFrom purrr map2_int pmap_dbl
-#' @importFrom rlang .data
-#' @importFrom stats binom.test p.adjust
 #' @examples
 #' res <- calculateEdgeStats(
 #'   CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test
@@ -463,11 +458,6 @@ NULL
 
 #' @rdname calcResiduals
 #' @export
-#' @importFrom purrr reduce set_names
-#' @importFrom future.apply future_lapply
-#' @importFrom dplyr bind_cols
-#' @importFrom tibble add_column
-#' @importFrom tidyr gather
 
 calcResiduals <- function(
   singlets, multiplets, swarm, include = NULL, fractions = NULL, seed = 11, ...
@@ -555,11 +545,6 @@ setGeneric("getMultipletsForEdge", function(
 })
 
 #' @rdname getMultipletsForEdge
-#' @importFrom rlang .data
-#' @importFrom dplyr mutate_if
-#' @importFrom purrr map_dfr
-#' @importFrom matrixStats rowSums2
-#' @importFrom tibble tibble
 #' @export
 
 setMethod("getMultipletsForEdge", "CIMseqSwarm", function(
@@ -612,11 +597,6 @@ NULL
 
 #' @rdname getEdgesForMultiplet
 #' @export
-#' @importFrom rlang .data
-#' @importFrom dplyr filter everything mutate select
-#' @importFrom purrr map2
-#' @importFrom tibble as_tibble tibble
-#' @importFrom tidyr unnest
 
 setGeneric("getEdgesForMultiplet", function(
   swarm, ...
@@ -693,11 +673,6 @@ NULL
 
 #' @rdname getCellsForMultiplet
 #' @export
-#' @importFrom rlang .data
-#' @importFrom purrr map2
-#' @importFrom dplyr mutate select distinct pull bind_rows all_of
-#' @importFrom tidyr unnest
-#' @importFrom tibble tibble
 
 setGeneric("getCellsForMultiplet", function(
   swarm, ...
@@ -761,11 +736,6 @@ setGeneric("calculateInteractionDE", function(
 
 #' @rdname calculateInteractionDE
 #' @export
-#' @importFrom dplyr arrange bind_cols case_when desc filter mutate
-#' @importFrom matrixStats rowMeans2 rowVars
-#' @importFrom rlang .data
-#' @importFrom stats median p.adjust pt
-#' @importFrom tibble tibble
 
 setMethod("calculateInteractionDE",
     c("CIMseqSwarm", "CIMseqSinglets", "CIMseqMultiplets"), function(

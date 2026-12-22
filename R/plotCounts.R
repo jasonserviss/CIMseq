@@ -34,10 +34,6 @@ setGeneric("plotCountsData", function(
 })
 
 #' @rdname plotCountsData
-#' @import ggplot2
-#' @importFrom dplyr "%>%" rename mutate select full_join
-#' @importFrom rlang .data
-#' @importFrom readr parse_factor
 
 setMethod("plotCountsData", c("CIMseqSinglets"), function(
   singlets, multiplets = NULL, markers = NULL, log = TRUE, normalize = TRUE, ...
@@ -122,9 +118,6 @@ setGeneric("plotCountsERCC", function(
 
 #' @rdname plotCountsERCC
 #' @export
-#' @import ggplot2
-#' @importFrom dplyr "%>%"
-#' @importFrom ggthemes theme_few
 
 setMethod("plotCountsERCC", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   singlets, multiplets, ...
@@ -181,8 +174,6 @@ setGeneric("plotCountsMarkers", function(
 
 #' @rdname plotCountsMarkers
 #' @export
-#' @import ggplot2
-#' @importFrom ggthemes theme_few scale_colour_economist
 
 setMethod("plotCountsMarkers", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   singlets, multiplets, markers = NULL, log = TRUE, normalize = TRUE, ...
@@ -233,10 +224,6 @@ setGeneric("plotUnsupervisedClass", function(
 
 #' @rdname plotUnsupervisedClass
 #' @export
-#' @import ggplot2
-#' @importFrom dplyr "%>%" filter
-#' @importFrom ggthemes theme_few
-#' @importFrom rlang .data
 
 #Note to self: This ideally would also work to some degree if users use their own
 # methods to perform DR and classification. POtentially it is sufficient in its
@@ -301,14 +288,7 @@ setGeneric("plotUnsupervisedMarkers", function(
 
 #' @rdname plotUnsupervisedMarkers
 #' @export
-#' @import ggplot2
-#' @importFrom dplyr "%>%" filter
-#' @importFrom ggthemes theme_few
-#' @importFrom viridis scale_colour_viridis
 
-#Note to self: This ideally would also work to some degree if users use their own
-# methods to perform DR and classification. POtentially it is sufficient in its
-# present form but this might need to be considered further...
 setMethod("plotUnsupervisedMarkers", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   singlets, multiplets, markers = NULL, log = TRUE, normalize = TRUE, pal = col40(), ...
 ){

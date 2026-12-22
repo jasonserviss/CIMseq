@@ -276,9 +276,6 @@ setGeneric("estimateCells", function(
 })
 
 #' @rdname estimateCells
-#' @import tibble tibble
-#' @importFrom stats median
-#' @importFrom rlang .data
 #' @export
 
 setMethod("estimateCells", "CIMseqSinglets", function(

@@ -21,7 +21,6 @@ NULL
 NULL
 
 #' @rdname selectTopVar
-#' @importFrom matrixStats rowVars
 #' @export
 
 selectTopVar <- function(cpm, n) {
@@ -49,7 +48,6 @@ selectTopVar <- function(cpm, n) {
 NULL
 
 #' @rdname selectTopMax
-#' @importFrom matrixStats rowMaxs
 #' @export
 
 selectTopMax <- function(cpm, n) {
@@ -86,7 +84,6 @@ selectTopMax <- function(cpm, n) {
 NULL
 
 #' @rdname pearsonsDist
-#' @importFrom stats cor as.dist
 #' @export
 
 pearsonsDist <- function(cpm, select) {
@@ -138,7 +135,6 @@ pearsonsDist <- function(cpm, select) {
 NULL
 
 #' @rdname runTsne
-#' @importFrom Rtsne Rtsne
 #' @export
 
 runTsne <- function(
@@ -185,8 +181,6 @@ runTsne <- function(
 NULL
 
 #' @rdname means.dim.red
-#' @importFrom dplyr "%>%" group_by summarise
-#' @importFrom rlang .data
 #' @export
 
 means.dim.red <- function(data, classes) {
@@ -220,9 +214,6 @@ means.dim.red <- function(data, classes) {
 NULL
 
 #' @rdname erccPerClass
-#' @importFrom dplyr group_by summarise right_join
-#' @importFrom tibble tibble
-#' @importFrom rlang .data
 #' @export
 
 erccPerClass <- function(
@@ -258,9 +249,6 @@ erccPerClass <- function(
 NULL
 
 #' @rdname cellNumberPerClass
-#' @importFrom dplyr group_by summarise right_join
-#' @importFrom tibble tibble
-#' @importFrom rlang .data
 #' @export
 
 cellNumberPerClass <- function(
@@ -296,9 +284,6 @@ cellNumberPerClass <- function(
 NULL
 
 #' @rdname countsPerClass
-#' @importFrom dplyr group_by summarise right_join
-#' @importFrom tibble tibble
-#' @importFrom rlang .data
 #' @export
 
 countsPerClass <- function(
@@ -333,7 +318,6 @@ countsPerClass <- function(
 NULL
 
 #' @rdname expectedInteractionFreq
-#' @importFrom dplyr "%>%"
 #' @export
 
 expectedInteractionFreq <- function(singlets) {
@@ -361,8 +345,6 @@ expectedInteractionFreq <- function(singlets) {
 NULL
 
 #' @rdname estimateTotalConnections
-#' @importFrom dplyr "%>%"
-#' @importFrom utils combn
 #' @export
 
 estimateTotalConnections <- function(singlets, multiplets) {
@@ -400,7 +382,6 @@ estimateTotalConnections <- function(singlets, multiplets) {
 #'
 NULL
 #' @export
-#' @importFrom Seurat Idents Cells Embeddings
 
 seuratToCIMseq <- function(
   seurat.obj, singlets, singlet.ercc, multiplets, multiplet.ercc, markers

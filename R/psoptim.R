@@ -25,7 +25,6 @@ NULL
 #' @author Claus Bendtsen modified by Martin Enge
 NULL
 
-#' @importFrom stats optim rnorm runif
 #' @rdname pso.2.0
 #' @export
 

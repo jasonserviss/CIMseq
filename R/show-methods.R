@@ -2,7 +2,6 @@
 NULL
 
 #' @rdname CIMseqSinglets
-#' @importFrom utils head
 #' @export
 
 setMethod("show", "CIMseqSinglets", function(object){
@@ -10,8 +9,6 @@ setMethod("show", "CIMseqSinglets", function(object){
 })
 
 #' @rdname CIMseqMultiplets
-#' @importFrom S4Vectors show
-#' @importFrom utils head
 #' @export
 
 setMethod("show", "CIMseqMultiplets", function(object){
@@ -34,8 +31,6 @@ setMethod("show", "CIMseqMultiplets", function(object){
 }
 
 #' @rdname CIMseqSwarm
-#' @importFrom S4Vectors show
-#' @importFrom utils head
 #' @export
 
 setMethod("show", "CIMseqSwarm", function(object){

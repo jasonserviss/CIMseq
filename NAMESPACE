@@ -88,21 +88,13 @@ exportMethods(plotSwarmPosition)
 exportMethods(plotUnsupervisedClass)
 exportMethods(plotUnsupervisedMarkers)
 exportMethods(show)
-exportPattern("^[[:alpha:]]+")
 import(circlize)
 import(ggplot2)
 import(ggraph)
 import(methods)
-import(tibble)
 importFrom(Rcpp,evalCpp)
 importFrom(Rtsne,Rtsne)
 importFrom(S4Vectors,show)
-importFrom(S7,
-  "method<-",
-  class_data.frame,
-  new_S3_class,
-  new_generic
-)
 importFrom(Seurat,
   Cells,
   Embeddings,
@@ -136,15 +128,10 @@ importFrom(dplyr,
   row_number,
   select,
   slice_head,
-  summarise,
   summarize,
   ungroup
 )
 importFrom(future.apply,future_lapply)
-importFrom(ggplot2,
-  ggplot_build,
-  ggplot_gtable
-)
 importFrom(ggthemes,
   scale_colour_economist,
   theme_few
@@ -168,7 +155,6 @@ importFrom(matrixStats,
   rowSums2,
   rowVars
 )
-importFrom(pso,psoptim)
 importFrom(purrr,
   flatten,
   map,
