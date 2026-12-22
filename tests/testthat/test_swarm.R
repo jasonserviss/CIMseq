@@ -66,9 +66,10 @@ test_that("check that adjustFractions outputs the expected result", {
   cnm <- cnm[match(names(cnm), rownames(fractions))]
   
   frac.renorm <- t(t(fractions) / cnc)
-  expected1 <- round(frac.renorm * cnm)
-  expected2 <- expected1
-  expected1[expected1 > 0] <- 1
+  expected1 <- expected2 <- expected3 <- round(frac.renorm * cnm)
+  storage.mode(expected1) <- "integer"
+  storage.mode(expected2) <- "numeric"
+  storage.mode(expected3) <- "integer"
   
   #run function
   output1 <- adjustFractions(
@@ -93,10 +94,9 @@ test_that("check that adjustFractions outputs the expected result", {
     CIMseqSinglets_test, CIMseqMultiplets_test, CIMseqSwarm_test, binary = TRUE,
     theoretical.max = 1
   )
-  expected3 <- expected2
-  expected3['m.NJB00204.G04', 'HOS'] <- 0
-  expected3['m.NJB00204.A02', 'HCT116'] <- 0
-  expected3['m.NJB00204.D07', 'HOS'] <- 0
+  expected3['m.NJB00204.G04', 'HOS'] <- 0L
+  expected3['m.NJB00204.A02', 'HCT116'] <- 0L
+  expected3['m.NJB00204.D07', 'HOS'] <- 0L
   expect_identical(output3, expected3)
   
   ###TEST4####
