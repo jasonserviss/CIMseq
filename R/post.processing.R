@@ -33,6 +33,7 @@ calculateEdgeStatsPerm <- function(
     swarm, singlets, multiplets, theoretical.max = Inf,
     n.perm = 1000L, seed = 11L, ...
 ) {
+  i <- j <- NULL
   if (!is.null(seed)) set.seed(seed)
   
   # 1. Binary presence matrix (multiplets x cell types)
