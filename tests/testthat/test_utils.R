@@ -1,4 +1,3 @@
-context("utlis")
 
 test_that("selectTopVar and selectTopMax return expected gene indices", {
   cpm <- matrix(

@@ -1,11 +1,3 @@
-context("CIMseqSwarm")
-
-#Function to check if all elements in a vector are identical
-has_zero_range <- function(x, tol = .Machine$double.eps ^ 0.5) {
-  if (length(x) == 1) return(TRUE)
-  x <- range(x) / mean(x)
-  isTRUE(all.equal(x[1], x[2], tolerance = tol))
-}
 
 test_that("check that CIMseqSwarm runs without issue", {
   expect_silent(CIMseqSwarm(
@@ -125,13 +117,17 @@ test_that("check that adjustFractions outputs the expected result", {
   getData(sng_no_ercc, "counts.ercc") <- matrix(nrow = 0, ncol = 0)
   mul_no_ercc <- CIMseqMultiplets_test
   getData(mul_no_ercc, "counts.ercc") <- matrix(nrow = 0, ncol = 0)
-
-  adj_bin <- adjustFractions(sng_no_ercc, mul_no_ercc, CIMseqSwarm_test, binary = TRUE)
+  
+  suppressMessages(
+    adj_bin <- adjustFractions(sng_no_ercc, mul_no_ercc, CIMseqSwarm_test, binary = TRUE)
+  )
   expect_true(is.matrix(adj_bin))
   expect_true(all(adj_bin %in% c(0L, 1L)))
   expect_equal(dim(adj_bin), dim(getData(CIMseqSwarm_test, "fractions")))
-
-  adj_cont <- adjustFractions(sng_no_ercc, mul_no_ercc, CIMseqSwarm_test, binary = FALSE)
+  
+  suppressMessages(
+    adj_cont <- adjustFractions(sng_no_ercc, mul_no_ercc, CIMseqSwarm_test, binary = FALSE)
+  )
   expect_true(is.matrix(adj_cont))
   expect_true(all(adj_cont >= 0))
 })

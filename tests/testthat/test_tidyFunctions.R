@@ -1,4 +1,3 @@
-context("tidyFunctions")
 
 test_that("check that namedListToTibble outputs the expected result", {
   expected <- tibble::tibble(names = rep(letters[1:2], each = 10), variables = 1:20)

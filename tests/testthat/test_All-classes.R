@@ -1,26 +1,26 @@
-context("All-classes")
 
 test_that("check that accessors output the expected result", {
-  expect_is(getData(CIMseqSinglets_test, "counts"), "matrix")
-  expect_is(getData(CIMseqSinglets_test, "counts.log"), "matrix")
-  expect_is(getData(CIMseqSinglets_test, "counts.cpm"), "matrix")
-  expect_is(getData(CIMseqSinglets_test, "counts.ercc"), "matrix")
-  expect_is(getData(CIMseqSinglets_test, "dim.red"), "matrix")
-  expect_is(getData(CIMseqSinglets_test, "classification"), "character")
+  expect_true(is.matrix(getData(CIMseqSinglets_test, "counts")))
+  expect_true(is.matrix(getData(CIMseqSinglets_test, "counts.log")))
+  expect_true(is.matrix(getData(CIMseqSinglets_test, "counts.cpm")))
+  expect_true(is.matrix(getData(CIMseqSinglets_test, "counts.ercc")))
+  expect_true(is.matrix(getData(CIMseqSinglets_test, "dim.red")))
+  expect_type(getData(CIMseqSinglets_test, "classification"), "character")
   
-  expect_is(getData(CIMseqMultiplets_test, "counts"), "matrix")
-  expect_is(getData(CIMseqMultiplets_test, "counts.log"), "matrix")
-  expect_is(getData(CIMseqMultiplets_test, "counts.cpm"), "matrix")
-  expect_is(getData(CIMseqMultiplets_test, "counts.ercc"), "matrix")
-  expect_is(getData(CIMseqMultiplets_test, "features"), "integer")
+  expect_true(is.matrix(getData(CIMseqMultiplets_test, "counts")))
+  expect_true(is.matrix(getData(CIMseqMultiplets_test, "counts.log")))
+  expect_true(is.matrix(getData(CIMseqMultiplets_test, "counts.cpm")))
+  expect_true(is.matrix(getData(CIMseqMultiplets_test, "counts.ercc")))
+  expect_type(getData(CIMseqMultiplets_test, "features"), "integer")
   
-  expect_is(getData(CIMseqSwarm_test, "fractions"), "matrix")
-  expect_is(getData(CIMseqSwarm_test, "costs"), "numeric")
-  expect_is(getData(CIMseqSwarm_test, "convergence"), "character")
-  expect_is(getData(CIMseqSwarm_test, "stats"), "tbl_df")
-  expect_is(getData(CIMseqSwarm_test, "singlet.idx"), "list")
-  expect_is(getData(CIMseqSwarm_test, "arguments"), "tbl_df")
+  expect_true(is.matrix(getData(CIMseqSwarm_test, "fractions")))
+  expect_type(getData(CIMseqSwarm_test, "costs"), "double")
+  expect_type(getData(CIMseqSwarm_test, "convergence"), "character")
+  expect_s3_class(getData(CIMseqSwarm_test, "stats"), "tbl_df")
+  expect_type(getData(CIMseqSwarm_test, "singlet.idx"), "list")
+  expect_s3_class(getData(CIMseqSwarm_test, "arguments"), "tbl_df")
 })
+
 
 test_that("check that replacement outputs the expected result", {
   expect_error(getData(CIMseqSinglets_test, "counts") <- "a")
@@ -38,47 +38,47 @@ test_that("check that replacement outputs the expected result", {
   
   tmp <- CIMseqSinglets_test
   getData(tmp, "counts") <- getData(CIMseqSinglets_test, "counts")
-  expect_is(tmp, "CIMseqSinglets")
+  expect_s4_class(tmp, "CIMseqSinglets")
 
   tmp <- CIMseqSinglets_test
   getData(tmp, "counts.log") <- function(){}
-  expect_is(tmp, "CIMseqSinglets")
+  expect_s4_class(tmp, "CIMseqSinglets")
 
   tmp <- CIMseqSinglets_test
   getData(tmp, "counts.cpm") <- function(){}
-  expect_is(tmp, "CIMseqSinglets")
+  expect_s4_class(tmp, "CIMseqSinglets")
 
   tmp <- CIMseqSinglets_test
   getData(tmp, "counts.ercc") <- getData(CIMseqSinglets_test, "counts.ercc")
-  expect_is(tmp, "CIMseqSinglets")
+  expect_s4_class(tmp, "CIMseqSinglets")
 
   tmp <- CIMseqSinglets_test
   getData(tmp, "dim.red") <- getData(CIMseqSinglets_test, "dim.red")
-  expect_is(tmp, "CIMseqSinglets")
+  expect_s4_class(tmp, "CIMseqSinglets")
 
   tmp <- CIMseqSinglets_test
   getData(tmp, "classification") <- getData(CIMseqSinglets_test, "classification")
-  expect_is(tmp, "CIMseqSinglets")
+  expect_s4_class(tmp, "CIMseqSinglets")
 
   tmp <- CIMseqMultiplets_test
   getData(tmp, "counts") <- getData(CIMseqMultiplets_test, "counts")
-  expect_is(tmp, "CIMseqMultiplets")
+  expect_s4_class(tmp, "CIMseqMultiplets")
 
   tmp <- CIMseqMultiplets_test
   getData(tmp, "counts.log") <- function(){}
-  expect_is(tmp, "CIMseqMultiplets")
+  expect_s4_class(tmp, "CIMseqMultiplets")
 
   tmp <- CIMseqMultiplets_test
   getData(tmp, "counts.cpm") <- function(){}
-  expect_is(tmp, "CIMseqMultiplets")
+  expect_s4_class(tmp, "CIMseqMultiplets")
 
   tmp <- CIMseqMultiplets_test
   getData(tmp, "counts.ercc") <- getData(CIMseqMultiplets_test, "counts.ercc")
-  expect_is(tmp, "CIMseqMultiplets")
+  expect_s4_class(tmp, "CIMseqMultiplets")
 
   tmp <- CIMseqMultiplets_test
   getData(tmp, "features") <- getData(CIMseqMultiplets_test, "features")
-  expect_is(tmp, "CIMseqMultiplets")
+  expect_s4_class(tmp, "CIMseqMultiplets")
 })
 
 test_that("check that CIMseqSinglets concatenation outputs the expected result", {

@@ -1,4 +1,3 @@
-context("CIMseqData")
 
 test_that("check that the CIMseqSinglets function outputs the expected result", {
   expect_silent(CIMseqSinglets(
@@ -34,12 +33,12 @@ test_that("check that the .norm.counts function outputs the expected result", {
   output <- .norm.counts(input)
   
   #test
-  expect_true(all.equal(expected, output))
+  expect_equal(output, expected)
 })
 
 test_that("check that the .norm.log.counts function outputs the expected result", {
   c <- getData(CIMseqSinglets_test, "counts")
-  expect_true(all.equal(.norm.log.counts(c), log2(.norm.counts(c) + 1)))
+  expect_equal(.norm.log.counts(c), log2(.norm.counts(c) + 1))
 })
 
 test_that("check that the .inputCheckSinglets outputs the expected result", {
@@ -53,11 +52,11 @@ test_that("check that the .inputCheckSinglets outputs the expected result", {
     dim.red <- matrix(1:20, nrow = 10)
     
     #test
-    expect_message(
+    suppressMessages(expect_message(
       .inputCheckSinglets(
         counts, counts.ercc, dim.red, classification
       )
-    )
+    ))
     
     ###TEST2####
     #NA's present
@@ -66,27 +65,27 @@ test_that("check that the .inputCheckSinglets outputs the expected result", {
     counts.ercc <- matrix(NA, ncol = 11)
     
     #test
-    expect_message(
+    suppressMessages(expect_message(
       .inputCheckSinglets(
         counts, counts.ercc, dim.red, classification
       )
-    )
+    ))
     
     ###TEST3####
     #classification too few
-    expect_message(
+    suppressMessages(expect_message(
       .inputCheckSinglets(
         counts, counts.ercc, dim.red, classification[1:2]
       )
-    )
+    ))
     
     ###TEST4####
     #dim.red too few
-    expect_message(
+    suppressMessages(expect_message(
       .inputCheckSinglets(
         counts, counts.ercc, dim.red[1:5, ], classification
       )
-    )
+    ))
 })
 
 test_that("check that the .inputCheckMultiplets outputs the expected result", {

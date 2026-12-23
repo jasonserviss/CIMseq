@@ -425,7 +425,7 @@ calcResiduals <- function(
       
       matrix_to_tibble(matrix(-log10_mean, ncol = 1), drop = TRUE)
   }) |>
-    dplyr::bind_cols() |>
+    dplyr::bind_cols(.name_repair = "minimal") |>
     set_names(colnames(multiplets)) |>
     add_column(gene = rownames(multiplets), .before = 1) |>
     tidyr::pivot_longer(

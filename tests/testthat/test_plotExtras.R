@@ -1,4 +1,3 @@
-context("plotExtras")
 
 ##run test coloursFromTargets
 test_that("check that coloursFromTargets outputs the expected result", {
@@ -9,7 +8,7 @@ test_that("check that coloursFromTargets outputs the expected result", {
   output <- coloursFromTargets(col40(), singlets, rownames(singlets)[1:3])
   
   #test
-  expect_is(output, c("tbl_df", "tbl", "data.frame"))
+  expect_s3_class(output, "tbl_df")
   expect_type(output, "list")
   
   ###TEST2####

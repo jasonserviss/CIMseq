@@ -1,4 +1,3 @@
-context("plotSwarm")
 
 ##run test plotSwarmGraph
 test_that("check that plotSwarmGraph outputs the expected result", {
@@ -10,7 +9,7 @@ test_that("check that plotSwarmGraph outputs the expected result", {
   
   #test
   expect_type(output, "object")
-  expect_is(output, c("gg", "ggplot"))
+  expect_true(ggplot2::is_ggplot(output))
 })
 
 test_that("plotSwarmGraph, plotSwarmCircos, and plotSwarmGenes work across edge cases", {

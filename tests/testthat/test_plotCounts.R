@@ -1,4 +1,3 @@
-context("plotCounts")
 
 ##run test plotCountsData
 test_that("check that plotCountsData outputs the expected result", {
@@ -13,7 +12,7 @@ test_that("check that plotCountsData outputs the expected result", {
   output <- plotCountsData(CIMseqSinglets_test, CIMseqMultiplets_test)
   
   #test
-  expect_is(output, c("tbl_df", "tbl", "data.frame"))
+  expect_s3_class(output, "tbl_df")
   expect_type(output, "list")
   expect_true(ncol(output) == 7)
   expect_true(nrow(output) == nc)
@@ -27,7 +26,7 @@ test_that("check that plotCountsERCC outputs the expected result", {
   
   #test
   expect_type(output, "object")
-  expect_is(output, c("gg", "ggplot"))
+  expect_true(ggplot2::is_ggplot(output))
 })
 
 ##run test plotCountsMarkers
@@ -39,7 +38,7 @@ test_that("check that plotCountsMarkers outputs the expected result", {
   
   #test
   expect_type(output, "object")
-  expect_is(output, c("gg", "ggplot"))
+  expect_true(ggplot2::is_ggplot(output))
   expect_error(plotCountsMarkers(CIMseqSinglets_test, CIMseqMultiplets_test, "A"))
 })
 
@@ -54,7 +53,7 @@ test_that("check that plotUnsupervisedClass outputs the expected result", {
   
   #test
   expect_type(output, "object")
-  expect_is(output, c("gg", "ggplot"))
+  expect_true(ggplot2::is_ggplot(output))
 })
 
 ##run test plotUnsupervisedMarkers
@@ -67,7 +66,7 @@ test_that("check that plotUnsupervisedMarkers outputs the expected result", {
   
   #test
   expect_type(output, "object")
-  expect_is(output, c("gg", "ggplot"))
+  expect_true(ggplot2::is_ggplot(output))
   expect_error(plotUnsupervisedMarkers(
     CIMseqSinglets_test, CIMseqMultiplets_test, markers = NULL
   ))
@@ -83,7 +82,7 @@ test_that("check that plotUnsupervisedMarkers outputs the expected result", {
   
   #test
   expect_type(output, "object")
-  expect_is(output, c("gg", "ggplot"))
+  expect_true(ggplot2::is_ggplot(output))
 })
 
 test_that("plotCounts handles singlets-only data, custom colours, and builds cleanly", {

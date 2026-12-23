@@ -177,13 +177,13 @@ test_that("calculateInteractionDE handles very small sample sizes (n = 3) withou
     features = seq_len(nrow(mul_mat))
   )
   
-  res <- expect_warning(
-      calculateInteractionDE(
-        fix$swarm, fix$singlets, fix$multiplets,
-        from = "A", to = "B", min.multiplets = 2
-      ),
-      regexp = "falling back to control\\.edges = 'none'"
-    )
+  expect_warning(
+    res <- calculateInteractionDE(
+      fix$swarm, fix$singlets, fix$multiplets,
+      from = "A", to = "B", min.multiplets = 2
+    ),
+    regexp = "falling back to control\\.edges = 'none'"
+  )
 
   expect_s3_class(res, "tbl_df")
   expect_false(any(is.nan(res$stat)))

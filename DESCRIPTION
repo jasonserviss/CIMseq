@@ -48,7 +48,7 @@ Imports:
 Suggests: 
     knitr (>= 1.20),
     rmarkdown (>= 1.9),
-    testthat (>= 2.0.0),
+    testthat (>= 3.0.0),
     BiocStyle (>= 2.8.1),
     printr (>= 0.1),
     covr (>= 3.1.0)
@@ -58,6 +58,7 @@ Encoding: UTF-8
 LazyData: true
 NeedsCompilation: no
 Config/roxygen2/version: 8.1.1
+Config/testthat/edition: 3
 Collate: 
     'CIMseq-package.R'
     'All-classes.R'
