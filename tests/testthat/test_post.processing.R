@@ -1,64 +1,85 @@
-test_that(".curveball_step preserves exact row sums, column sums, and binary values", {
+
+test_that("calculateEdgeStatsPerm detects rare interacting niche pairs against singlet abundance", {
   set.seed(42)
-  mat <- matrix(
-    c(
-      1L, 1L, 0L, 0L,
-      1L, 0L, 1L, 0L,
-      0L, 1L, 0L, 1L,
-      0L, 0L, 1L, 1L,
-      1L, 1L, 1L, 0L
-    ),
-    nrow = 5L, byrow = TRUE
+  
+  # 1. Singlet tissue abundances: Paneth and Stem are rare (5% each),
+  #    while Enterocyte and Goblet make up the bulk of the tissue (45% each)
+  classes <- c(
+    rep("Paneth", 5),
+    rep("Stem", 5),
+    rep("Enterocyte", 45),
+    rep("Goblet", 45)
   )
-
-  perm <- CIMseq:::.curveball_step(mat, n_steps = 100L)
-
-  expect_identical(dim(perm), dim(mat))
-  expect_true(all(perm %in% c(0L, 1L)))
-  expect_identical(rowSums(perm), rowSums(mat))
-  expect_identical(colSums(perm), colSums(mat))
-
-  # Edge case: 1-row matrix returns unchanged
-  one_row <- mat[1L, , drop = FALSE]
-  expect_identical(CIMseq:::.curveball_step(one_row, n_steps = 10L), one_row)
+  n_sng <- length(classes)
+  
+  sng_counts <- matrix(
+    10L, nrow = 4L, ncol = n_sng,
+    dimnames = list(paste0("G", 1:4), paste0("S", seq_len(n_sng)))
+  )
+  sng_ercc <- matrix(
+    100L, nrow = 2L, ncol = n_sng,
+    dimnames = list(paste0("ERCC-", 1:2), colnames(sng_counts))
+  )
+  
+  sng <- CIMseqSinglets(
+    counts = sng_counts,
+    counts.ercc = sng_ercc,
+    dim.red = matrix(0, nrow = n_sng, ncol = 2L),
+    classification = classes
+  )
+  
+  # 2. Construct 25 doublets:
+  #    - 14 Paneth-Stem niche multiplets (strong positive control)
+  #    - 11 random Enterocyte-Goblet background multiplets
+  n_mul <- 25L
+  mul_counts <- matrix(
+    20L, nrow = 4L, ncol = n_mul,
+    dimnames = list(paste0("G", 1:4), paste0("M", seq_len(n_mul)))
+  )
+  mul_ercc <- matrix(
+    50L, nrow = 2L, ncol = n_mul,
+    dimnames = list(paste0("ERCC-", 1:2), colnames(mul_counts))
+  )
+  
+  mul <- CIMseqMultiplets(
+    counts = mul_counts,
+    counts.ercc = mul_ercc,
+    features = 1:4
+  )
+  
+  # Deconvolved fractions matching the 14 Paneth-Stem and 11 Enterocyte-Goblet doublets
+  fracs <- matrix(
+    0, nrow = n_mul, ncol = 4L,
+    dimnames = list(colnames(mul_counts), c("Enterocyte", "Goblet", "Paneth", "Stem"))
+  )
+  fracs[1:14, c("Paneth", "Stem")] <- 0.5
+  fracs[15:25, c("Enterocyte", "Goblet")] <- 0.5
+  
+  swm <- new(
+    "CIMseqSwarm",
+    fractions = fracs,
+    costs = rep(10, n_mul),
+    convergence = rep("Converged", n_mul),
+    stats = tibble::tibble(),
+    singlet.idx = list(1:4),
+    arguments = tibble::tibble(nSyntheticMultiplets = 10L)
+  )
+  
+  res <- calculateEdgeStatsPerm(swm, sng, mul, n.perm = 1000L, seed = 42L)
+  
+  # Paneth-Stem should be strongly enriched (observed = 14 vs expected < 1)
+  ps_row <- dplyr::filter(res, from == "Paneth", to == "Stem")
+  expect_equal(ps_row$weight, 14L)
+  expect_lt(ps_row$expected.edges, 1.0)
+  expect_gt(ps_row$score, 10)
+  expect_lt(ps_row$pval, 0.01)
+  
+  # Abundant Enterocyte-Goblet background collisions should not be enriched
+  eg_row <- dplyr::filter(res, from == "Enterocyte", to == "Goblet")
+  expect_equal(eg_row$weight, 11L)
+  expect_gt(eg_row$pval, 0.05)
 })
 
-test_that("calculateEdgeStatsPerm matches calculateEdgeStats schema and is reproducible", {
-  res_perm <- calculateEdgeStatsPerm(
-    CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test,
-    n.perm = 50L, seed = 11L
-  )
-  res_std <- calculateEdgeStats(
-    CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test
-  )
-
-  expect_s3_class(res_perm, "tbl_df")
-  expect_true(all(c("from", "to", "weight", "pval", "expected.edges", "score") %in% colnames(res_perm)))
-  expect_equal(nrow(res_perm), nrow(res_std))
-  expect_true(all(res_perm$pval > 0 & res_perm$pval <= 1))
-
-  # Observed weights match calculateEdgeStats identically
-  joined <- dplyr::inner_join(
-    res_perm, res_std,
-    by = c("from", "to"), suffix = c(".perm", ".std")
-  )
-  expect_equal(joined$weight.perm, joined$weight.std)
-
-  # Mirrored pairs (from, to) and (to, from) have identical p-values and weights
-  rev_joined <- dplyr::inner_join(
-    res_perm, res_perm,
-    by = c("from" = "to", "to" = "from")
-  )
-  expect_equal(rev_joined$weight.x, rev_joined$weight.y)
-  expect_equal(rev_joined$pval.x, rev_joined$pval.y)
-
-  # Reproducibility with identical seed
-  res_perm2 <- calculateEdgeStatsPerm(
-    CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test,
-    n.perm = 50L, seed = 11L
-  )
-  expect_identical(res_perm, res_perm2)
-})
 
 #run test getMultipletsForEdge
 test_that("check that getMultipletsForEdge outputs the expected result", {

@@ -1,85 +1,95 @@
 #' Permutation-based edge statistics for CIMseqSwarm objects
 #'
 #' Tests for statistically enriched cell-type interactions in deconvolved
-#' multiplets using a degree-preserving null model. By holding both multiplet
-#' sizes (row sums) and cell-type connection frequencies (column sums) constant,
-#' \code{calculateEdgeStatsPerm} controls for abundant or broadly adherent
-#' ("sticky") cell types that can inflate false-positive interactions under
-#' independence assumptions.
+#' multiplets against a tissue-abundance null model. For each observed multiplet
+#' containing \eqn{k_i \ge 2} distinct cell types, \code{calculateEdgeStatsPerm}
+#' draws \eqn{k_i} distinct cell types without replacement weighted by their
+#' dissociated singlet population frequencies. This preserves exact empirical
+#' multiplet sizes while testing whether observed cell-cell contacts exceed
+#' random tissue co-occurrence.
 #'
 #' @param swarm A \code{\link{CIMseqSwarm}} object.
 #' @param singlets A \code{\link{CIMseqSinglets}} object.
 #' @param multiplets A \code{\link{CIMseqMultiplets}} object.
-#' @param theoretical.max integer; See \code{\link{estimateCells}}.
-#' @param n.perm Integer number of degree-preserving permutations to perform
-#'   (default \code{1000L}).
+#' @param theoretical.max Numeric upper bound on estimated cells per multiplet
+#'   passed to \code{\link{adjustFractions}} (default \code{Inf}).
+#' @param n.perm Integer number of permutations to perform (default \code{1000L}).
 #' @param seed Optional integer random seed for reproducibility (default
 #'   \code{11L}).
-#' @param ... Additional arguments (currently unused).
+#' @param ... Additional arguments forwarded to \code{\link{adjustFractions}}
+#'   (such as \code{min.cells}).
 #'
 #' @return A \code{\link[tibble]{tibble}} containing interaction statistics for
-#'   each cell-type pair:
+#'   each ordered cell-type pair:
 #'   \describe{
 #'     \item{from, to}{Interacting cell-type names.}
 #'     \item{weight}{Observed number of multiplets containing both cell types.}
-#'     \item{expected}{Mean co-occurrence count across permuted networks.}
-#'     \item{score}{Log2 enrichment ratio \code{log2((weight + 1) / (expected + 1))}.}
-#'     \item{pval}{Empirical one-sided p-value \code{(1 + sum(perm >= weight)) / (1 + n.perm)}.}
-#'     \item{padj}{Benjamini-Hochberg adjusted p-value.}
+#'     \item{pval}{Benjamini-Hochberg adjusted empirical one-sided p-value.}
+#'     \item{expected.edges}{Mean co-occurrence count across permuted networks.}
+#'     \item{score}{Enrichment ratio \code{weight / expected.edges}.}
 #'   }
 #' @export
-
 calculateEdgeStatsPerm <- function(
-  swarm, singlets, multiplets, theoretical.max = Inf,
-  n.perm = 1000L, seed = 11L, ...
+    swarm, singlets, multiplets, theoretical.max = Inf,
+    n.perm = 1000L, seed = 11L, ...
 ) {
-  i <- j <- NULL
+  if (!is.null(seed)) set.seed(seed)
   
-  # Set RNG seed if supplied for reproducible empirical p-values
-  set.seed(seed)
-
-  # Convert continuous deconvolution fractions to a binary incidence matrix
-  # (rows = multiplets, columns = cell types; 1 = cell type present)
+  # 1. Binary presence matrix (multiplets x cell types)
   adj <- adjustFractions(
     singlets, multiplets, swarm, binary = TRUE,
-    theoretical.max = theoretical.max
+    theoretical.max = theoretical.max, ...
   )
   adj <- adj[rowSums(adj) >= 2L, , drop = FALSE]
   storage.mode(adj) <- "integer"
-
-  # Enumerate unique undirected cell-type pairs (from < to) so each edge
-  # is tested once without double-counting in FDR correction
+  
   ct <- colnames(adj)
+  n_ct <- length(ct)
+  n_mul <- nrow(adj)
+  
+  # 2. Singlet population frequencies aligned to `ct`
+  sng_classes <- getData(singlets, "classification")
+  sng_tab <- table(factor(sng_classes, levels = ct))
+  p_singlet <- as.numeric(sng_tab) / sum(sng_tab)
+  
+  # Clamp multiplet sizes to the number of cell types with positive probability
+  max_k <- sum(p_singlet > 0)
+  mul_sizes <- pmin(as.integer(rowSums(adj)), max_k)
+  
+  # 3. Unique undirected cell-type pairs (from < to)
   pairs <- subset(
-    expand.grid(i = seq_along(ct), j = seq_along(ct)),
+    expand.grid(i = seq_len(n_ct), j = seq_len(n_ct)),
     ct[i] < ct[j]
   )
   idx <- cbind(pairs$i, pairs$j)
-
-  # Count observed multiplets containing both cell types via cross-product
+  
+  # Observed co-occurrence counts
   obs <- crossprod(adj)[idx]
-
-  # Burn-in the Markov chain with random degree-preserving Curveball swaps
-  curr <- .curveball_step(adj, max(100L, nrow(adj) * 2L))
-
-  # Generate n.perm null matrices (fixing multiplet sizes and cell-type degrees)
-  # and record co-occurrence counts for each unique cell-type pair
+  
+  # 4. Generate n.perm null matrices via singlet-weighted sampling without replacement
   null_mat <- vapply(seq_len(n.perm), function(b) {
-    curr <<- .curveball_step(curr, max(10L, nrow(adj) %/% 2L))
-    crossprod(curr)[idx]
+    perm_adj <- matrix(0L, nrow = n_mul, ncol = n_ct)
+    for (m in seq_len(n_mul)) {
+      chosen <- sample.int(n_ct, size = mul_sizes[m], replace = FALSE, prob = p_singlet)
+      perm_adj[m, chosen] <- 1L
+    }
+    crossprod(perm_adj)[idx]
   }, numeric(nrow(pairs)))
   
-  # Compute expected edge counts as the mean co-occurrence across permutations
+  # Handle single-pair edge case where vapply returns a vector instead of a matrix
+  if (is.null(dim(null_mat))) {
+    null_mat <- matrix(null_mat, nrow = 1L)
+  }
+  
   exp_edges <- rowMeans(null_mat)
-
-  # Compute one-sided empirical p-values with +1 pseudocount (Phipson & Smyth)
-  # and adjust for multiple testing across unique cell-type pairs using FDR
+  
+  # Empirical one-sided p-values with +1 pseudocount (Phipson & Smyth) + BH FDR
   p_adj <- stats::p.adjust(
     (1 + rowSums(null_mat >= obs)) / (1 + n.perm),
     method = "fdr"
   )
-
-  # Build results tibble for unique undirected pairs (from < to)
+  
+  # Build results tibble for unique undirected pairs and mirror (to, from)
   res_u <- tibble::tibble(
     from = ct[pairs$i],
     to = ct[pairs$j],
@@ -88,9 +98,7 @@ calculateEdgeStatsPerm <- function(
     expected.edges = exp_edges,
     score = obs / exp_edges
   )
-
-  # Mirror (to, from) rows so downstream plotting and edge-lookup functions
-  # expecting directed keys find both orientations
+  
   res_m <- tibble::tibble(
     from = res_u$to,
     to = res_u$from,
@@ -99,75 +107,9 @@ calculateEdgeStatsPerm <- function(
     expected.edges = res_u$expected.edges,
     score = res_u$score
   )
-
+  
   dplyr::bind_rows(res_u, res_m)
 }
-
-
-#' Degree-Preserving Binary Matrix Permutation Step (Curveball Algorithm)
-#'
-#' Performs \code{n_steps} pairwise row trades on a binary incidence matrix
-#' using the Curveball algorithm (Strona et al., 2014). At each step, two rows
-#' are sampled uniformly without replacement and their non-overlapping \code{1}
-#' entries are pooled and randomly redistributed while preserving each row's
-#' original sum (multiplet size) and each column's total sum (cell-type
-#' connection degree).
-#'
-#' @param mat Integer binary matrix (e.g., multiplets as rows and cell types
-#'   as columns) containing only \code{0L} and \code{1L}.
-#' @param n_steps Integer specifying the number of pairwise row-swap
-#'   iterations to perform (default \code{50L}).
-#'
-#' @return An integer binary matrix of the same dimensions as \code{mat} with
-#'   identical row and column sums.
-#'
-#' @references
-#' Strona, G., Nappo, D., Boccacci, F., Fattorini, S., & San-Miguel-Ayanz, J.
-#' (2014). A fast and unbiased procedure to randomize ecological binary
-#' matrices with fixed row and column totals. \emph{Nature Communications},
-#' 5, 4114.
-#'
-#' @keywords internal
-
-.curveball_step <- function(mat, n_steps = 50L) {
-  nr <- nrow(mat)
-  # Require at least two multiplets (rows) to perform a pairwise trade
-  if (nr < 2L) return(mat)
-
-  for (s in seq_len(n_steps)) {
-    # Sample two distinct multiplets (rows) uniformly without replacement
-    p <- sample.int(nr, 2L)
-    r1 <- mat[p[1L], ]
-    r2 <- mat[p[2L], ]
-
-    # Identify cell types (columns) present exclusively in row 1 or row 2;
-    # shared presences (1 & 1) and shared absences (0 & 0) stay fixed
-    o1 <- which(r1 == 1L & r2 == 0L)
-    o2 <- which(r1 == 0L & r2 == 1L)
-
-    # Skip if either row has no exclusive cell types to trade
-    if (length(o1) == 0L || length(o2) == 0L) next
-
-    # Pool all exclusive cell-type indices and randomly partition them back
-    # into two sets of the original sizes (length(o1) and length(o2)),
-    # preserving both row sums (multiplet sizes) and column sums (degrees)
-    pool <- c(o1, o2)
-    keep1 <- sample(pool, length(o1))
-
-    # Reset exclusive positions and assign the newly traded presences
-    r1[pool] <- 0L
-    r2[pool] <- 0L
-    r1[keep1] <- 1L
-    r2[setdiff(pool, keep1)] <- 1L
-
-    # Write updated rows back into the incidence matrix
-    mat[p[1L], ] <- r1
-    mat[p[2L], ] <- r2
-  }
-  mat
-}
-
-
 
 #' Directional Cell-Type Interaction Statistics
 #'

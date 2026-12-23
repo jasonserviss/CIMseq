@@ -21,33 +21,34 @@ calculateEdgeStatsPerm(
 
 \item{multiplets}{A \code{\link{CIMseqMultiplets}} object.}
 
-\item{theoretical.max}{integer; See \code{\link{estimateCells}}.}
+\item{theoretical.max}{Numeric upper bound on estimated cells per multiplet
+passed to \code{\link{adjustFractions}} (default \code{Inf}).}
 
-\item{n.perm}{Integer number of degree-preserving permutations to perform
-(default \code{1000L}).}
+\item{n.perm}{Integer number of permutations to perform (default \code{1000L}).}
 
 \item{seed}{Optional integer random seed for reproducibility (default
 \code{11L}).}
 
-\item{...}{Additional arguments (currently unused).}
+\item{...}{Additional arguments forwarded to \code{\link{adjustFractions}}
+(such as \code{min.cells}).}
 }
 \value{
 A \code{\link[tibble]{tibble}} containing interaction statistics for
-  each cell-type pair:
+  each ordered cell-type pair:
   \describe{
     \item{from, to}{Interacting cell-type names.}
     \item{weight}{Observed number of multiplets containing both cell types.}
-    \item{expected}{Mean co-occurrence count across permuted networks.}
-    \item{score}{Log2 enrichment ratio \code{log2((weight + 1) / (expected + 1))}.}
-    \item{pval}{Empirical one-sided p-value \code{(1 + sum(perm >= weight)) / (1 + n.perm)}.}
-    \item{padj}{Benjamini-Hochberg adjusted p-value.}
+    \item{pval}{Benjamini-Hochberg adjusted empirical one-sided p-value.}
+    \item{expected.edges}{Mean co-occurrence count across permuted networks.}
+    \item{score}{Enrichment ratio \code{weight / expected.edges}.}
   }
 }
 \description{
 Tests for statistically enriched cell-type interactions in deconvolved
-multiplets using a degree-preserving null model. By holding both multiplet
-sizes (row sums) and cell-type connection frequencies (column sums) constant,
-\code{calculateEdgeStatsPerm} controls for abundant or broadly adherent
-("sticky") cell types that can inflate false-positive interactions under
-independence assumptions.
+multiplets against a tissue-abundance null model. For each observed multiplet
+containing \eqn{k_i \ge 2} distinct cell types, \code{calculateEdgeStatsPerm}
+draws \eqn{k_i} distinct cell types without replacement weighted by their
+dissociated singlet population frequencies. This preserves exact empirical
+multiplet sizes while testing whether observed cell-cell contacts exceed
+random tissue co-occurrence.
 }

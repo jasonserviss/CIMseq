@@ -4,7 +4,7 @@
 \name{CIMseq-package}
 \alias{CIMseq}
 \alias{CIMseq-package}
-\title{CIMseq: CIMseq is a software suite for analysis of scRNAseq data that has been produced using the cellular interactions by multiplet sequencing method}
+\title{CIMseq: Analysis of Cellular Interactions by Multiplet Sequencing Data}
 \description{
 Provides a computational framework for Cell Interaction by Multiplet Sequencing (CIM-seq) to infer direct physical cell-cell interactions from single-cell RNA-seq data of partially dissociated tissues. Deconvolves sequenced multiplets into constituent cell-type proportions using either fast analytical Poisson Expectation-Maximization or warm-started Monte Carlo particle swarm optimization, supporting both full-length ERCC spike-in protocols and ERCC-free UMI droplet workflows. Includes statistical enrichment testing via directional binomial and degree-preserving permutation models, contact-induced differential expression analysis, and visualization tools for tissue connectomes.
 }
@@ -40,12 +40,20 @@ Andrews, N., Serviss, J. T., Geyer, N., Andersson, A. B., Dzwonkowska, E.,
 for physical cell interaction profiling of complex tissues.
 \emph{Nature Methods}, 18(8), 912–920. \doi{10.1038/s41592-021-01196-2}
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/jasonserviss/CIMseq}
+  \item Report bugs at \url{https://github.com/jasonserviss/CIMseq}
+}
+
+}
 \author{
-\strong{Maintainer}: Jason T. Serviss \email{Jason.serviss@ki.se} (\href{https://orcid.org/0000-0002-5778-7014}{ORCID})
+\strong{Maintainer}: Jason T. Serviss \email{serviss.tyler.j@gmail.com} (\href{https://orcid.org/0000-0002-5778-7014}{ORCID})
 
 Authors:
 \itemize{
-  \item Jason T. Serviss \email{Jason.serviss@ki.se} (\href{https://orcid.org/0000-0002-5778-7014}{ORCID})
+  \item Jason T. Serviss \email{serviss.tyler.j@gmail.com} (\href{https://orcid.org/0000-0002-5778-7014}{ORCID})
   \item Martin Enge \email{Martin.Enge@ki.se}
 }
 
