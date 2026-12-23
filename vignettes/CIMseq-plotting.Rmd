@@ -1,6 +1,6 @@
 ---
-title: "CIMseq Plotting Vignette"
-author: "Jason T. Serviss, Nathanael Andrews, and Martin Enge"
+title: "Visualizing CIM-seq Connectomes and Interactions"
+author: "Jason T. Serviss"
 date: '`r Sys.Date()`'
 output:
     html_document:
@@ -15,128 +15,152 @@ editor_options:
   chunk_output_type: console
 ---
 
-```{r, message = FALSE}
-packages <- c(
-  "CIMseq", "printr", "ggthemes", "dplyr", 
-  "tidyr", "ggplot2", "viridis"
-)
-purrr::walk(packages, library, character.only = TRUE)
-rm(packages)
+```{r style, echo = FALSE, results = 'asis', eval = TRUE}
+BiocStyle::markdown()
 ```
 
-## CIMseqSinglets and CIMseqMultiplets
 
-Plot markers.
-```{r, fig.align="center", fig.width=10, fig.height=8, eval = FALSE}
-plotCountsMarkers(
-  CIMseqSinglets_test, CIMseqMultiplets_test, markers = c("CD74", "ANXA3")
-)
+### Overview
+
+CIMseq provides dedicated plotting functions for exploring marker expression, 
+tissue connectomes, multiplet deconvolution fits, and contact-induced 
+differential expression—plus an S7 plotData() generic that extracts the 
+underlying tidy tibble from any ggplot2-based CIMseq figure for custom 
+downstream visualization.
+
+```{r load-packages}
+library(CIMseq)
+library(ggplot2)
 ```
 
-Plot cell number.
-```{r, fig.align="center", fig.width=10, fig.height=8}
-plotCountsERCC(CIMseqSinglets_test, CIMseqMultiplets_test)
+
+### 1. Singlet and Multiplet Marker Expression
+
+Before inspecting deconvolved interactions, you can check canonical cell-type 
+markers across singlets in 2D embedding space (plotUnsupervisedMarkers()) or 
+compare marker expression side-by-side between singlets and 
+multiplets (plotCountsMarkers()).
+
+```{r marker-plots, fig.align='center', fig.height=8, fig.width=10, eval=TRUE, message=FALSE}
+# Top variable features in the test dataset
+markers <- rownames(getData(CIMseqSinglets_test, "counts"))[
+  getData(CIMseqMultiplets_test, "features")[1:2]
+]
+
+plotUnsupervisedMarkers(CIMseqSinglets_test, CIMseqMultiplets_test, markers = markers)
+plotCountsMarkers(CIMseqSinglets_test, CIMseqMultiplets_test, markers = markers)
 ```
 
-Get the plotting data so you can make a custom plot.
-```{r, fig.align="center", fig.width=10, fig.height=8}
-plotCountsMarkers(
-  CIMseqSinglets_test, CIMseqMultiplets_test, markers = c("CD74", "ANXA3")
-) |>
-  plotData() |>
-  head()
 
-plotCountsERCC(CIMseqSinglets_test, CIMseqMultiplets_test) |>
-  plotData() |>
-  head()
-```
+### 2. Tissue Connectome Networks (plotSwarmGraph)
 
-Plot the clustering and classification.
-```{r, fig.align="center", fig.width=10, fig.height=8}
-plotUnsupervisedClass(CIMseqSinglets_test)
-```
+plotSwarmGraph() overlays statistically enriched cell-cell interactions directly
+onto the singlet dimensionality reduction embedding, sizing nodes by cell-type 
+abundance and scaling edges by interaction score and significance.
 
-Plot a single marker.
-```{r, fig.align="center", fig.width=10, fig.height=8}
-plotUnsupervisedMarkers(CIMseqSinglets_test, CIMseqMultiplets_test, "CD74")
-```
-
-Plot markers in different cell types.
-```{r, fig.align="center", fig.width=10, fig.height=8}
-plotUnsupervisedMarkers(
-  CIMseqSinglets_test, CIMseqMultiplets_test,
-  markers = c("CD74", "ANXA3", "ACTG2")
+```{r swarm-graph, fig.align='center', fig.height=8, fig.width=10, eval=TRUE, message=FALSE}
+plotSwarmGraph(
+  swarm = CIMseqSwarm_test,
+  singlets = CIMseqSinglets_test,
+  multiplets = CIMseqMultiplets_test,
+  pval = 1
 )
 ```
 
-Plot mean of multiple markers for the same cell type.
-```{r, fig.align="center", fig.width=10, fig.height=8, message = FALSE}
-#use the data instead
-plotUnsupervisedMarkers(
-  CIMseqSinglets_test, CIMseqMultiplets_test, 
-  markers = c("CD74", "HLA-DRA", "IL13RA2", "MAGEA4")
-) |>
-  plotData() |>
-  pivot_longer(
-    cols = !c(Sample, `Sample type`:Colour), 
-    names_to = "gene", 
-    values_to = "value"
-  ) |>
-  group_by(Sample) |>
-  mutate(`Mean(markers)` = mean(value)) |>
-  ungroup() |>
-  select(`dim.red dim 1`, `dim.red dim 2`, `Mean(markers)`) |>
-  distinct() |>
-  ggplot() +
-  geom_point(aes(`dim.red dim 1`, `dim.red dim 2`, colour = `Mean(markers)`)) +
-  viridis::scale_colour_viridis(option = "E") +
-  theme_few() +
-  theme(legend.position = "top", legend.title = element_text(hjust = 0)) +
-  guides(colour = guide_colourbar(title.position = "top"))
-```
+(Note: pval = 1 is used here so all edges in the 3-multiplet test dataset are 
+displayed; in full-scale tissue datasets, use the default 
+pval = 0.05 or pval = 0.01.)
 
-Get the plotting data so you can make a custom plot.
 
-```{r}
-plotUnsupervisedClass(CIMseqSinglets_test) |> 
-  plotData() |>
-  head()
+### 3. Chord Diagrams (plotSwarmCircos)
 
-plotUnsupervisedMarkers(
-  CIMseqSinglets_test, CIMseqMultiplets_test, 
-  markers = c("CD74", "ANXA3", "ACTG2")
-) |> 
-  plotData() |>
-  head()
-```
+For tissues with many cell types, plotSwarmCircos() displays cell-type 
+proportions, individual multiplet connections, and enrichment p-values in a 
+circular layout.
 
-## CIMseqSwarm
-
-```{r, fig.align="center", fig.width=10, fig.height=8}
-plotSwarmGraph(CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test)
-```
-
-```{r, fig.align="center", fig.width=10, fig.height=8}
+```{r swarm-circos, fig.align='center', fig.height=8, fig.width=10, eval=TRUE, message=FALSE}
 plotSwarmCircos(
-  CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test, alpha = 1
+  swarm = CIMseqSwarm_test,
+  singlets = CIMseqSinglets_test,
+  multiplets = CIMseqMultiplets_test,
+  pval = 1
 )
 ```
 
-## Custom plots
 
-Get data to make a custom plot.
-```{r}
-plotSwarmGraph(CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test) |>
- plotData()
-```
+### 4. Multiplet Gene-Level Diagnostics (plotSwarmGenes)
 
+plotSwarmGenes() compares observed gene expression in specific multiplets 
+against the synthetic multiplet distribution reconstructed from their 
+deconvolved cell-type proportions—helping verify deconvolution accuracy and 
+spot contact-induced outliers.
 
-## Gene plots
-```{r, fig.align="center", fig.width=10, fig.height=8, eval = FALSE}
-#taking too long... why?
+```{r swarm-genes, fig.align='center', fig.height=8, fig.width=10, eval=TRUE, message=FALSE}
+mul_ids <- colnames(getData(CIMseqMultiplets_test, "counts"))
+
 plotSwarmGenes(
-  CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test,
-  c("CD74", "ANXA3", "ACTG2"), rownames(getData(CIMseqSwarm_test, "fractions"))
+  swarm = CIMseqSwarm_test,
+  singlets = CIMseqSinglets_test,
+  multiplets = CIMseqMultiplets_test,
+  genes = markers,
+  multipletsToPlot = mul_ids[1:2]
 )
 ```
 
+
+### 5. Contact-Induced Differential Expression (plotInteractionDE)
+
+plotInteractionDE() renders either a volcano plot (type = "volcano") or an 
+scatter plot (type = "scatter") from the output of calculateInteractionDE(), 
+highlighting significantly induced or repressed genes.
+
+```{r interaction-de-plot, fig.align='center', fig.height=8, fig.width=10, eval=TRUE, message=FALSE}
+# Simulated differential expression table matching calculateInteractionDE() output
+set.seed(123)
+de_demo <- tibble::tibble(
+  gene = paste0("Gene", 1:60),
+  mean.exp = runif(60, 2, 10),
+  log2FC = c(rnorm(54, 0, 0.35), c(2.4, -2.1, 1.9, -2.6, 2.8, -1.8)),
+  mean.obs = mean.exp * (2 ^ log2FC),
+  pval = c(runif(54, 0.05, 0.9), rep(1e-5, 6)),
+  padj = p.adjust(pval, method = "BH"),
+  n.multiplets = 8L,
+  from = "A375",
+  to = "HCT116"
+)
+
+plotInteractionDE(de_demo, type = "volcano", fdr = 0.05, log2FC = 1, label.top = 6)
+plotInteractionDE(de_demo, type = "scatter", fdr = 0.05, log2FC = 1, label.top = 6)
+```
+
+
+### 6. Extracting Plot Data with plotData()
+
+Every ggplot2 object produced by CIMseq supports the S7 plotData() generic, 
+allowing you to extract the underlying tidy data frame and build fully 
+customized figures.
+
+```{r extract-plot-data, fig.align='center', fig.height=8, fig.width=10, eval=TRUE, message=FALSE}
+p <- plotSwarmGraph(
+  swarm = CIMseqSwarm_test,
+  singlets = CIMseqSinglets_test,
+  multiplets = CIMseqMultiplets_test,
+  pval = 1
+)
+
+# Extract the underlying data frame from the ggplot object
+df <- plotData(p)
+head(df)
+
+# Customize directly with standard ggplot2 layers
+ggplot(df, aes(x = x, y = y, colour = Class)) +
+  geom_point(size = 2.5, alpha = 0.85) +
+  theme_minimal() +
+  labs(title = "Custom Embedding From plotData()", x = "t-SNE 1", y = "t-SNE 2")
+```
+
+### Session Information
+
+```{r session-info}
+sessionInfo()
+```

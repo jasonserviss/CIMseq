@@ -229,9 +229,11 @@ setMethod("plotUnsupervisedClass", "CIMseqSinglets", function(
   singlets, classColours = NULL, ...
 ){
   `Sample type` <- NULL
-  if(is.null(classColours)) {
-    classColours <- col40() 
-  } else {
+  
+  if (is.null(classColours)) {
+    classes <- sort(unique(getData(singlets, "classification")))
+    classColours <- stats::setNames(col40()[seq_along(classes)], classes)
+  } else if (!is.null(names(classColours))) {
     classColours <- classColours[order(names(classColours))]
   }
   
