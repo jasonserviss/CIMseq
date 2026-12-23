@@ -300,7 +300,7 @@ setMethod("estimateCells", "CIMseqSinglets", function(
     #check if any samples have ERCC that are all 0
     if(warning) .checkEstimateCellsInput(counts.ercc)
     fe <- colSums(counts.ercc) / (colSums(counts.ercc) + colSums(counts))
-    ecn <- median(fe[1:n.sng]) / fe
+    ecn <- stats::median(fe[1:n.sng]) / fe
     if(!is.null(theoretical.max)) ecn[ecn > theoretical.max] <- theoretical.max
     
     tibble::tibble(
@@ -321,8 +321,8 @@ setMethod("estimateCells", "CIMseqSinglets", function(
 
     ecn <- pmin(
       c(
-        umi_sng / median(umi_sng),
-        (umi_mul / median(umi_mul)) * cells.per.multiplet
+        umi_sng / stats::median(umi_sng),
+        (umi_mul / stats::median(umi_mul)) * cells.per.multiplet
       ),
       theoretical.max
     )

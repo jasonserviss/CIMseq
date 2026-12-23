@@ -13,7 +13,7 @@ test_that("check that namedListToTibble outputs the expected result", {
   vec <- 1:3
   names(vec) <- letters[1:3]
   output <- namedListToTibble(list(a = vec, b = vec))
-  expected <- tibble(
+  expected <- tibble::tibble(
     names = rep(letters[1:2], each = 3),
     inner.names = rep(letters[1:3], 2),
     variables = rep(1:3, 2)
@@ -37,12 +37,12 @@ test_that("check that matrix_to_tibble outputs the expected result", {
   
   input <- matrix(1:10, ncol = 2)
   output <- matrix_to_tibble(input)
-  expected <- tibble(rowname = 1:5, V1 = 1:5, V2 = 6:10)
+  expected <- tibble::tibble(rowname = 1:5, V1 = 1:5, V2 = 6:10)
   expect_identical(expected, output)
 })
 
 test_that("check that tidySwarm outputs the expected result", {
-  expected <- tibble(
+  expected <- tibble::tibble(
     sample = c("m.NJB00204.A02", "m.NJB00204.G04", "m.NJB00204.D07"),
     costs = round(c(5534, 5609, 10200)),
     convergence = rep("Maximal number of iterations reached.", 3),
@@ -52,10 +52,10 @@ test_that("check that tidySwarm outputs the expected result", {
   )
   
   output <- tidySwarm(CIMseqSwarm_test) |>
-    unnest(cols = "fractions") |>
+    tidyr::unnest(cols = "fractions") |>
     dplyr::mutate(dplyr::across(dplyr::where(is.numeric), round)) |>
-    mutate(costs = unname(costs)) |>
-    mutate(convergence = unname(convergence))
+    dplyr::mutate(costs = unname(costs)) |>
+    dplyr::mutate(convergence = unname(convergence))
   
   expect_equal(expected, output)
 })

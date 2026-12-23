@@ -1,13 +1,10 @@
 Package: CIMseq
-Title: CIMseq is a software suite for analysis of scRNAseq data that has been produced using the cellular interactions by multiplet sequencing method
+Title: Analysis of Cellular Interactions by Multiplet Sequencing Data
 Version: 0.5.0.0
 Authors@R: c(
-    person("Jason T.", "Serviss", email = "Jason.serviss@ki.se", role = c("aut", "cre"), comment = c(ORCID = "0000-0002-5778-7014")),
+    person("Jason T.", "Serviss", email = "serviss.tyler.j@gmail.com", role = c("aut", "cre"), comment = c(ORCID = "0000-0002-5778-7014")),
     person("Martin", "Enge", email = "Martin.Enge@ki.se", role = c("aut"))
     )
-Author: Jason T. Serviss [aut, cre],
-  Martin Enge [aut]
-Maintainer: Jason T Serviss <jason.serviss@ki.se>
 Description: Provides a computational framework for Cell Interaction by
     Multiplet Sequencing (CIM-seq) to infer direct physical cell-cell
     interactions from single-cell RNA-seq data of partially dissociated
@@ -21,44 +18,46 @@ Description: Provides a computational framework for Cell Interaction by
 LinkingTo: Rcpp, RcppArmadillo
 Depends: R (>= 4.1.0)
 Imports:
-    methods,
-    Rtsne (>= 0.13),
-    readr (>= 1.1.1),
-    rlang (>= 0.2.0),
-    matrixStats (>= 0.53.1),
-    dplyr (>= 0.7.6),
-    tibble (>= 1.4.2),
-    purrr (>= 0.2.5),
-    tidyr (>= 0.8.1),
-    stringr (>= 1.3.1),
-    ggplot2 (>= 4.0.0),
-    ggthemes (>= 3.5.0),
-    igraph (>= 1.2.1),
-    viridis (>= 0.5.1),
-    ggraph (>= 1.0.1),
-    tidygraph (>= 1.1.0),
-    Rcpp (>= 0.12.17),
-    future.apply (>= 0.2.0),
     circlize (>= 0.4.4),
+    dplyr (>= 1.1.0),
+    future.apply (>= 0.2.0),
+    ggplot2 (>= 4.0.0),
+    ggraph (>= 1.0.1),
+    ggthemes (>= 3.5.0),
     gridBase (>= 0.4-7),
+    igraph (>= 1.2.1),
+    Matrix (>= 1.7.6),
+    matrixStats (>= 0.53.1),
+    methods,
+    purrr (>= 0.2.5),
+    Rcpp (>= 0.12.17),
+    readr (>= 1.1.1),
+    rlang (>= 0.4.0),
+    Rtsne (>= 0.13),
     S4Vectors (>= 0.18.2),
     S7 (>= 1.0.0),
-    Seurat (>= 6.0.1),
-    Matrix (>= 1.7.6)
-Suggests: 
-    knitr (>= 1.20),
-    rmarkdown (>= 1.9),
-    testthat (>= 3.0.0),
+    tibble (>= 1.4.2),
+    tidygraph (>= 1.1.0),
+    tidyr (>= 1.0.0)
+Suggests:
     BiocStyle (>= 2.8.1),
+    covr (>= 3.1.0),
+    ggrepel (>= 0.9.8),
+    knitr (>= 1.20),
     printr (>= 0.1),
-    covr (>= 3.1.0)
+    rmarkdown (>= 1.9),
+    Seurat (>= 6.0.1),
+    testthat (>= 3.0.0),
+    viridis (>= 0.5.1)
 VignetteBuilder: knitr
 License: GPL-3
 Encoding: UTF-8
 LazyData: true
-NeedsCompilation: no
+NeedsCompilation: yes
 Config/roxygen2/version: 8.1.1
 Config/testthat/edition: 3
+URL: https://github.com/jasonserviss/CIMseq
+BugReports: https://github.com/jasonserviss/CIMseq
 Collate: 
     'CIMseq-package.R'
     'All-classes.R'

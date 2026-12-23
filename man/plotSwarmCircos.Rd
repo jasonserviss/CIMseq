@@ -19,7 +19,7 @@ plotSwarmCircos(swarm, ...)
   legend = TRUE,
   theoretical.max = NULL,
   h.ratio = 0.5,
-  pal = (grDevices::colorRampPalette(c("grey90", viridis::viridis(1))))(120)[20:110],
+  pal = NULL,
   nonSigCol = "grey90",
   classColour = NULL,
   gap.degree = NULL,

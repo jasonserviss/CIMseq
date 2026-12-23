@@ -262,7 +262,7 @@ cellNumberPerClass <- function(
     ), by = "sample") |>
     dplyr::group_by(class) |>
     dplyr::summarise(
-      medianCellNumber = median(estimatedCellNumber),
+      medianCellNumber = stats::median(estimatedCellNumber),
       meanCellNumber = mean(estimatedCellNumber)
     )
 }
@@ -384,29 +384,31 @@ NULL
 #' @export
 
 seuratToCIMseq <- function(
-  seurat.obj, singlets, singlet.ercc, multiplets, multiplet.ercc, markers
+    seurat.obj, singlets, singlet.ercc, multiplets, multiplet.ercc, markers
 ){
-  #singlet data
+  rlang::check_installed("Seurat", reason = "to convert Seurat objects to CIMseq objects.")
+  
+  # singlet data
   singlets <- singlets[, colnames(singlets) %in% Seurat::Cells(seurat.obj)]
   singlet.ercc <- singlet.ercc[, colnames(singlet.ercc) %in% colnames(singlets)]
-  idx <- match(names(Seurat::Idents(seurat.obj)), colnames(singlets))
   
-  #classifications
+  # classifications
   stopifnot(identical(names(Seurat::Idents(seurat.obj)), colnames(singlets)))
   classes <- as.character(Seurat::Idents(seurat.obj))
   names(classes) <- names(Seurat::Idents(seurat.obj))
   
-  #features
+  # features
   var.genes <- unique(markers$gene)
   select <- which(rownames(singlets) %in% var.genes)
   
-  #dim red
+  # dim red
   dim.red <- Seurat::Embeddings(seurat.obj, reduction = "umap")
   colnames(dim.red) <- NULL
   
-  #CIMseq objs
+  # CIMseq objs
   cObjSng <- CIMseqSinglets(singlets, singlet.ercc, dim.red, classes)
   cObjMul <- CIMseqMultiplets(multiplets, multiplet.ercc, select)
   
   return(list(cObjSng, cObjMul))
 }
+

@@ -312,7 +312,7 @@ setMethod("plotUnsupervisedMarkers", c("CIMseqSinglets", "CIMseqMultiplets"), fu
       ggthemes::theme_few() +
       theme(legend.position = "top") + 
       geom_point(aes(colour = .data[[markers]]), shape = 16) +
-      viridis::scale_colour_viridis(option = "E")
+      ggplot2::scale_colour_viridis_c(option = "E")
   } else {
     p <- plotCountsData(singlets, multiplets, markers, log, normalize) |>
       dplyr::filter(`Sample type` == "Singlet") |>

@@ -19,7 +19,7 @@ test_that("check that .processSwarm returns the correct result", {
   cn <- paste0("c", 1:5)
   rn <- paste0("s", 1:3)
   opt.out <- list(list(1:5), list(2:6), list(3:7))
-  par <- do.call("rbind", map(opt.out, 1))
+  par <- do.call("rbind", purrr::map(opt.out, 1))
   colnames(par) <- sort(cn)
   rownames(par) <- rn
   expect_identical(par, .processSwarm(opt.out, cn, rn, FALSE))
@@ -53,7 +53,7 @@ test_that("check that adjustFractions outputs the expected result", {
   cnc <- cnc[match(colnames(fractions), names(cnc))]
   
   cnm_df <- estimateCells(CIMseqSinglets_test, CIMseqMultiplets_test) |>
-    filter(sampleType == "Multiplet")
+    dplyr::filter(sampleType == "Multiplet")
   cnm <- setNames(cnm_df$estimatedCellNumber, cnm_df$sample)
   cnm <- cnm[match(rownames(fractions), names(cnm))]
   

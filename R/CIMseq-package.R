@@ -36,41 +36,13 @@
 #' @import ggplot2
 #' @import ggraph
 #' @import methods
-#' @importFrom dplyr across all_of arrange bind_cols bind_rows case_when desc
-#'   distinct everything filter full_join group_by if_else inner_join
-#'   left_join mutate n ntile pull rename right_join
-#'   row_number select slice_head summarise summarize ungroup where
-#' @importFrom future.apply future_lapply
-#' @importFrom ggthemes scale_colour_economist theme_few
-#' @importFrom graphics frame layout par
-#' @importFrom grDevices col2rgb colorRampPalette rgb
-#' @importFrom gridBase baseViewports
-#' @importFrom igraph graph_from_data_frame
-#' @importFrom matrixStats colSums2 rowMaxs rowMeans2 rowSums2 rowVars
-#' @importFrom purrr flatten map map_dbl map_dfr map2 map2_dbl map2_int pmap
-#'   pmap_chr pmap_dbl reduce set_names
 #' @importFrom Rcpp evalCpp
-#' @importFrom readr parse_factor
 #' @importFrom rlang ":=" .data
-#' @importFrom Rtsne Rtsne
 #' @importFrom S4Vectors show
-#' @importFrom S7 "method<-" class_data.frame new_S3_class new_generic
-#' @importFrom Seurat Cells Embeddings Idents
-#' @importFrom stats as.dist binom.test cor dpois median optim p.adjust pt
-#'   rnorm runif setNames
-#' @importFrom stringr str_replace
-#' @importFrom tibble add_column as_tibble column_to_rownames is_tibble
-#'   rownames_to_column tibble
-#' @importFrom tidygraph activate as_tbl_graph
-#' @importFrom tidyr nest pivot_longer pivot_wider replace_na separate
-#'   unite unnest
-#' @importFrom utils combn head
-#' @importFrom viridis scale_colour_viridis viridis
+#' @importFrom S7 "method<-"
 #' @useDynLib CIMseq
-
 "_PACKAGE"
 
-globalVariables("nodes") # tidygraph activate
-globalVariables("edges") # tidygraph activate
-
+globalVariables(c("nodes", "edges")) # tidygraph::activate() NSE column names
 NULL
+

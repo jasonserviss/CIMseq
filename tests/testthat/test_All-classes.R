@@ -265,7 +265,7 @@ test_that("check that CIMseqSwarm subsetting outputs the expected result", {
   fractions <- getData(CIMseqSwarm_test, "fractions")[s, ]
   costs <- getData(CIMseqSwarm_test, "costs")[s]
   convergence <- getData(CIMseqSwarm_test, "convergence")[s]
-  stats <- filter(getData(CIMseqSwarm_test, "stats"), sample %in% s)
+  stats <- dplyr::filter(getData(CIMseqSwarm_test, "stats"), sample %in% s)
   singlet.idx <- getData(CIMseqSwarm_test, "singlet.idx")
   arguments <- getData(CIMseqSwarm_test, "arguments")
   

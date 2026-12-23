@@ -169,7 +169,7 @@ test_that("estimateCells correct with theoretical.max argument non-null", {
     CIMseqSinglets_test, CIMseqMultiplets_test, 
     theoretical.max = theoretical.max
   )
-  expect_true(max(pull(output, estimatedCellNumber)) <= theoretical.max)
+  expect_true(max(dplyr::pull(output, estimatedCellNumber)) <= theoretical.max)
 })
 
 test_that("ERCC-free objects work across estimateCells, c(), and CIMseqSwarm", {

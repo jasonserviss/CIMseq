@@ -143,13 +143,17 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
   swarm, singlets, multiplets, classOrder = NULL, connectionClass = NULL, 
   alpha = 0.05, weightCut = 0, label.cex = 1, legend = TRUE, 
   theoretical.max = NULL, h.ratio = 0.5,
-  pal = grDevices::colorRampPalette(c("grey90", viridis::viridis(1)))(120)[20:110],
-  nonSigCol = "grey90", classColour = NULL, gap.degree = NULL, clear = TRUE, ...
+  pal = NULL, nonSigCol = "grey90", classColour = NULL, gap.degree = NULL, 
+  clear = TRUE, ...
 ){
   pval <- weight <- significant <- score <- idx <- p.col <- from <- to <- NULL
   frac <- connectionID <- super <- connectionName <- position <- nr <- NULL
   colour <- NULL
-  
+  if(is.null(pal)) {
+    a <- "grey90"
+    b <- grDevices::hcl.colors(1, "Viridis")
+    pal <- grDevices::colorRampPalette(c(a, b))(120)[20:110]
+  }
   if(!is.null(classOrder)) {
     # Check that supplied classOrder is conformant
     sngClass <- unique(getData(singlets, "classification"))
@@ -190,7 +194,7 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
   ) |>
     dplyr::arrange(match(from, classOrder), match(to, classOrder)) |>
     dplyr::mutate(idx = rank(frac)) |>
-    dplyr::mutate(f.col = viridis::viridis(max(idx))[idx]) |>
+    dplyr::mutate(f.col =  grDevices::hcl.colors(max(idx), "Viridis")[idx]) |>
     dplyr::select(-idx)
   
   if(is.null(connectionClass)) {
@@ -454,7 +458,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   
   geneIdx <- which(sngNames %in% genes)
   sm <- appropriateSinglets(singlets, getData(swarm, "singlet.idx"), geneIdx)
-  rownames(sm) <- stringr::str_replace(rownames(sm), "(.*)\\.[0-9]*", "\\1")
+  rownames(sm) <- sub("(.*)\\.[0-9]*", "\\1", rownames(sm))
   
   cpm <- getData(multiplets, "counts.cpm")
   nSyntheticMultiplets <- getData(swarm, "arguments")$nSyntheticMultiplets
@@ -480,9 +484,9 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
       names_to = "syntheticMultipletID",
       values_to = "syntheticValues"
     ) |>
-    dplyr::mutate(syntheticMultipletID = stringr::str_replace(
-      syntheticMultipletID, "...(.*)", "\\1"
-    )) |>
+    dplyr::mutate(
+      syntheticMultipletID = sub("...(.*)", "\\1", syntheticMultipletID)
+    ) |>
     tibble::add_column(sample = m)
   }) |>
   dplyr::bind_rows()
@@ -491,7 +495,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   if(length(multipletsToPlot) == 1) {
     data <- cpm[rownames(cpm) %in% genes, multipletsToPlot, drop = FALSE] |>
       as.data.frame() |>
-      setNames(multipletsToPlot) |>
+      stats::setNames(multipletsToPlot) |>
       tibble::rownames_to_column("gene") |>
       tibble::as_tibble() |>
       tidyr::pivot_longer(
@@ -610,7 +614,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
     dplyr::mutate(pos = list(seq(0, m + 200, freq))) |>
     tidyr::unnest(cols = "pos") |>
     dplyr::mutate(ind.pois = purrr::map2(syntheticValues, pos, function(sv, p) {
-      dpois(round(p), round(sv))
+      stats::dpois(round(p), round(sv))
     })) |>
     tidyr::unnest(cols = "ind.pois") |>
     dplyr::group_by(sample, gene) |>

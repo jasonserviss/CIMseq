@@ -216,7 +216,7 @@ test_that("check that getCellsForMultiplet outputs the expected result", {
   ###TEST1####
   #setup expected data
   sample <- "m.NJB00204.G04"
-  expected <- tibble(
+  expected <- tibble::tibble(
     sample = rep(sample, 2),
     cells = c("HOS", "A375")
   )
@@ -235,7 +235,7 @@ test_that("check that getCellsForMultiplet outputs the expected result", {
   #m.NJB00204.D07  HCT116-HCT116-HOS
   #m.NJB00204.G04  A375-HOS
   samples <- sort(colnames(getData(CIMseqMultiplets_test, "counts")))
-  expected <- tibble(
+  expected <- tibble::tibble(
     sample = rep(samples, each = 2),
     cells = c("HCT116", "A375", "HOS", "HCT116", "HOS", "A375")
   )
@@ -243,7 +243,7 @@ test_that("check that getCellsForMultiplet outputs the expected result", {
   #run function
   output <- getCellsForMultiplet(
     CIMseqSwarm_test, CIMseqSinglets_test, CIMseqMultiplets_test
-  ) |> arrange(sample)
+  ) |> dplyr::arrange(sample)
   
   #test
   expect_identical(output, expected)

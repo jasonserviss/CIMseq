@@ -316,9 +316,9 @@ setMethod("c", c("CIMseqSwarm"), function(x, ...){
     fractions = frac,
     costs = do.call("c", lapply(objs, getData, "costs")),
     convergence = do.call("c", lapply(objs, getData, "convergence")),
-    stats = do.call("bind_rows", lapply(objs, getData, "stats")),
+    stats = dplyr::bind_rows(lapply(objs, getData, "stats")),
     singlet.idx = si,
-    arguments = do.call("bind_rows", lapply(objs, getData, "arguments")),
+    arguments = dplyr::bind_rows(lapply(objs, getData, "arguments")),
     cells.per.multiplet = cpm
   )
 })
@@ -348,7 +348,7 @@ setMethod("filterSwarm", c("CIMseqSwarm"), function(x, subset){
   s <- subset
   if(is.character(s)) s <- samples %in% s
   if(is.integer(s) | is.numeric(s)) s <- 1:length(samples) %in% s
-  s <- setNames(s, samples)
+  s <- stats::setNames(s, samples)
   
   #NOTE
   #stats may have swarm tracking info in which case there are multiple rows

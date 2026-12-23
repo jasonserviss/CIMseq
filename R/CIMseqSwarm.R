@@ -178,8 +178,8 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   new(
     "CIMseqSwarm",
     fractions = .processSwarm(opt.out, cn, rn, norm),
-    costs = setNames(purrr::map_dbl(opt.out, 2), colnames(mul)),
-    convergence = setNames(.processConvergence(opt.out), colnames(mul)),
+    costs = stats::setNames(purrr::map_dbl(opt.out, 2), colnames(mul)),
+    convergence = stats::setNames(.processConvergence(opt.out), colnames(mul)),
     stats = if(report) {.processStats(opt.out, cn, rn)} else {tibble::tibble()},
     singlet.idx = purrr::map(singlet.idx, as.integer),
     arguments = tibble::tibble(
@@ -244,7 +244,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
     dplyr::mutate(position = purrr::map(position, function(x) {
       df <- x |>
         as.data.frame() |>
-        setNames(cn) |>
+        stats::setNames(cn) |>
         tibble::as_tibble()
       tibble::add_column(df, swarmMemberID = seq_len(nrow(df)), .before = 1)
     }))
@@ -491,7 +491,7 @@ adjustFractions <- function(
   } else {
     #calculate median cell number per singlet class
     cnc_df <- cellNumberPerClass(singlets, multiplets)
-    cnc <- setNames(cnc_df$medianCellNumber, cnc_df$class)
+    cnc <- stats::setNames(cnc_df$medianCellNumber, cnc_df$class)
     cnc <- cnc[match(colnames(fractions), names(cnc))]
     if (!identical(names(cnc), colnames(fractions))) stop("cnc name mismatch")
   }
@@ -501,7 +501,7 @@ adjustFractions <- function(
     singlets, multiplets, theoretical.max, cells.per.multiplet = cellspm
   ) |> dplyr::filter(sampleType == "Multiplet")
   
-  cnm <- setNames(cnm_df$estimatedCellNumber, cnm_df$sample)
+  cnm <- stats::setNames(cnm_df$estimatedCellNumber, cnm_df$sample)
   if(!identical(names(cnm), rownames(fractions))) stop("cnm name mismatch")
   
   # adjust fractions
