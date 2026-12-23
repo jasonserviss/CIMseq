@@ -47,7 +47,7 @@ table(testMeta$cellTypes)
 ```
 
 
-### Separating Singlets, Multiplets, and ERCC Spike-Ins
+#### Separating Singlets, Multiplets, and ERCC Spike-Ins
 
 CIMseq separates endogenous genes from external ERCC spike-in controls, which 
 are used to estimate absolute mRNA content and total cell counts per multiplet. 
@@ -66,7 +66,7 @@ mul_ercc <- testCounts[is_ercc, !is_singlet]
 ```
 
 
-### Feature Selection and Dimensionality Reduction
+#### Feature Selection and Dimensionality Reduction
 
 Next, select informative genes for deconvolution (selectTopMax() or 
 selectTopVar()), compute pairwise distances across singlets (pearsonsDist()), 
@@ -157,7 +157,7 @@ CIMseqSwarm_test
 ```
 
 
-### Converting Fractions to Cell Counts
+#### Converting Fractions to Cell Counts
 
 adjustFractions() scales continuous deconvolved proportions by each multiplet's 
 estimated cell count (estimateCells()) to return either adjusted cell numbers 
@@ -228,6 +228,191 @@ de_res <- calculateInteractionDE(
   min.multiplets = 2
 )
 head(de_res)
+```
+
+
+### 6. Real-World Considerations & Best Practices
+
+While the bundled test dataset demonstrates the core CIMseq API quickly, real 
+dissociated tissues introduce several biological and technical considerations 
+worth keeping in mind:
+
+
+#### a. ERCC-Free UMI Droplet Workflows (e.g., 10x Genomics)
+
+If your dataset was generated without external ERCC spike-in controls, pass an 
+empty 0-row matrix (matrix(0, nrow = 0, ncol = ncol(counts))) to counts.ercc 
+when constructing CIMseqSinglets and CIMseqMultiplets. When ERCC counts are 
+absent, estimateCells() automatically defaults to cells.per.multiplet = 2 
+(appropriate for FACS-sorted doublets), or you can supply a custom numeric 
+vector of expected cell counts per multiplet via the cells.per.multiplet 
+argument in CIMseqSwarm() and adjustFractions().
+
+```{r umi-example}
+# Constructing ERCC-free objects for droplet/UMI workflows
+empty_sng_ercc <- matrix(
+  0, nrow = 0, ncol = ncol(sng_counts),
+  dimnames = list(NULL, colnames(sng_counts))
+)
+sng_umi <- CIMseqSinglets(
+  counts = sng_counts,
+  counts.ercc = empty_sng_ercc,
+  dim.red = tsne_coords,
+  classification = sng_classes
+)
+sng_umi
+```
+
+#### b. Cluster Resolution & Deconvolution Collinearity
+
+CIMseqSwarm() models each multiplet as a linear combination of singlet cell-type
+expression profiles. If singlets are over-clustered into transcriptionally 
+nearly identical sub-states, deconvolution weights can split arbitrarily across 
+collinear clusters and dilute edge counts. Before running deconvolution, ensure 
+your singlet clusters represent distinct transcriptional states (verifying 
+marker separation with plotUnsupervisedMarkers()).
+
+#### c. Feature Selection Best Practices
+
+The `features` vector stored in `CIMseqMultiplets` defines the exact gene set 
+used to evaluate the Poisson deconvolution likelihood in `CIMseqSwarm()`. 
+Choosing a concise, high-specificity feature set improves both deconvolution 
+accuracy and speed:
+
+* **Scale feature count with the number of classes (~40–60 markers per cell type):** 
+Rather than using thousands of genes, aim for roughly 40–60 informative markers 
+per cell classification (for example, ~300–500 features for an 8-class tissue 
+dataset, or ~150–300 features for 3–5 distinct cell types). Adding too many 
+weakly informative genes dilutes rare cell-type signals and increases runtime 
+linearly.
+* **Rare cell types (`selectTopMax()` vs. `selectTopVar()`):** Global variance 
+(`selectTopVar()`) is dominated by abundant populations and can miss markers 
+restricted to rare cell types (<5% of singlets). `selectTopMax()` ranks genes 
+by peak expression across singlets, preserving strong markers of rare 
+populations.
+* **Closely related subtypes (marker-driven selection):** When cell types share 
+a developmental lineage, passing a custom integer index vector of unioned 
+per-cluster marker genes (e.g., top 40–60 differentially expressed genes per 
+cluster (as supported by `seuratToCIMseq()`) provides sharper separation than 
+unsupervised gene lists.
+* **Exclude technical & housekeeping confounders:** Always separate ERCC 
+spike-ins—and consider filtering mitochondrial (`^MT-`) or ribosomal (`^RP[SL]`) 
+genes—before running feature selection.
+
+#### d. Scaling and Batching Large Datasets
+
+Thanks to warm-started optimization and vectorized C++ likelihood evaluation, 
+CIMseqSwarm(..., method = "monte.carlo") typically deconvolves hundreds of 
+multiplets across 8–10 cell types in under 10 minutes on a standard workstation.
+For even faster turnaround on multi-thousand multiplet cohorts, enable parallel 
+workers with future::plan(future::multisession) before calling CIMseqSwarm(), 
+or split large multiplet objects into batches and combine the resulting 
+CIMseqSwarm objects with c(swarm_batch1, swarm_batch2).
+
+#### e. Filtering Low-Fraction Noise and Choosing an Enrichment Test
+
+In complex tissues, noisy multiplets or rare doublets can occasionally yield 
+small residual fractions or inflated ERCC cell-number estimates:
+
+* Theoretical.max & min.cells: In adjustFractions(), calculateEdgeStats(), 
+and calculateEdgeStatsPerm(), set theoretical.max (e.g., theoretical.max = 4 
+when sorting doublets/triplets) to cap extreme cell-count estimates and 
+suppress spurious low-fraction assignments.
+* Binomial vs. Singlet-Weighted Permutation Testing: calculateEdgeStats() tests 
+directional enrichment using a binomial model, whereas calculateEdgeStatsPerm() 
+samples $k_i$⁠ distinct cell types without replacement weighted by 
+dissociated singlet population frequencies. Because calculateEdgeStatsPerm() 
+anchors against tissue abundance rather than fixing multiplet column degrees, 
+it reliably recovers rare anatomical niche pairs (such as Paneth–Stem cell 
+contacts) that would otherwise be masked by high multiplet co-occurrence.
+
+
+#### f. Replicate Depth and Control Edges in calculateInteractionDE()
+
+Detecting contact-induced differential expression requires sufficient replicate 
+multiplets per interaction (min.multiplets >= 3). Furthermore, because physical 
+dissociation or doublet capture can itself alter stress-response genes relative 
+to singlets, calculateInteractionDE() supports control.edges—matching target 
+multiplets (e.g., A–B) against background multiplets containing one of the 
+partner cell types (A–C or B–D) to isolate partner-specific transcriptional 
+responses.
+
+Below is a compact simulated example illustrating calculateInteractionDE() on 
+a multi-multiplet cohort:
+
+```{r interaction-de-live}
+set.seed(42)
+n_sng_sim <- 60L
+classes_sim <- rep(c("TypeA", "TypeB", "TypeC"), each = 20L)
+
+# Simulate 30 genes across 60 singlets
+sng_sim_counts <- matrix(
+  rpois(30L * n_sng_sim, lambda = 20),
+  nrow = 30L, ncol = n_sng_sim,
+  dimnames = list(paste0("Gene", 1:30), paste0("S", seq_len(n_sng_sim)))
+)
+# Make TypeA and TypeB markers distinct
+sng_sim_counts[1:5, classes_sim == "TypeA"] <- 80L
+sng_sim_counts[6:10, classes_sim == "TypeB"] <- 80L
+
+sng_sim <- CIMseqSinglets(
+  counts = sng_sim_counts,
+  counts.ercc = matrix(
+    100L, nrow = 2L, ncol = n_sng_sim, 
+    dimnames = list(c("ERCC-1", "ERCC-2"), colnames(sng_sim_counts))
+  ),
+  dim.red = matrix(rnorm(n_sng_sim * 2L), nrow = n_sng_sim, ncol = 2L),
+  classification = classes_sim
+)
+
+# Simulate 8 TypeA-TypeB multiplets with strong contact-induced upregulation of 
+# Gene15
+n_mul_sim <- 8L
+mul_sim_counts <- matrix(
+  rpois(30L * n_mul_sim, lambda = 40),
+  nrow = 30L, ncol = n_mul_sim,
+  dimnames = list(paste0("Gene", 1:30), paste0("M", seq_len(n_mul_sim)))
+)
+mul_sim_counts[1:5, ] <- 80L
+mul_sim_counts[6:10, ] <- 80L
+mul_sim_counts[15, ] <- 320L
+
+mul_sim <- CIMseqMultiplets(
+  counts = mul_sim_counts,
+  counts.ercc = matrix(
+    50L, nrow = 2L, ncol = n_mul_sim, 
+    dimnames = list(c("ERCC-1", "ERCC-2"), colnames(mul_sim_counts))
+  ),
+  features = 1:30
+)
+
+fracs_sim <- matrix(
+  0, nrow = n_mul_sim, ncol = 3L,
+  dimnames = list(colnames(mul_sim_counts), c("TypeA", "TypeB", "TypeC"))
+)
+fracs_sim[, c("TypeA", "TypeB")] <- 0.5
+
+swm_sim <- new(
+  "CIMseqSwarm",
+  fractions = fracs_sim,
+  costs = rep(10, n_mul_sim),
+  convergence = rep("Converged", n_mul_sim),
+  stats = tibble::tibble(),
+  singlet.idx = lapply(1:20, function(i) c(1L, 21L, 41L)),
+  arguments = tibble::tibble(nSyntheticMultiplets = 20L)
+)
+
+de_res <- calculateInteractionDE(
+  swarm = swm_sim,
+  singlets = sng_sim,
+  multiplets = mul_sim,
+  from = "TypeA",
+  to = "TypeB",
+  control.edges = "none",
+  min.multiplets = 3L
+)
+
+head(de_res, 5)
 ```
 
 ### Session Information
