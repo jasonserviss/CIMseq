@@ -55,33 +55,33 @@ setMethod("plotCountsData", c("CIMseqSinglets"), function(
   p.markers <- processMarkers(data, markers, normalize)
   
   if(!is.null(multiplets)) {
-      p.markers <- full_join(
+      p.markers <- dplyr::full_join(
         p.markers,
         estimateCells(singlets, multiplets),
         by = c("Sample" = "sample")
       )
   } else {
       p.markers <- p.markers |>
-        mutate(sampleType = "Singlet") |>
-        mutate(estimatedCellNumber = 1) |>
-        mutate(frac.ercc = NA_real_)
+        dplyr::mutate(sampleType = "Singlet") |>
+        dplyr::mutate(estimatedCellNumber = 1) |>
+        dplyr::mutate(frac.ercc = NA_real_)
   }
   
   #process data
   p.markers |>
-    mutate(sampleType = parse_factor(
+    dplyr::mutate(sampleType = readr::parse_factor(
       .data$sampleType,
       levels = c("Singlet", "Multiplet")
     )) |>
-    full_join(tibble(
+    dplyr::full_join(tibble::tibble(
       Sample = colnames(getData(singlets, "counts")),
       Classification = getData(singlets, "classification")
     ), by = "Sample") |>
-    full_join(
+    dplyr::full_join(
       matrix_to_tibble(getData(singlets, "dim.red"), "Sample"),
       by = "Sample"
     ) |>
-    rename(
+    dplyr::rename(
       `Estimated cell number` = "estimatedCellNumber",
       `Sample type` = "sampleType",
       `Fraction ERCC` = "frac.ercc",
@@ -138,7 +138,7 @@ setMethod("plotCountsERCC", c("CIMseqSinglets", "CIMseqMultiplets"), function(
         name = "% ERCC"
       )
     ) +
-    theme_few()
+    ggthemes::theme_few()
 })
 
 #' plotCountsMarkers
@@ -190,7 +190,7 @@ setMethod("plotCountsMarkers", c("CIMseqSinglets", "CIMseqMultiplets"), function
     )) +
     geom_point(alpha = 0.75, shape = 16) +
     scale_colour_manual(values = c("#1c54a8", "#f63b32")) +
-    theme_few() +
+    ggthemes::theme_few() +
     theme(legend.position = "top")
 })
 
@@ -236,13 +236,13 @@ setMethod("plotUnsupervisedClass", "CIMseqSinglets", function(
   }
   
   plotCountsData(singlets) |>
-    filter(`Sample type` == "Singlet") |>
-    ggplot(aes(x = .data[['dim.red dim 1']], y = .data[['dim.red dim 2']])) +
-    geom_point(aes(colour = .data[['Classification']]), alpha = 0.75, shape = 16) +
-    scale_colour_manual(values = classColours) +
-    theme_few() +
-    theme(legend.position = "top") +
-    guides(colour = guide_legend(override.aes = list(size = 3)))
+    dplyr::filter(`Sample type` == "Singlet") |>
+      ggplot(aes(x = .data[['dim.red dim 1']], y = .data[['dim.red dim 2']])) +
+      geom_point(aes(colour = .data[['Classification']]), alpha = 0.75, shape = 16) +
+      scale_colour_manual(values = classColours) +
+      ggthemes::theme_few() +
+      theme(legend.position = "top") +
+      guides(colour = guide_legend(override.aes = list(size = 3)))
 })
 
 
@@ -307,21 +307,21 @@ setMethod("plotUnsupervisedMarkers", c("CIMseqSinglets", "CIMseqMultiplets"), fu
   
   if(length(markers) == 1) {
     p <- plotCountsData(singlets, multiplets, markers, log, normalize) |>
-      filter(`Sample type` == "Singlet") |>
+      dplyr::filter(`Sample type` == "Singlet") |>
       ggplot(aes(x = .data[['dim.red dim 1']], y = .data[['dim.red dim 2']])) +
-      theme_few() +
+      ggthemes::theme_few() +
       theme(legend.position = "top") + 
       geom_point(aes(colour = .data[[markers]]), shape = 16) +
-      scale_colour_viridis(option = "E")
+      viridis::scale_colour_viridis(option = "E")
   } else {
     p <- plotCountsData(singlets, multiplets, markers, log, normalize) |>
-      filter(`Sample type` == "Singlet") |>
-      full_join(
+      dplyr::filter(`Sample type` == "Singlet") |>
+      dplyr::full_join(
         coloursFromTargets(pal, getData(singlets, "counts.cpm"), markers),
         by = "Sample"
       ) |>
       ggplot(aes(x = .data[['dim.red dim 1']], y = .data[['dim.red dim 2']])) +
-      theme_few() +
+      ggthemes::theme_few() +
       theme(legend.position = "top") +
       geom_point(colour = "black", shape = 21) +
       geom_point(aes(colour = .data[['Colour']]), alpha = 0.75, show.legend = TRUE) +

@@ -47,18 +47,18 @@ setMethod(
     getData(singlets, "classification")
   )
   p <- calculateEdgeStats(swarm, singlets, multiplets) |>
-    filter(.data$from < .data$to) |>
+    dplyr::filter(.data$from < .data$to) |>
     tidyr::unite(
       "connection", dplyr::all_of(c("from", "to")), sep = "-", remove = FALSE
     ) |>
     dplyr::select(dplyr::all_of(c("from", "to", "connection", "weight", "pval"))) |>
-    graph_from_data_frame(directed = FALSE) |>
-    as_tbl_graph() |> #better if this could be done directly; avoids importing igraph
-    activate(nodes) |>
-    rename(Class = all_of("name")) |>
+    igraph::graph_from_data_frame(directed = FALSE) |>
+    tidygraph::as_tbl_graph() |> #better if this could be done directly; avoids importing igraph
+    tidygraph::activate(nodes) |>
+    dplyr::rename(Class = dplyr::all_of("name")) |>
     #remove edges with 0 weight
-    activate(edges) |>
-    filter(.data[["weight"]] > 0) |>
+    tidygraph::activate(edges) |>
+    dplyr::filter(.data[["weight"]] > 0) |>
     #plot base plot with custom layout according to tsne
     ggraph(layout = tsneMeans) +
     #plot edges
@@ -82,7 +82,7 @@ setMethod(
     ) +
     #change the color scale
     scale_colour_manual(name = "classification", values = col40()) +
-    theme_few() +
+    ggthemes::theme_few() +
     theme(legend.position = "top", legend.title = element_text(hjust = 0.5)) +
     guides(
       colour = guide_legend(title = "Classification", title.position = "top"),
@@ -143,7 +143,7 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
   swarm, singlets, multiplets, classOrder = NULL, connectionClass = NULL, 
   alpha = 0.05, weightCut = 0, label.cex = 1, legend = TRUE, 
   theoretical.max = NULL, h.ratio = 0.5,
-  pal = colorRampPalette(c("grey90", viridis::viridis(1)))(120)[20:110],
+  pal = grDevices::colorRampPalette(c("grey90", viridis::viridis(1)))(120)[20:110],
   nonSigCol = "grey90", classColour = NULL, gap.degree = NULL, clear = TRUE, ...
 ){
   pval <- weight <- significant <- score <- idx <- p.col <- from <- to <- NULL
@@ -163,7 +163,7 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
   fractions <- getData(swarm, "fractions")
   if(is.null(classOrder)) classOrder <- unique(getData(singlets, "classification"))
   if(is.null(classColour)) classColour <- col40()[1:length(classOrder)]
-  colours <- tibble(
+  colours <- tibble::tibble(
     class = classOrder, 
     colour = classColour,
     nr = 1:length(classOrder),
@@ -174,60 +174,60 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
   ps <- calculateEdgeStats(
     swarm, singlets, multiplets, theoretical.max = theoretical.max
   ) |>
-    mutate(significant = if_else(
+    dplyr::mutate(significant = dplyr::if_else(
       pval < alpha & weight > weightCut, TRUE, FALSE
     )) |>
-    group_by(significant) |>
-    mutate(idx = ntile(score, length(pal))) |>
-    ungroup() |>
-    mutate(p.col = pal[idx]) |>
-    mutate(p.col = if_else(!significant, nonSigCol, p.col)) |>
-    arrange(idx)
+    dplyr::group_by(significant) |>
+    dplyr::mutate(idx = dplyr::ntile(score, length(pal))) |>
+    dplyr::ungroup() |>
+    dplyr::mutate(p.col = pal[idx]) |>
+    dplyr::mutate(p.col = dplyr::if_else(!significant, nonSigCol, p.col)) |>
+    dplyr::arrange(idx)
   
   #calculate edge data and add fraction colours
   edges <- longFormConnections(
     swarm, singlets, multiplets, theoretical.max = theoretical.max
   ) |>
-    arrange(match(from, classOrder), match(to, classOrder)) |>
-    mutate(idx = rank(frac)) |>
-    mutate(f.col = viridis(max(idx))[idx]) |>
-    select(-idx)
+    dplyr::arrange(match(from, classOrder), match(to, classOrder)) |>
+    dplyr::mutate(idx = rank(frac)) |>
+    dplyr::mutate(f.col = viridis::viridis(max(idx))[idx]) |>
+    dplyr::select(-idx)
   
   if(is.null(connectionClass)) {
     filtered <- edges
   } else {
-    filtered <- filter(edges, from == connectionClass | to == connectionClass)
+    filtered <- dplyr::filter(edges, from == connectionClass | to == connectionClass)
   }
   
   if(nrow(filtered) == 0) return(invisible(NULL))
   
   #join all data, select directional connections, arrange and add positions
   data <- filtered |>
-    inner_join(ps, by = c("from", "to")) |>
-    separate(connectionID, into = c("super", "sub"), sep = "\\.", remove = FALSE) |>
-    group_by(sub) |> 
-    filter(pval == min(pval)) |>
-    ungroup() |>
-    select(-sub, -super) |>
-    group_by(class) |>
+    dplyr::inner_join(ps, by = c("from", "to")) |>
+    tidyr::separate(connectionID, into = c("super", "sub"), sep = "\\.", remove = FALSE) |>
+    dplyr::group_by(sub) |> 
+    dplyr::filter(pval == min(pval)) |>
+    dplyr::ungroup() |>
+    dplyr::select(-sub, -super) |>
+    dplyr::group_by(class) |>
     #arrange(.closestCircle(
     #  match(from, classOrder), match(to, classOrder),
     #  match(class, classOrder), 12
     #), .by_group=TRUE) |>
-    arrange(.closestCircle(
+    dplyr::arrange(.closestCircle(
       match(from, classOrder), match(to, classOrder),
       match(class, classOrder), length(classOrder)
     ), .by_group=TRUE) |>
-    mutate(position = 1:n()) |>
-    ungroup() |>
-    arrange(significant, to, frac) |>
+    dplyr::mutate(position = 1:dplyr::n()) |>
+    dplyr::ungroup() |>
+    dplyr::arrange(significant, to, frac) |>
     as.data.frame()
   
   #add legend
   if(legend) {
     #layout
-    op <- par(mar = par("mar")/2)
-    layout(
+    op <- graphics::par(mar = graphics::par("mar")/2)
+    graphics::layout(
       matrix(c(1, 2, 3, 5, 5, 5, 4, 4, 4), nrow = 3, byrow = TRUE), 
       widths = c(1, 1, 1, 1, 1), heights = c(1, 8, 2)
     )
@@ -241,13 +241,13 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
   
   #base circos plot
   posdat <- data |> 
-    group_by(class) |> 
-    summarize(start = min(position), end = max(position)) |> 
-    arrange(match(class, colours$class)) |>
-    full_join(tibble(class = classOrder), by = "class") |>
-    replace_na(list(start = 1, end = 2)) |>
+    dplyr::group_by(class) |> 
+    dplyr::summarize(start = min(position), end = max(position)) |> 
+    dplyr::arrange(match(class, colours$class)) |>
+    dplyr::full_join(tibble::tibble(class = classOrder), by = "class") |>
+    tidyr::replace_na(list(start = 1, end = 2)) |>
     as.data.frame() |>
-    column_to_rownames("class")
+    tibble::column_to_rownames("class")
   
   if(is.null(gap.degree)) gap.degree <- 200.0 / length(classOrder)
   
@@ -263,7 +263,7 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
                  ycenter = get.cell.meta.data("ycenter")
                  circos.text(
                    x = xcenter, y = ycenter, 
-                   labels = filter(colours, class == sector.index)$nr, 
+                   labels = dplyr::filter(colours, class == sector.index)$nr, 
                    sector.index = sector.index, col = "grey45", facing = "downward", 
                    cex = label.cex
                  )
@@ -271,7 +271,7 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
   
   #add colour panels
   circos.trackPlotRegion(
-    ylim = c(0, 1), bg.col = pull(colours, colour),
+    ylim = c(0, 1), bg.col = dplyr::pull(colours, colour),
     bg.border = NA, track.height = 0.1
   )
   
@@ -281,10 +281,10 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
     track.margin = c(0.0001, 0.0001), bg.lwd = 0.3,
     panel.fun = function(x, y) {
       sector.index <- CELL_META$sector.index
-      m <- filter(data, class == sector.index) |>
-        group_by(to) |>
-        mutate(frac.pos = sort(position)) |>
-        ungroup()
+      m <- dplyr::filter(data, class == sector.index) |>
+        dplyr::group_by(to) |>
+        dplyr::mutate(frac.pos = sort(position)) |>
+        dplyr::ungroup()
       if(nrow(m) == 0) return(NA)
       for(i in 1:nrow(m)) {
         circos.rect(
@@ -298,18 +298,18 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
   
   #add links
   for(i in 1:length(unique(data$connectionID))) {
-    conn <- filter(data, connectionID == unique(data$connectionID)[i])
+    conn <- dplyr::filter(data, connectionID == unique(data$connectionID)[i])
     if(nrow(conn) != 2) stop("error")
     circos.link(
-      pull(conn, class)[1], pull(conn, position)[1],
-      pull(conn, class)[2], pull(conn, position)[2],
-      col = unique(pull(conn, p.col)),
+      dplyr::pull(conn, class)[1], dplyr::pull(conn, position)[1],
+      dplyr::pull(conn, class)[2], dplyr::pull(conn, position)[2],
+      col = unique(dplyr::pull(conn, p.col)),
       lwd = 200 / length(unique(data$connectionID)),
       h.ratio = h.ratio
     )
   }
   if(clear) circos.clear()
-  if(legend) par(op)
+  if(legend) graphics::par(op)
   return(invisible(data))
 })
 
@@ -355,7 +355,7 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
 .obsexp_legend <- function(data, pal, alpha) {
   pval <- score <- NULL
   p <- data |>
-    filter(pval < alpha) |>
+    dplyr::filter(pval < alpha) |>
     ggplot() + 
     geom_point(aes(pval, score, colour = score)) + 
     scale_colour_gradientn(colours = c(pal[1], pal[length(pal)])) +
@@ -392,13 +392,13 @@ setMethod("plotSwarmCircos", "CIMseqSwarm", function(
 .class_legend <- function(colours) {
   combined <- colour <- NULL
   p <- colours |>
-    mutate(combined = parse_factor(combined, levels = combined)) |>
+    dplyr::mutate(combined = readr::parse_factor(combined, levels = combined)) |>
     ggplot() + 
     geom_bar(aes(combined, fill = colour)) + 
     scale_fill_identity(
       guide = "legend", 
-      labels = pull(colours, combined), 
-      breaks = pull(colours, colour)
+      labels = dplyr::pull(colours, combined), 
+      breaks = dplyr::pull(colours, colour)
     ) +
     guides(fill = guide_legend(title = NULL)) +
     theme(
@@ -454,7 +454,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   
   geneIdx <- which(sngNames %in% genes)
   sm <- appropriateSinglets(singlets, getData(swarm, "singlet.idx"), geneIdx)
-  rownames(sm) <- str_replace(rownames(sm), "(.*)\\.[0-9]*", "\\1")
+  rownames(sm) <- stringr::str_replace(rownames(sm), "(.*)\\.[0-9]*", "\\1")
   
   cpm <- getData(multiplets, "counts.cpm")
   nSyntheticMultiplets <- getData(swarm, "arguments")$nSyntheticMultiplets
@@ -466,24 +466,24 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   }
   
   #process synthetic data
-  synthetic <- map(multipletsToPlot, function(m) {
+  synthetic <- purrr::map(multipletsToPlot, function(m) {
     f <- as.numeric(fractions[m, ])
     gNames <- unique(rownames(sm))
     
     #.buildSyntheticMultiplets is in post.processing.R
     .buildSyntheticMultiplets(f, sm, length(geneIdx), nSyntheticMultiplets) |>
     matrix_to_tibble(drop = TRUE) |>
-    add_column(gene = gNames, .before = 1) |>
-    filter(gene %in% genes) |>
+    tibble::add_column(gene = gNames, .before = 1) |>
+    dplyr::filter(gene %in% genes) |>
     tidyr::pivot_longer(
       cols = -"gene",
       names_to = "syntheticMultipletID",
       values_to = "syntheticValues"
     ) |>
-    mutate(syntheticMultipletID = str_replace(
+    dplyr::mutate(syntheticMultipletID = stringr::str_replace(
       syntheticMultipletID, "...(.*)", "\\1"
     )) |>
-    add_column(sample = m)
+    tibble::add_column(sample = m)
   }) |>
   dplyr::bind_rows()
   
@@ -492,15 +492,15 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
     data <- cpm[rownames(cpm) %in% genes, multipletsToPlot, drop = FALSE] |>
       as.data.frame() |>
       setNames(multipletsToPlot) |>
-      rownames_to_column("gene") |>
-      as_tibble() |>
+      tibble::rownames_to_column("gene") |>
+      tibble::as_tibble() |>
       tidyr::pivot_longer(
         cols = -"gene",
         names_to = "sample",
         values_to = "count"
       ) |>
-      inner_join(synthetic, by = c("sample", "gene")) |>
-      nest(syntheticData = c(syntheticMultipletID, syntheticValues))
+      dplyr::inner_join(synthetic, by = c("sample", "gene")) |>
+      tidyr::nest(syntheticData = c(syntheticMultipletID, syntheticValues))
   } else {
     data <- cpm[rownames(cpm) %in% genes, multipletsToPlot, drop = FALSE] |>
       matrix_to_tibble("gene") |>
@@ -509,8 +509,8 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
         names_to = "sample", 
         values_to = "count"
       ) |>
-      inner_join(synthetic, by = c("sample", "gene")) |>
-      nest(syntheticData = c(syntheticMultipletID, syntheticValues))
+      dplyr::inner_join(synthetic, by = c("sample", "gene")) |>
+      tidyr::nest(syntheticData = c(syntheticMultipletID, syntheticValues))
   }
   
   
@@ -520,15 +520,15 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
   
   #isolate the real multiplet value
   realMultiplet <- data |>
-    select(gene, count, sample) |>
-    distinct()
+    dplyr::select(gene, count, sample) |>
+    dplyr::distinct()
   
   #calculate the entire cost space (blue line)
   entireCost <- .ec(data, freq)
   max.cost <- max(entireCost$cost)
   
   p <- data |>
-    unnest(cols = "syntheticData") |>
+    tidyr::unnest(cols = "syntheticData") |>
     #plot
     ggplot() +
     #synthetic multiplet values
@@ -573,7 +573,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
       )
       ), colour = "gray13", hjust = 0, size = 3.5
     ) +
-    theme_few() +
+    ggthemes::theme_few() +
     labs(y = "Density", x = "CPM") +
     scale_y_continuous(
       breaks = seq(0, 1, 0.2),
@@ -602,24 +602,24 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
 .pd <- function(data, freq) {
   ind.pois <- NULL
   syntheticValues <- syntheticValues <- pos <- gene <- NULL
-  m <- max(map_dbl(data$syntheticData, function(x) max(x$syntheticValues)))
+  m <- max(purrr::map_dbl(data$syntheticData, function(x) max(x$syntheticValues)))
   
   data |>
-    unnest(cols = "syntheticData") |>
+    tidyr::unnest(cols = "syntheticData") |>
     #mutate(pos = list(seq(-10, m + 200, freq))) |>
-    mutate(pos = list(seq(0, m + 200, freq))) |>
-    unnest(cols = "pos") |>
-    mutate(ind.pois = map2(syntheticValues, pos, function(sv, p) {
+    dplyr::mutate(pos = list(seq(0, m + 200, freq))) |>
+    tidyr::unnest(cols = "pos") |>
+    dplyr::mutate(ind.pois = purrr::map2(syntheticValues, pos, function(sv, p) {
       dpois(round(p), round(sv))
     })) |>
-    unnest(cols = "ind.pois") |>
-    group_by(sample, gene) |>
-    mutate(ind.dpois.norm = if (all(ind.pois == 0)) {
+    tidyr::unnest(cols = "ind.pois") |>
+    dplyr::group_by(sample, gene) |>
+    dplyr::mutate(ind.dpois.norm = if (all(ind.pois == 0)) {
       ind.pois
     } else {
       normalizeVec(ind.pois)
     }) |>
-    ungroup()
+    dplyr::ungroup()
 }
 
 #calculate dpois only for the real synthetic multiplet values to be able to
@@ -628,7 +628,7 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
 .rc <- function(data) {
   syntheticData <- count <- NULL
   data |>
-    mutate(cost.real = map2_dbl(count, syntheticData,
+    dplyr::mutate(cost.real = purrr::map2_dbl(count, syntheticData,
       ~.costCalculationR(
         round(.x),
         matrix(unlist(.y$syntheticValues), nrow = 1),
@@ -640,17 +640,17 @@ setMethod("plotSwarmGenes", "CIMseqSwarm", function(
 #calculate the entire cost space (blue line)
 .ec <- function(data, freq) {
   dpois.x <- syntheticValues <- gene <- dpois <- mean.log <- cost <- NULL
-  m <- max(map_dbl(data$syntheticData, function(x) max(x$syntheticValues)))
+  m <- max(purrr::map_dbl(data$syntheticData, function(x) max(x$syntheticValues)))
   
   data |>
-    unnest(cols = "syntheticData") |>
-    mutate(dpois.x = list(round(seq(0, m + 200, freq)))) |>
-    unnest(cols = "dpois.x") |>
-    mutate(dpois = dpois(dpois.x, round(syntheticValues))) |>
-    group_by(gene, sample, dpois.x) |>
-    summarize(mean = mean(dpois), .groups = "drop_last") |>
-    mutate(mean.log = log10(mean)) |>
-    mutate(cost = if_else(is.infinite(mean.log), 323.005, mean.log * (-1))) |>
-    ungroup() |>
-    mutate(cost.norm = normalizeVec(cost))
+    tidyr::unnest(cols = "syntheticData") |>
+    dplyr::mutate(dpois.x = list(round(seq(0, m + 200, freq)))) |>
+    tidyr::unnest(cols = "dpois.x") |>
+    dplyr::mutate(dpois = stats::dpois(dpois.x, round(syntheticValues))) |>
+    dplyr::group_by(gene, sample, dpois.x) |>
+    dplyr::summarize(mean = mean(dpois), .groups = "drop_last") |>
+    dplyr::mutate(mean.log = log10(mean)) |>
+    dplyr::mutate(cost = dplyr::if_else(is.infinite(mean.log), 323.005, mean.log * (-1))) |>
+    dplyr::ungroup() |>
+    dplyr::mutate(cost.norm = normalizeVec(cost))
 }

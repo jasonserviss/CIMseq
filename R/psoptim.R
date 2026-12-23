@@ -43,7 +43,6 @@ NULL
 #'   \code{convergence}, \code{message}, and (if \code{trace > 0} and
 #'   \code{trace.stats = TRUE}) \code{stats}.
 #' @author Claus Bendtsen, modified by Martin Enge and Jason T. Serviss
-#' @importFrom stats runif
 #' @keywords internal
 
 .pso <- function(
@@ -51,7 +50,7 @@ NULL
 ) {
   fn1 <- function(X) as.numeric(fn(X, ...)) / p.fnscale
   mrunif <- function(n, m, lo, hi) {
-    matrix(runif(n * m, 0, 1), nrow = n, ncol = m) * (hi - lo) + lo
+    matrix(stats::runif(n * m, 0, 1), nrow = n, ncol = m) * (hi - lo) + lo
   }
   norm <- function(x) sqrt(sum(x * x))
   project_simplex <- function(M) {
@@ -169,7 +168,7 @@ NULL
   ) {
     stats.iter <- stats.iter + 1L
     if (p.p != 1 && init.links) {
-      links <- matrix(runif(p.s * p.s, 0, 1) <= p.p, p.s, p.s)
+      links <- matrix(stats::runif(p.s * p.s, 0, 1) <= p.p, p.s, p.s)
       diag(links) <- TRUE
     }
 

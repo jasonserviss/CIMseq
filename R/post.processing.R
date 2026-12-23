@@ -230,10 +230,10 @@ calculateEdgeStats <- function(
     from = colnames(adj), to = colnames(adj),
     stringsAsFactors = FALSE
   ) |>
-    filter(from != to) |> #doesn't calculate self edges
-    mutate(weight = map2_int(from, to, function(f, t) {
+    dplyr::filter(from != to) |> #doesn't calculate self edges
+    dplyr::mutate(weight = purrr::map2_int(from, to, function(f, t) {
       sub <- adj[, colnames(adj) %in% c(f, t)]
-      length(which(rowSums2(sub) == 2))
+      length(which(matrixStats::rowSums2(sub) == 2))
     }))
 }
 
@@ -277,7 +277,7 @@ calculateEdgeStats <- function(
 #' @keywords internal
 
 .calculateP <- function(fractions, edges) {
-  freq <- colSums2(fractions)
+  freq <- matrixStats::colSums2(fractions)
   names(freq) <- colnames(fractions)
   edges <- edges |>
     dplyr::group_by(.data$from) |>
@@ -413,12 +413,12 @@ calcResiduals <- function(
     dimnames = list(rownames(mulCPM)[selectInd], colnames(mulCPM))
   )
   
-  future_lapply(
+  future.apply::future_lapply(
     X = 1:ncol(multiplets), future.seed = seed, FUN = function(i) {
       f <- as.numeric(frac[rownames(frac) == colnames(multiplets)[i], ])
       syn_mat <- .buildSyntheticMultiplets(f, sm, nrow(multiplets), n)
       
-      log_p <- dpois(round(multiplets[, i]), lambda = syn_mat, log = TRUE)
+      log_p <- stats::dpois(round(multiplets[, i]), lambda = syn_mat, log = TRUE)
       max_lp <- matrixStats::rowMaxs(log_p)
       log10_mean <- (max_lp + log(matrixStats::rowMeans2(exp(log_p - max_lp)))) / log(10)
       log10_mean[!is.finite(max_lp)] <- -323.0052
@@ -426,8 +426,8 @@ calcResiduals <- function(
       matrix_to_tibble(matrix(-log10_mean, ncol = 1), drop = TRUE)
   }) |>
     dplyr::bind_cols(.name_repair = "minimal") |>
-    set_names(colnames(multiplets)) |>
-    add_column(gene = rownames(multiplets), .before = 1) |>
+    purrr::set_names(colnames(multiplets)) |>
+    tibble::add_column(gene = rownames(multiplets), .before = 1) |>
     tidyr::pivot_longer(
       cols = -"gene",
       names_to = "sample",
@@ -500,12 +500,12 @@ setMethod("getMultipletsForEdge", "CIMseqSwarm", function(
     singlets, multiplets, swarm, theoretical.max = theoretical.max
   )
   
-  map_dfr(1:nrow(edges), function(i) {
+  purrr::map_dfr(1:nrow(edges), function(i) {
     e <- as.character(edges[i, ])
     sub <- fractions[, e, drop = FALSE]
     rs <- matrixStats::rowSums2(sub)
     multiplets <- rownames(sub)[rs == 2]
-    tibble(
+    tibble::tibble(
       sample = multiplets,
       from = rep(e[1], length(multiplets)),
       to = rep(e[2], length(multiplets))
@@ -567,25 +567,25 @@ setMethod("getEdgesForMultiplet", "CIMseqSwarm", function(
     from = colnames(mat), to = colnames(mat),
     stringsAsFactors = FALSE
   ) |>
-    as_tibble()
+    tibble::as_tibble()
   
-  if(drop) edges <- filter(edges, from != to)
-  if(!drop) rs <- rowSums2(mat)
+  if(drop) edges <- dplyr::filter(edges, from != to)
+  if(!drop) rs <- matrixStats::rowSums2(mat)
   
   data <- edges |>
-    mutate(sample = map2(from, to, function(f, t) {
+    dplyr::mutate(sample = purrr::map2(from, to, function(f, t) {
       if(f == t) {
         rownames(mat)[mat[, colnames(mat) == f] == 1 & rs == 1]
       } else {
         sub <- mat[, colnames(mat) %in% c(f, t)]
-        rownames(mat)[which(rowSums2(sub) == 2)]
+        rownames(mat)[which(matrixStats::rowSums2(sub) == 2)]
       }
     })) |>
-    unnest(cols = "sample") |>
-    filter(sample %in% multipletName) |>
-    select(sample, everything())
+    tidyr::unnest(cols = "sample") |>
+    dplyr::filter(sample %in% multipletName) |>
+    dplyr::select(sample, dplyr::everything())
   
-  if(nrow(data) == 0) return(tibble(sample = multipletName, from = NA, to = NA))
+  if(nrow(data) == 0) return(tibble::tibble(sample = multipletName, from = NA, to = NA))
 
   return(data)
 })
@@ -638,10 +638,10 @@ setMethod("getCellsForMultiplet", "CIMseqSwarm", function(
   getEdgesForMultiplet(
     swarm, singlets, multiplets, multipletName, drop = drop
   ) |>
-    mutate(cells = map2(from, to, \(x, y) c(x, y))) |>
-    select(!all_of(c("from", "to"))) |>
-    unnest(cols = "cells") |>
-    distinct()
+    dplyr::mutate(cells = purrr::map2(from, to, \(x, y) c(x, y))) |>
+    dplyr::select(!dplyr::all_of(c("from", "to"))) |>
+    tidyr::unnest(cols = "cells") |>
+    dplyr::distinct()
 })
 
 #' calculateInteractionDE

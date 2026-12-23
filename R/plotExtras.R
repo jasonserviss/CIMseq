@@ -43,7 +43,7 @@ S7::method(plotData, S7::new_S3_class("ggraph")) <- function(
     plot,
     ...
 ) {
-  as_tibble(plot$data)
+  tibble::as_tibble(plot$data)
 }
 
 #' convertToERCC
@@ -62,9 +62,9 @@ S7::method(plotData, S7::new_S3_class("ggraph")) <- function(
 
 convertToERCC <- function(ercc, singlets, multiplets) {
   med_ercc <- estimateCells(singlets, multiplets, warning = FALSE) |>
-    filter(.data$sampleType == "Singlet") |>
-    pull("frac.ercc") |>
-    median(na.rm = TRUE)
+    dplyr::filter(.data$sampleType == "Singlet") |>
+    dplyr::pull("frac.ercc") |>
+    stats::median(na.rm = TRUE)
     
   (med_ercc * 100) / ercc
 }
@@ -92,7 +92,7 @@ coloursFromTargets <- function(
 ){
   
   if(is.null(markers) | is.null(pal) | length(markers) == 1) {
-    return(tibble('Sample' = colnames(counts)))
+    return(tibble::tibble('Sample' = colnames(counts)))
   }
   rs <- rowSums(counts[markers, , drop = FALSE])
   if(any(rs == 0)) {
@@ -206,7 +206,7 @@ NULL
 processMarkers <- function(counts.log, markers, normalize = TRUE) {
   
   if(is.null(markers)) {
-    return(tibble(Sample = colnames(counts.log)))
+    return(tibble::tibble(Sample = colnames(counts.log)))
   }
   
   #check that specified markers exist in data
@@ -297,8 +297,8 @@ NULL
 
 draw_legend <- function(l){
   ##https://stackoverflow.com/questions/25192838/arrange-base-plots-and-grid-tables-on-the-same-page
-  frame()
-  vps <- baseViewports()
+  graphics::frame()
+  vps <- gridBase::baseViewports()
   grid::pushViewport(vps$inner, vps$figure, vps$plot)
   grid::grid.draw(l)
   grid::popViewport(3)

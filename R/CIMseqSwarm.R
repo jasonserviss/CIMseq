@@ -113,9 +113,9 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
         fractions = frac,
         costs = costs,
         convergence = rep('analytical', nrow(frac)),
-        stats = tibble(),
+        stats = tibble::tibble(),
         singlet.idx = list(),
-        arguments = tibble(),
+        arguments = tibble::tibble(),
         cells.per.multiplet = NA_real_
       ))
     }
@@ -161,7 +161,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   to <- if(ncol(mul) == 1) {to <- 1} else {to <- dim(mul)[2]}
   
   #deconvolution
-  opt.out <- future_lapply(
+  opt.out <- future.apply::future_lapply(
     X = 1:to, future.seed = seed, FUN = function(i) {
       init_i <- if (is.list(swarm.init)) swarm.init[[i]] else swarm.init
       .optim.fun(
@@ -178,11 +178,11 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   new(
     "CIMseqSwarm",
     fractions = .processSwarm(opt.out, cn, rn, norm),
-    costs = setNames(map_dbl(opt.out, 2), colnames(mul)),
+    costs = setNames(purrr::map_dbl(opt.out, 2), colnames(mul)),
     convergence = setNames(.processConvergence(opt.out), colnames(mul)),
-    stats = if(report) {.processStats(opt.out, cn, rn)} else {tibble()},
-    singlet.idx = map(singlet.idx, as.integer),
-    arguments = tibble(
+    stats = if(report) {.processStats(opt.out, cn, rn)} else {tibble::tibble()},
+    singlet.idx = purrr::map(singlet.idx, as.integer),
+    arguments = tibble::tibble(
       maxiter = maxiter, swarmsize = swarmsize,
       nSyntheticMultiplets = nSyntheticMultiplets, seed = seed, norm = norm,
       report = report, reportRate = reportRate, features = list(select.ind),
@@ -208,7 +208,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
 }
 
 .processSwarm <- function(opt.out, cn, rn, norm) {
-  par <- do.call("rbind", map(opt.out, 1))
+  par <- do.call("rbind", purrr::map(opt.out, 1))
   
   if(norm) {par <- par * 1 / rowSums(par)}
   colnames(par) <- sort(cn)
@@ -217,7 +217,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
 }
 
 .processConvergence <- function(opt.out) {
-  convergence <- map_dbl(opt.out, 4)
+  convergence <- purrr::map_dbl(opt.out, 4)
   convergenceKey <- c(
   "Maximal number of function evaluations reached.",
   "Maximal number of iterations reached.",
@@ -229,24 +229,24 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
 
 .processStats <- function(opt.out, cn, rn) {
   position <- NULL
-  stats <- map(opt.out, 6)
+  stats <- purrr::map(opt.out, 6)
 
   tibble::tibble(
     sample = rn,
-    iteration = map(stats, function(x) x$it),
-    error = map(stats, function(x) x$error),
-    fitness = map(stats, function(x) x$f),
-    position = map(stats, function(x) {
-      map(x$x, function(y) t(y) * 1/colSums(y))
+    iteration = purrr::map(stats, function(x) x$it),
+    error = purrr::map(stats, function(x) x$error),
+    fitness = purrr::map(stats, function(x) x$f),
+    position = purrr::map(stats, function(x) {
+      purrr::map(x$x, function(y) t(y) * 1/colSums(y))
     })
   ) |>
     tidyr::unnest(cols = c("iteration", "error", "fitness", "position")) |>
-    dplyr::mutate(position = map(position, function(x) {
+    dplyr::mutate(position = purrr::map(position, function(x) {
       df <- x |>
         as.data.frame() |>
         setNames(cn) |>
         tibble::as_tibble()
-      add_column(df, swarmMemberID = seq_len(nrow(df)), .before = 1)
+      tibble::add_column(df, swarmMemberID = seq_len(nrow(df)), .before = 1)
     }))
 }
 
@@ -256,7 +256,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
 ){
   oneMultiplet <- round(multiplets[, i])
   .pso(
-    par = fractions, fn = calculateCostBatch, oneMultiplet = oneMultiplet,
+    par = fractions, fn = CIMseq::calculateCostBatch, oneMultiplet = oneMultiplet,
     singletSubset = singletSubset, n = n, lower = 0, upper = 1,
     control = control, swarmInit = swarm.init, ...
   )
@@ -309,7 +309,7 @@ setMethod("CIMseqSwarm", c("CIMseqSinglets", "CIMseqMultiplets"), function(
   #    `oneMultiplet` (length nGenes) is recycled down each column of
   #    `syntheticMultiplets` (nGenes x nSyntheticMultiplets).
   #    Result `log_p` is an (nGenes x nSyntheticMultiplets) matrix of ln(p).
-  log_p <- dpois(round(oneMultiplet), lambda = syntheticMultiplets, log = TRUE)
+  log_p <- stats::dpois(round(oneMultiplet), lambda = syntheticMultiplets, log = TRUE)
   
   # 2. Find the largest (least negative) log-probability for each gene across
   #    all synthetic multiplets. Subtracting `max_lp` before exponentiating
@@ -499,7 +499,7 @@ adjustFractions <- function(
   #calculate cell number per multiplet
   cnm_df <- estimateCells(
     singlets, multiplets, theoretical.max, cells.per.multiplet = cellspm
-  ) |> filter(sampleType == "Multiplet")
+  ) |> dplyr::filter(sampleType == "Multiplet")
   
   cnm <- setNames(cnm_df$estimatedCellNumber, cnm_df$sample)
   if(!identical(names(cnm), rownames(fractions))) stop("cnm name mismatch")
@@ -775,12 +775,12 @@ analyticalSwarmInit <- function(
     # Generates n_local - 1 locally perturbed particles by adding
     # Gaussian noise (sd = sd.local) to w0, clamping negative values to 0
     # (pmax(0, ...)), and reshaping into an n_cls × (n_local - 1) matrix.
-    local_mat <- matrix(pmax(0, w0 + rnorm(n_cls * (n_local - 1L), 0, sd.local)), n_cls)
+    local_mat <- matrix(pmax(0, w0 + stats::rnorm(n_cls * (n_local - 1L), 0, sd.local)), n_cls)
     
     # Generates n_global exploratory particles using folded/half-normal
     # draws (abs(rnorm(...)) with sd = sd.global) so PSO still searches
     # distant regions of the simplex in case w0 missed a minor cell type.
-    global_mat <- matrix(abs(rnorm(n_cls * n_global, 0, sd.global)), n_cls)
+    global_mat <- matrix(abs(stats::rnorm(n_cls * n_global, 0, sd.global)), n_cls)
     
     # Combines the exact analytical vector w0 (as particle 1), the locally
     # jittered particles (local_mat), and the global exploratory particles

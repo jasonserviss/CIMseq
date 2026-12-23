@@ -24,10 +24,10 @@ namedListToTibble <- function(l) {
     if (!is.null(names(l[[1]]))) {
         ni <- gsub(".*\\.(.*)$", "\\1", names(unlist(l)))
         n <- rep(names(l), lengths(l))
-        tibble(names = n, inner.names = ni, variables = unname(unlist(l)))
+        tibble::tibble(names = n, inner.names = ni, variables = unname(unlist(l)))
     } else {
         n <- rep(names(l), lengths(l))
-        tibble(names = n, variables = unname(unlist(l)))
+        tibble::tibble(names = n, variables = unname(unlist(l)))
     }
 }
 
@@ -53,7 +53,7 @@ namedListToTibble <- function(l) {
 
 matrix_to_tibble <- function(data, rowname = "rowname", drop = FALSE) {
   if(!is.matrix(data)) stop("The 'data' argument is not a matrix")
-  if(drop) return(as_tibble(data, .name_repair = "unique_quiet"))
+  if(drop) return(tibble::as_tibble(data, .name_repair = "unique_quiet"))
   
   rn <- rownames(data)
   if (is.null(rn)) rn <- seq_len(nrow(data))
@@ -61,8 +61,8 @@ matrix_to_tibble <- function(data, rowname = "rowname", drop = FALSE) {
 
   data |>
     as.data.frame(stringsAsFactors = FALSE) |>
-    add_column({{ rowname }} := rn, .before = 1) |>
-    as_tibble(.name_repair = "unique_quiet")
+    tibble::add_column({{ rowname }} := rn, .before = 1) |>
+    tibble::as_tibble(.name_repair = "unique_quiet")
 }
 
 #' normalizeVec
@@ -81,7 +81,9 @@ matrix_to_tibble <- function(data, rowname = "rowname", drop = FALSE) {
 #' @export
 
 normalizeVec <- function(vec) {
-  (vec - min(vec)) / (max(vec) - min(vec))
+  rng <- max(vec) - min(vec)
+  if (rng == 0) return(rep(0, length(vec)))
+  (vec - min(vec)) / rng
 }
 
 #' tidySinglets
@@ -102,9 +104,9 @@ normalizeVec <- function(vec) {
 tidySinglets <- function(singlets) {
   getData(singlets, "dim.red") |>
     matrix_to_tibble("sample") |>
-    mutate('classification' = getData(singlets, "classification")) |>
-    rename(
-      all_of(c(`dim.red dim 1` = "V1", `dim.red dim 2` = "V2"))
+    dplyr::mutate('classification' = getData(singlets, "classification")) |>
+    dplyr::rename(
+      dplyr::all_of(c(`dim.red dim 1` = "V1", `dim.red dim 2` = "V2"))
     )
 }
 
@@ -128,7 +130,7 @@ tidySwarm <- function(swarm) {
   names <- colnames(fractions)
   fractions |>
     matrix_to_tibble("sample") |>
-    mutate('costs' = getData(swarm, "costs")) |>
-    mutate('convergence' = getData(swarm, "convergence")) |>
-    nest(fractions = all_of(names))
+    dplyr::mutate('costs' = getData(swarm, "costs")) |>
+    dplyr::mutate('convergence' = getData(swarm, "convergence")) |>
+    tidyr::nest(fractions = dplyr::all_of(names))
 }

@@ -50,23 +50,22 @@ setMethod("plotSwarmPosition", "CIMseqSwarm", function(
   }
   
   p <- getData(swarm, "stats") |>
-    filter(sample %in% multiplet) |>
+    dplyr::filter(sample %in% multiplet) |>
     tidyr::unnest(cols = "position") |>
     tidyr::pivot_longer(
       cols = -c(sample:swarmMemberID),
       names_to = "class",
       values_to = "position"
     ) |>
-    mutate(iteration = as.character(iteration)) |>
-    mutate(
-      iteration = parse_factor(
+    dplyr::mutate(iteration = as.character(iteration)) |>
+    dplyr::mutate(
+      iteration = readr::parse_factor(
         .data$iteration,
         levels = unique(.data$iteration)
       )
     ) |>
-    mutate(class = factor(.data$class)) |>
-    mutate(position = log2(.data$position + 1)) |>
-    #filter(.data$iteration %in% interval) |>
+    dplyr::mutate(class = factor(.data$class)) |>
+    dplyr::mutate(position = log2(.data$position + 1)) |>
     ggplot(aes(position)) +
       geom_density(aes(fill = class, colour = class), alpha = 0.5) +
       facet_grid(sample ~ iteration, scales = "free") +

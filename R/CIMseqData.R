@@ -303,7 +303,7 @@ setMethod("estimateCells", "CIMseqSinglets", function(
     ecn <- median(fe[1:n.sng]) / fe
     if(!is.null(theoretical.max)) ecn[ecn > theoretical.max] <- theoretical.max
     
-    tibble(
+    tibble::tibble(
       sample = colnames(counts),
       sampleType = c(rep("Singlet", n.sng), rep("Multiplet", n.mul)),
       frac.ercc = fe,

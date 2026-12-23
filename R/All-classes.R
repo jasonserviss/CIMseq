@@ -304,7 +304,7 @@ setMethod("c", c("CIMseqSwarm"), function(x, ...){
     si <- si[[1]]
   } else {
     warning("Non-matching singlet.idx. Concatenating.")
-    si <- unique(flatten(si))
+    si <- unique(purrr::flatten(si))
   }
   
   cpm <- unique(vapply(objs, function(o) getData(o, "cells.per.multiplet"), numeric(1)))

@@ -88,7 +88,7 @@ NULL
 
 pearsonsDist <- function(cpm, select) {
   stats::as.dist(
-    1 - cor(
+    1 - stats::cor(
       cpm[select, ],
       method = "p"
     )
@@ -143,7 +143,7 @@ runTsne <- function(
 ){
   set.seed(seed)
   
-  my.tsne <- Rtsne(
+  my.tsne <- Rtsne::Rtsne(
     my.dist, dims = dims, initial_dims = initial_dims, max_iter = max_iter,
     perplexity = perplexity, theta = theta, is_distance = is_distance
   )$Y
@@ -188,8 +188,8 @@ means.dim.red <- function(data, classes) {
   colnames(d) <- c("x", "y", "classification")
   
   d |>
-  group_by(.data$classification) |>
-  summarise(
+  dplyr::group_by(.data$classification) |>
+  dplyr::summarise(
     x = mean(.data$x),
     y = mean(.data$y)
   ) |>
@@ -220,13 +220,13 @@ erccPerClass <- function(
   singlets, multiplets
 ){
   estimateCells(singlets, multiplets) |>
-    right_join(tibble(
+    dplyr::right_join(tibble::tibble(
       class = getData(singlets, "classification"),
       sample = colnames(getData(singlets, "counts"))
     ), by = "sample") |>
-    group_by(class) |>
-    summarise(
-      medianFracErcc = median(.data$frac.ercc, na.rm = TRUE),
+    dplyr::group_by(class) |>
+    dplyr::summarise(
+      medianFracErcc = stats::median(.data$frac.ercc, na.rm = TRUE),
       meanFracErcc = mean(.data$frac.ercc, na.rm = TRUE)
     )
 }
@@ -256,12 +256,12 @@ cellNumberPerClass <- function(
 ){
   estimatedCellNumber <- NULL
   estimateCells(singlets, multiplets) |>
-    right_join(tibble(
+    dplyr::right_join(tibble::tibble(
       class = getData(singlets, "classification"),
       sample = colnames(getData(singlets, "counts"))
     ), by = "sample") |>
-    group_by(class) |>
-    summarise(
+    dplyr::group_by(class) |>
+    dplyr::summarise(
       medianCellNumber = median(estimatedCellNumber),
       meanCellNumber = mean(estimatedCellNumber)
     )
@@ -291,13 +291,13 @@ countsPerClass <- function(
 ){
   sampleName <- NULL
   counts <- getData(singlets, "counts")
-  tibble(
+  tibble::tibble(
     class = getData(singlets, "classification"),
     sampleName = colnames(getData(singlets, "counts"))
   ) |>
-  group_by(class) |>
-  summarize(
-    medianCounts = median(colSums(counts[, colnames(counts) %in% sampleName]))
+  dplyr::group_by(class) |>
+  dplyr::summarize(
+    medianCounts = stats::median(colSums(counts[, colnames(counts) %in% sampleName]))
   )
 }
 
@@ -352,13 +352,13 @@ estimateTotalConnections <- function(singlets, multiplets) {
   estimatedCellNumber <- NULL
   
   estimateCells(singlets, multiplets) |>
-    filter(sampleType == "Multiplet") |>
-    mutate(cellNumber = round(estimatedCellNumber)) |>
-    filter(cellNumber > 1) |>
-    mutate(connections = map_dbl(cellNumber, function(n) {
-      ncol(combn(1:n, 2))
+    dplyr::filter(sampleType == "Multiplet") |>
+    dplyr::mutate(cellNumber = round(estimatedCellNumber)) |>
+    dplyr::filter(cellNumber > 1) |>
+    dplyr::mutate(connections = purrr::map_dbl(cellNumber, function(n) {
+      ncol(utils::combn(1:n, 2))
     })) |>
-    pull(connections) |>
+    dplyr::pull(connections) |>
     sum()
 }
 
@@ -387,21 +387,21 @@ seuratToCIMseq <- function(
   seurat.obj, singlets, singlet.ercc, multiplets, multiplet.ercc, markers
 ){
   #singlet data
-  singlets <- singlets[, colnames(singlets) %in% Cells(seurat.obj)]
+  singlets <- singlets[, colnames(singlets) %in% Seurat::Cells(seurat.obj)]
   singlet.ercc <- singlet.ercc[, colnames(singlet.ercc) %in% colnames(singlets)]
-  idx <- match(names(Idents(seurat.obj)), colnames(singlets))
+  idx <- match(names(Seurat::Idents(seurat.obj)), colnames(singlets))
   
   #classifications
-  stopifnot(identical(names(Idents(seurat.obj)), colnames(singlets)))
-  classes <- as.character(Idents(seurat.obj))
-  names(classes) <- names(Idents(seurat.obj))
+  stopifnot(identical(names(Seurat::Idents(seurat.obj)), colnames(singlets)))
+  classes <- as.character(Seurat::Idents(seurat.obj))
+  names(classes) <- names(Seurat::Idents(seurat.obj))
   
   #features
   var.genes <- unique(markers$gene)
   select <- which(rownames(singlets) %in% var.genes)
   
   #dim red
-  dim.red <- Embeddings(seurat.obj, reduction = "umap")
+  dim.red <- Seurat::Embeddings(seurat.obj, reduction = "umap")
   colnames(dim.red) <- NULL
   
   #CIMseq objs

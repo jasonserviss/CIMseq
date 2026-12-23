@@ -47,9 +47,9 @@ setMethod("show", "CIMseqSwarm", function(object){
     # Replace direct slot(object, names[i]) with:
     mat <- if (.hasSlot(object, names[i])) slot(object, names[i]) else NA_real_
     #mat <- slot(object, names[i])
-    if(is.list(mat) & !is_tibble(mat)) .showList(mat)
+    if(is.list(mat) & !tibble::is_tibble(mat)) .showList(mat)
     if(is.matrix(mat)) .showMatrix(mat)
-    if(is_tibble(mat)) .showTibble(mat)
+    if(tibble::is_tibble(mat)) .showTibble(mat)
     if((is.character(mat) | is.numeric(mat)) & !is.matrix(mat)) .showBasics(mat)
   }
 }
@@ -63,11 +63,11 @@ setMethod("show", "CIMseqSwarm", function(object){
 .showBasics <- function(obj){
   if(is.call(obj)) {return("")}
   if(length(obj) <= 5) {
-    cat(head(obj))
+    cat(utils::head(obj))
     cat("\n-----------\n\n")
   } else {
     additionalElements <- length(obj) - 5
-    cat(head(obj, n = 3))
+    cat(utils::head(obj, n = 3))
     cat("...\n")
     cat(paste("<", additionalElements, " more elements>", sep=""))
     cat("\n-----------\n\n")
